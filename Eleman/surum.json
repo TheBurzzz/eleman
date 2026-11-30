@@ -1,8 +1,9 @@
 {
- "surum": "3.8.7",
- "tarih": "2026-11-27",
+ "surum": "3.8.8",
+ "tarih": "2026-11-30",
  "notlar": [
-  "Ölçü Tablosu · «Kayıtlı Excel'i aç» (Asorti Aracı'ndaki gibi): kaydettiğin ölçü tablosunu açıp düzeltir, yeniden kaydedersin. Model, kumaş, tarih, satırlar, gruplar ve bedenler gelir; müşteri dosya adından kendisi seçilir. Excel'i kağıt alanına sürükleyip bırakmak da olur",
-  "Ölçü Tablosu · bütün bedenleri yazılmış (seri atılmış) tablo açılınca öteki bedenlerin ölçüleri korunur, kaydederken yerinde kalır; numune bedenine tıklayınca o bedenin ölçülerini düzenlersin"
+  "Ölçü Tablosu · yalnız Türkçesini yazdığın ölçünün İngilizcesi öneri olarak yazılıyor: eski kaydettiğin tablolarda o Türkçeye en çok hangi İngilizceyi yazdıysan o (o müşterinin yazışı öne geçer). Öneri sarı; doğruysa ✓ Onayla, değilse üstüne yaz. Türkçeyi değiştirince öneri de değişiyor",
+  "Ölçü Tablosu · İngilizcesini yazınca Türkçesi sözlükte birebir yoksa da benzerinden (yazım hatası, eş anlamlı, Almanca) sarı öneri olarak geliyor; İngilizceyi değiştirince programın yazdığı Türkçe de yenileniyor (senin yazdığın kalır)",
+  "Ölçü Tablosu · İngilizce yazıp Tab ya da Enter'a basınca imleç kayboluyordu; artık bir sonraki kutuya geçiyor"
  ]
 }

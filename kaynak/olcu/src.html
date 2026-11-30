@@ -161,7 +161,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;tabl
 .st.ok{background:var(--ok)}.st.chk{background:var(--chk)}.st.new{background:var(--bad)}.st.unread{background:#7a1f1f;box-shadow:0 0 0 2px #f4c7c7}
 tr.unread td{background:var(--badbg)}
 tr.unread input.en::placeholder{color:var(--bad);font-weight:650;opacity:1}
-td.f-chk input.en{background:var(--warnbg)}
+td.f-chk input.en,#tbl input.oneri{background:var(--warnbg)}
 td.f-new input.en{background:var(--badbg)}
 .t input.empty{background:var(--warnbg)}
 .t input.m.mchk{background:var(--warnbg);box-shadow:inset 0 0 0 1.5px var(--warnln)}
@@ -436,6 +436,7 @@ const TEMPLATES=(()=>{const t=/*__TPLS__*/null;if(t)return t;
     if(x.status===200){const j=JSON.parse(x.responseText||"[]");if(Array.isArray(j))return j}}}catch(e){}
   return []})();
 const GLOSS=/*__GLOSS__*/null;
+const TREN=/*__TREN__*/null||{};   // Türkçe → İngilizce: eski tablolarında bu Türkçeye hangi İngilizceyi yazdığın (kaç kez, müşteriye göre)
 const TYP0=/*__TYP__*/null;
 /* çalıştığı yer: tarayıcıda tek dosya (file://) ya da Eleman programının içinde (http://localhost, yerel sunucu).
    ?sayfa=... ile açılırsa Eleman/Asorti penceresinin bir sekmesidir: üst başlığı o pencere gösterir. */
@@ -507,6 +508,30 @@ function trSlot(tr){const t=trKat(tr);if(t.replace(/[^A-Z]/g,"").length<3)return
     const kw=x.trk.split(" ");if(!w.every(q=>kw.includes(q)))continue;const f=kw.length-w.length;
     if(f<fz){alt=x;fz=f;es=false}else if(f===fz&&baseKey(x.key)!==baseKey(alt.key))es=true}
   return alt&&!es?{t:alt,tam:false}:null}
+/* ---------------- Türkçesinden İngilizce önerisi (kullanıcı: "sadece Türkçesini yazınca İngilizcesini öneri olarak doldur,
+   eski kaydedilen tablolardan bak") ----------------
+   Kaynaklar: eski tabloların (TREN: bu Türkçeye kaç kez hangi İngilizce yazılmış, yenisi daha ağır; bu müşterininkiler ayrıca
+   sayılır), ortak hafızada öğrenilenler (son kayıtlar) ve şablon. Türkçe birebir yoksa yazım farkıyla en yakını (KOL BOY = KOL BOYU). */
+function musKod(ad){let h=0x811c9dc5;for(const ch of trKat(ad).replace(/ /g,""))h=Math.imul(h^ch.charCodeAt(0),0x01000193)>>>0;return h.toString(36).slice(0,5)}
+function trYakin(t){if(TREN[t])return t;const ts=t.replace(/ /g,"");if(ts.length<3)return "";let en="",es=0;
+  for(const k of Object.keys(TREN)){const ks=k.replace(/ /g,"");if(ks===ts)return k;
+    if(ts.length<5||Math.abs(ks.length-ts.length)>2)continue;const d=lev(ks,ts),r=1-d/Math.max(ks.length,ts.length);if(r>es){es=r;en=k}}
+  return es>=.85?en:""}
+function trdenEn(tr){const t=trKat(tr);if(t.replace(/[^A-Z]/g,"").length<2)return null;
+  const y=trYakin(t),es=x=>{const k=trKat(x);return k===t||(!!y&&k===y)};
+  const P=new Map(),ekle=(en,p)=>{en=String(en||"").trim();if(!en||!p)return;const k=normEn(en),o=P.get(k);if(o)o.p+=p;else P.set(k,{en,p})};
+  const mk=CUR?musKod(CUR.name):"";
+  for(const [en,n,mc] of TREN[y]||[])ekle(en,n+((mc&&mc[mk])||0));
+  // son kayıtlarda öğrenilenler (yeni ölçüler, bu İngilizceye yazdığın Türkçe, kağıttaki adın düzeltmesi): az ağır, eşitliği bozar,
+  // eskilerde az geçen ölçüde öne geçer; çok kullanılan eski yazımı tek kayıtla ezmez
+  const L=new Map(),og=(en,p)=>{en=String(en||"").trim();if(!en)return;const k=normEn(en),o=L.get(k);if(!o||o.p<p)L.set(k,{en,p})};
+  for(const e of Object.values(MEM.extra))if(e&&es(e.tr))og(e.en,Math.min(15,3+3*(e.n||1)));
+  for(const [k,v] of Object.entries(MEM.tr))if(es(v))og((DICT.get(k)||{}).en||k,6);
+  for(const v of Object.values(MEM.names))if(v&&es(v.tr))og(v.en,4);
+  for(const v of L.values())ekle(v.en,v.p);
+  for(const x of TPL)if(x.trk&&es(x.tr))ekle(x.en,50);                                       // şablondaki
+  let b=null;for(const v of P.values())if(!b||v.p>b.p)b=v;
+  if(!b)return null;const d=DICT.get(normEn(b.en));return d&&d.tpl?d.en:b.en}
 function tplSlot0(k){if(TPLKEY.has(k))return TPLKEY.get(k);let best=null;for(const t of TPL){if((k.startsWith(t.key+" ")||k.startsWith(t.key+"("))&&(!best||t.key.length>best.key.length))best=t}return best}
 /* sözlük.xlsx'teki kelime karşılıklarıyla Türkçe öneri */
 const GL=(GLOSS||[]).map(([e,t])=>[normEn(e).split(" "),t.split(/\s*[-\/]\s*/)[0].trim()]).sort((a,b)=>b[0].length-a[0].length);
@@ -1479,7 +1504,7 @@ async function sayfaOku(w,canvas,base){
       if(!r.num&&lk.status==="new"&&(r.en.match(/[A-Za-z]/g)||[]).length<8){JUNK.push({y0:r.y0,y1:r.y1,yc:r.yc,pi:i});return null}
       let tr=lk.tr||(r.tr?up(r.tr):"");
       const en=lk.en||up(r.en);const pv=plaus(en,parseVal(r.num));
-      return newRow({en,tr,m:pv.v,mOku:pv.v,mImg:sayiCrop(src,r.y0,r.y1,res.M),mChk:!r.sure||!pv.ok,ipucu:lk.ipucu||"",grp:lk.grp||"",after:lk.after||"",status:lk.status,orig:r.en,origTr:r.tr,hw:(!r.tr)?hiCrop(src,r.y0,r.y1,Math.min(src.width,xr)):null,yer:yer(r.y0,r.y1),snip:cropSnip(src,r.y0,r.y1,Math.min(src.width,xr)),paperIdx:base+i})});
+      return newRow({en,tr,trOto:!!lk.tr,m:pv.v,mOku:pv.v,mImg:sayiCrop(src,r.y0,r.y1,res.M),mChk:!r.sure||!pv.ok,ipucu:lk.ipucu||"",grp:lk.grp||"",after:lk.after||"",status:lk.status,orig:r.en,origTr:r.tr,hw:(!r.tr)?hiCrop(src,r.y0,r.y1,Math.min(src.width,xr)):null,yer:yer(r.y0,r.y1),snip:cropSnip(src,r.y0,r.y1,Math.min(src.width,xr)),paperIdx:base+i})});
     // hiçbir satıra denk gelmeyen yazılar (elle eklenmiş satırlar vb.)
     for(let i=rows.length-1;i>=0;i--)if(!rows[i])rows.splice(i,1);
     const bands=inkBands(src,res).map(bd=>({...bd,pi:res.rows.filter(r=>(r.y0+r.y1)/2<bd.yc).length-.5+bd.yc/1e6})).concat(JUNK);
@@ -1494,7 +1519,7 @@ async function sayfaOku(w,canvas,base){
       if(lk&&lk.status==="new"){const ws=normEn(enTxt).split(" ").filter(x=>/^[A-Z]{2,}$/.test(x));const known=ws.filter(x=>VOCAB.has(x)||["AT","THE","OF","TO","IN","AND"].includes(x)).length;
         if(ws.length>=3&&known/ws.length>=.6)lk={...lk,status:"new",en:fixTokens(normEn(enTxt))};else if(lk.ipucu)lk={...lk,status:"new",en:normEn(enTxt)};else lk=null}   // Almanca tanındıysa ad Almanca kalır
       if(lk&&(lk.status==="ok"||lk.status==="chk"||lk.status==="new")){let pv={v:"",ok:true};for(const t of tnums){const c=plaus(lk.en,parseVal(cleanNum(t).v));if(c.ok){pv=c;break}if(pv.v==="")pv=c}
-        rows.push(newRow({en:lk.en,tr:lk.tr||"",m:pv.v,mOku:pv.v,mImg:sayiCrop(src,bd.y0,bd.y1,res.M),mChk:true,ipucu:lk.ipucu||"",grp:lk.grp||"",after:lk.after||"",status:lk.status==="new"?"new":"chk",orig:enTxt,yer:yer(bd.y0,bd.y1),snip:cropSnip(src,bd.y0,bd.y1,Math.min(src.width,xr)),paperIdx:base+pi}))}
+        rows.push(newRow({en:lk.en,tr:lk.tr||"",trOto:!!lk.tr,m:pv.v,mOku:pv.v,mImg:sayiCrop(src,bd.y0,bd.y1,res.M),mChk:true,ipucu:lk.ipucu||"",grp:lk.grp||"",after:lk.after||"",status:lk.status==="new"?"new":"chk",orig:enTxt,yer:yer(bd.y0,bd.y1),snip:cropSnip(src,bd.y0,bd.y1,Math.min(src.width,xr)),paperIdx:base+pi}))}
       else{const u=unreadRow(bd.y0,bd.y1,bd.yc,pi);u.ocrText=rb.text;rows.push(u)}}
     return {rows,info:res.info,sizeLbl:res.sizeLbl||null,img,yon};
 }
@@ -1571,7 +1596,7 @@ function anahtarKonum(k){return k<0?"__START__":k>=1e7?"__END__":((TPL[Math.floo
 $("#blankBtn").onclick=async()=>{if(needCust())return;
   if(DEGISTI&&ROWS.length&&!(await ask("Kaydedilmemiş bir tablo açık. Boş tabloyla başlanırsa bu tablo kapanır. Devam edilsin mi?","Boş tabloyla başla")))return;
   LAST_SCANNED=false;LAST_SIZE=null;LAST_QUAL_RAW="";pickSize(null,true);nameEdited=false;
-  ROWS=TPL.map((t,i)=>newRow({en:t.en,tr:trFor(t.en,t.tr),grp:t.grp||"",status:"ok",paperIdx:i}));PAGES=[];
+  ROWS=TPL.map((t,i)=>newRow({en:t.en,tr:trFor(t.en,t.tr),trOto:true,grp:t.grp||"",status:"ok",paperIdx:i}));PAGES=[];
   $("#fArt").value="";$("#fQual").value="";$("#fDate").value=today();$("#saveInfo").innerHTML="";$("#ocrMsg").textContent="";$("#prog").classList.add("hidden");
   openEdit();DEGISTI=false;KAYDEDILDI=false;taslakSil();durumBildir()};
 
@@ -1680,37 +1705,58 @@ function applyNeck(r,v){
   r.en=baseEn+(v==="IN"?" (INSIDE)":v==="SS"?" (SEAM TO SEAM)":"");
   r.tr=baseTr+(baseTr?(v==="IN"?" (İÇTEN İÇE)":v==="SS"?" (DİKİŞTEN DİKİŞE)":""):"");r.status="ok";
 }
+/* tablo yeniden çizilince imleç olduğu kutuda kalır (Tab / Enter ile geçilen kutu kaybolmasın) */
 function renderTable(){
+  const a=document.activeElement,atr=a&&a.closest&&a.closest("#tbl tbody tr");
+  // boş kutuya geçildiyse ya da kutunun hepsi seçiliyse (Tab ile gelince) yeni yazı da hepsi seçili gelir: yazınca öneri değişir
+  const od=atr&&a.dataset&&a.dataset.k?{id:+atr.dataset.id,k:a.dataset.k,s:a.selectionStart,e:a.selectionEnd,tum:typeof a.value==="string"&&(!a.value.length||(a.selectionStart===0&&a.selectionEnd===a.value.length))}:null;
   const tb=$("#tbl tbody");const GL0=groupList();
-  tb.innerHTML=ROWS.map((r,i)=>`<tr data-i="${i}" draggable="false" class="${r.status==="unread"&&!r.en?"unread":""}">
+  const stBaslik=r=>r.status==="chk"?(r.orig?"Kağıtta: "+esc(r.orig):r.enOneri?"İngilizcesi Türkçesinden önerildi (eski tablolardan): doğruysa ✓ Onayla":r.trOto?"Türkçesi benzerinden önerildi: doğruysa ✓ Onayla":"Benzerine eşlendi, kontrol et"):r.status==="unread"?"Okunamadı":r.status==="new"?"Sözlükte yok":"Sözlükte var";
+  tb.innerHTML=ROWS.map((r,i)=>`<tr data-i="${i}" data-id="${r.id}" draggable="false" class="${r.status==="unread"&&!r.en?"unread":""}">
     <td class="drag${r.elle?" elle":""}" title="${r.elle?"Yerini sen verdin: şablona göre sıralayınca da burada kalır, kaydedince öğrenilir":"Sürükle"}">⋮⋮</td>
-    <td><i class="st ${stCls(r.status)}" title="${r.status==="chk"?"Kağıtta: "+esc(r.orig):r.status==="unread"?"Okunamadı":r.status==="new"?"Sözlükte yok":"Sözlükte var"}"></i></td>
+    <td><i class="st ${stCls(r.status)}" title="${stBaslik(r)}"></i></td>
     <td><select data-k="grp" aria-label="Grup">${GL0.concat(r.grp&&!GL0.includes(r.grp)?[r.grp]:[]).map(g=>`<option ${g===r.grp?"selected":""} value="${esc(g)}">${g||"—"}</option>`).join("")}</select></td>
-    <td class="f-${stCls(r.status)}"><div class="enw"><input class="en" data-k="en" autocomplete="off" spellcheck="false" value="${esc(r.en)}" title="${r.orig?"Kağıtta: "+esc(r.orig):""}" placeholder="${r.status==="unread"?"OKUNAMADI — kağıda bakıp yaz":""}">${/^NECK (WIDTH|DROP)/.test(normEn(r.en))?`<select data-k="nv" title="İçten içe / dikişten dikişe">${[["","—"],["IN","İçten içe"],["SS","Dikişten dikişe"]].map(([v,t])=>`<option value="${v}" ${neckVar(r.en)===v?"selected":""}>${t}</option>`).join("")}</select>`:""}</div></td>
-    <td><input data-k="tr" autocomplete="off" spellcheck="false" class="${r.tr?"":"empty"}" value="${esc(r.tr)}" placeholder="${esc(r.origTr?up(r.origTr):(glossHint(r.ipucu||r.en)?"öneri: "+glossHint(r.ipucu||r.en):"Türkçesi…"))}" title="${r.tr?"":"Çift tıkla: öneriyi yaz"}"></td>
+    <td class="f-${stCls(r.status)}"><div class="enw"><input class="en" data-k="en" autocomplete="off" spellcheck="false" value="${esc(r.en)}" title="${r.enOneri?"Türkçesinden önerildi (eski tablolardan)":r.orig?"Kağıtta: "+esc(r.orig):""}" placeholder="${r.status==="unread"?"OKUNAMADI — kağıda bakıp yaz":""}">${/^NECK (WIDTH|DROP)/.test(normEn(r.en))?`<select data-k="nv" title="İçten içe / dikişten dikişe">${[["","—"],["IN","İçten içe"],["SS","Dikişten dikişe"]].map(([v,t])=>`<option value="${v}" ${neckVar(r.en)===v?"selected":""}>${t}</option>`).join("")}</select>`:""}</div></td>
+    <td><input data-k="tr" autocomplete="off" spellcheck="false" class="${r.tr?(r.trOto&&r.status==="chk"&&!r.orig?"oneri":""):"empty"}" value="${esc(r.tr)}" placeholder="${esc(r.origTr?up(r.origTr):(glossHint(r.ipucu||r.en)?"öneri: "+glossHint(r.ipucu||r.en):"Türkçesi…"))}" title="${r.tr?"":"Çift tıkla: öneriyi yaz"}"></td>
     <td><input autocomplete="off" class="m ${r.m===""?"empty":r.mChk?"mchk":""}" data-k="m" value="${esc(fmtVal(r.m))}" title="${r.mChk?"Okuma emin değil, kağıttan kontrol et":""}"></td>
     <td>${r.snip?`<img class="snip" src="${r.snip}" alt="">`:""}</td>
     <td class="acts">${(r.status==="chk"||r.mChk)?`<button type="button" class="onayla" data-a="ok" title="Okunan ad ve ölçü doğru: onayla">✓ Onayla</button>`:""}<button class="icb" data-a="up" title="Yukarı">↑</button><button class="icb" data-a="down" title="Aşağı">↓</button><button class="icb" data-a="ins" title="Altına satır ekle">＋</button><button class="icb del" data-a="del" title="Satırı sil">✕</button></td></tr>`).join("");
 
+  if(od&&od.id){const t=tb.querySelector(`tr[data-id="${od.id}"] [data-k="${od.k}"]`);if(t){t.focus({preventScroll:true});try{if(od.tum&&t.select)t.select();else if(od.s!=null&&t.setSelectionRange)t.setSelectionRange(od.s,od.e)}catch(_){}}}
 }
 const tbody=$("#tbl tbody");
 tbody.addEventListener("input",e=>{const tr=e.target.closest("tr");if(!tr)return;const r=ROWS[+tr.dataset.i],k=e.target.dataset.k;if(!k)return;
   if(k==="m"){r.m=parseVal(e.target.value);r.mChk=false;r.mTyped=true;e.target.classList.remove("mchk");e.target.title="";
     // sayıyı sen yazdın: değer artık senin, adı da şüpheli değilse ayrıca onaylamaya gerek yok
     if(r.status!=="chk"){const b=tr.querySelector(".onayla");if(b)b.remove()}}
-  else if(k==="en"){r.en=e.target.value.toUpperCase();r.enTyped=true;r.ipucu=""}else if(k==="tr"){r.tr=up(e.target.value);r.trTyped=true}
+  else if(k==="en"){r.en=e.target.value.toUpperCase();r.enTyped=true;r.enOneri=false;r.ipucu=""}
+  else if(k==="tr"){
+    // önerilen Türkçenin üstüne yazdın: satır yalnız öneri yüzünden sarıysa İngilizcesine göre (sözlükte yoksa kırmızı)
+    if(r.trOto&&r.status==="chk"&&!r.enOneri&&!r.orig){r.status=DICT.has(normEn(r.en))?"ok":"new";sonraCiz()}
+    r.tr=up(e.target.value);r.trTyped=true;r.trOto=false;e.target.classList.remove("oneri")}
   if(k==="tr"||k==="m")e.target.classList.toggle("empty",!e.target.value);degisti()});
 tbody.addEventListener("change",e=>{const tr=e.target.closest("tr");if(!tr)return;const r=ROWS[+tr.dataset.i],k=e.target.dataset.k;
   if(k==="grp"){r.grp=e.target.value;r.grpEl=!r.grp;ROWS=groupTogether(ROWS);renderTable();degisti();return}
   if(k==="nv"){applyNeck(r,e.target.value);renderTable();degisti();return}
-  if(k==="en"){const e2=DICT.get(normEn(r.en));r.after=(e2&&e2.after)||"";if(e2){r.en=e2.en;if(!r.tr)r.tr=e2.tr;if(!r.grp&&e2.grp)r.grp=e2.grp;r.status="ok"}else r.status=(r.status==="ok"||r.status==="unread")?"new":r.status;
+  if(k==="en"){const e2=DICT.get(normEn(r.en));r.after=(e2&&e2.after)||"";
+    // Türkçe boşsa ya da program yazdıysa (trOto) İngilizcesine göre yazılır: sözlükte varsa o (senin yazdığın Türkçe tercihiyle),
+    // yoksa benzeri (yazım hatası, eş anlamlı, Almanca…) öneri olarak, sarı
+    const bos=!r.tr||r.trOto;
+    if(e2){r.en=e2.en;if(bos){r.tr=trFor(e2.en,e2.tr);r.trOto=!!r.tr}if(!r.grp&&e2.grp)r.grp=e2.grp;r.status="ok"}
+    else{const lk=bos&&r.en?lookup(r.en):null;
+      if(lk&&lk.tr){r.tr=lk.tr;r.trOto=true;r.status=lk.status==="ok"?"ok":"chk";if(!r.grp&&lk.grp)r.grp=lk.grp}
+      else{if(bos&&r.trOto){r.tr="";r.trOto=false}r.status=(r.status==="ok"||r.status==="unread"||(r.status==="chk"&&!r.orig))?"new":r.status}}
     if(normEn(r.en)==="NECK WIDTH"&&!r.trTyped)yakaKurali(r,r.en);   // elle yazılan düz NECK WIDTH da içten içe ("—" seçilirse düz kalır)
-    e.target.value=r.en;renderTable();degisti()}
-  if(k==="tr"){e.target.value=r.tr}});
+    e.target.value=r.en;sonraCiz();degisti()}
+  if(k==="tr"){e.target.value=r.tr;
+    // İngilizce boşsa ya da program önerdiyse: Türkçesinden İngilizce önerisi (eski tablolardan), sarı; Türkçe silinince öneri de gider
+    if(r.tr&&(!r.en||r.enOneri)){const en=trdenEn(r.tr);if(en&&en!==r.en){r.en=en;r.enOneri=true;r.status="chk";r.after=((DICT.get(normEn(en))||{}).after)||"";sonraCiz()}}
+    else if(!r.tr&&r.enOneri){r.en="";r.enOneri=false;r.status="new";sonraCiz()}}});
+function sonraCiz(){clearTimeout(sonraCiz.t);sonraCiz.t=setTimeout(renderTable,0)}
 tbody.addEventListener("dblclick",e=>{const i=e.target;if(i.dataset&&i.dataset.k==="tr"&&!i.value){const r=ROWS[+i.closest("tr").dataset.i];const h=r.origTr?up(r.origTr):glossHint(r.ipucu||r.en);if(h){r.tr=up(h);r.trTyped=true;i.value=r.tr;i.classList.remove("empty");degisti()}}});
 tbody.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const i=+b.closest("tr").dataset.i;const a=b.dataset.a;
   // ✓: okunan ad ve ölçü doğru. Sözlükte olmayan (kırmızı) ölçü ✓ ile "sözlükte var" olmaz, Türkçesi yine beklenir
-  if(a==="ok"){const r=ROWS[i];if(r.status==="chk")r.status="ok";r.mChk=false;renderTable();degisti();return}
+  if(a==="ok"){const r=ROWS[i];if(r.status==="chk")r.status="ok";r.mChk=false;r.enOneri=false;r.trOto=false;renderTable();degisti();return}
   if(a==="del"){const d=ROWS[i];if(d&&d.status==="unread"&&d.ocrText)DELETED_UNREAD.push(d.ocrText);ROWS.splice(i,1)}
   if(a==="up"&&i>0){[ROWS[i-1],ROWS[i]]=[ROWS[i],ROWS[i-1]];elleYerle(ROWS[i-1])}
   if(a==="down"&&i<ROWS.length-1){[ROWS[i+1],ROWS[i]]=[ROWS[i],ROWS[i+1]];elleYerle(ROWS[i+1])}

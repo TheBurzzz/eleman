@@ -764,6 +764,28 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     birebir korundu; S'ye geçip değiştirince Excel'de S, M yerinde. Düğme (seçici taklidi), sürükle-bırak, kaydedilmemiş tablo
     sorusu, bozuk / ölçü tablosu olmayan dosya, taslak, öğrenme; normal kayıt 3.8.6 ile bayt bayt aynı; sıralama ve taramalar aynı.
 
+- 2026-11-30 (Ölçü sohbeti): **Eleman 3.8.8**, öneriler (kullanıcı: "bazı ölçülerin sadece Türkçesini yazıyorum, İngilizcesini
+  öneri olarak doldur; İngilizce yazınca da Türkçesini öner; eski kaydedilen ölçü tablosu hafızasından bak").
+  - **Türkçeden İngilizce** (`trdenEn`): satırın İngilizcesi boşsa (ya da programın önerisiyse, `r.enOneri`) Türkçe değişince öneri
+    yazılır, satır sarı (`chk`, ✓ Onayla). Puan: eski tablolar (`veri/tr_en.json` = `TREN`: bu Türkçeye yazılan İngilizceler, 2 yılda
+    yarıya inen ağırlıkla; bu müşterininki ayrıca eklenir, müşteri adı yerine `musKod` = FNV-1a 36 tabanı 5 hane) + ortak hafızada
+    öğrenilenler (az ağır: `MEM.extra` 3+3n en çok 15, `MEM.tr` 6, `MEM.names` 4; aynı İngilizce için en büyüğü) + şablondaki Türkçe
+    (50). Türkçe birebir yoksa yazım farkıyla en yakın anahtar (`trYakin`, ≥%85). Türkçe silinince öneri gider; ✓ ya da elle
+    yazılınca öneri sayılmaz. `TREN` `kaynak/olcu/tr_en_yap.py` ile ortak klasördeki 1375 tablodan (yalnız okundu; girdiler depoya
+    girmez) üretildi; `derle.py` `/*__TREN__*/` ile gömer. Geçmiş tablolarla deneme: şablon dışı Türkçelerde müşteri + yenilik
+    ağırlığı küçük ama tutarlı fark yapıyor (sonraki aylardaki tablolar üstünde %53 → %55); son 9 tablonun 160 satırında öneri
+    %79 birebir aynı (farkların çoğu kağıdın yazışı: 1/2 CHEST WIDTH ↔ CHEST WIDTH, ACROSS FRONT… ↔ FRONT WİDTH).
+  - **İngilizceden Türkçe**: sözlükte birebir varsa eskisi gibi (artık `trFor` ile senin Türkçe tercihin); yoksa `lookup` (yazım
+    düzeltme, eş anlamlı, Almanca, benzer ≥0,78) Türkçesi öneri, belirsizse Türkçe kutusu sarı (`input.oneri`, yalnız elle yazılan
+    satırda; taranan satırların görünüşü aynı). Program yazdıysa (`r.trOto`: taramada sözlükten, boş tabloda şablondan, ya da öneri)
+    İngilizce değişince Türkçe de yenilenir; senin yazdığın Türkçeye dokunulmaz.
+  - **İmleç hatası düzeldi:** İngilizce yazıp Tab / Enter'a basınca `change` → `renderTable` geçilen kutuyu yok ediyordu, imleç
+    sayfaya düşüyordu (3.8.7'de de). Değişiklikten sonra çizim bir sonraki işe kalır (`sonraCiz`), `renderTable` imleci satır kimliği
+    (`tr[data-id]`) ve kutuyla geri koyar; Tab ile gelinen / boş kutuda yeni yazının hepsi seçili gelir (yazınca öneri değişir).
+  - Denemeler: Deerberg / Sorgenfri / Lykka için öneriler (YAKA ENİ: HEM HEIGHT AT NECK / COLLAR WIDTH; OMUZ DÖNÜŞÜ…), klavyeyle
+    yazma (Tab, Enter, silme, ✓, önerinin üstüne yazma, taranan satırı düzeltme), sarı kutular; sıralama, Excel'den açma, taramalar
+    3.8.7 ile aynı; normal kayıt bayt bayt aynı. `kontrol.py` tamam.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve

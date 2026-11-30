@@ -6,7 +6,9 @@ src.html            programın kaynağı (tasarım + kod). Veriler derlenirken i
 derle.py            python derle.py            -> cikti/olcu_tablosu_araci.html (anahtarsız, Eleman için)
                     python derle.py --anahtar X -> ortak hafıza anahtarı gömülü (tarayıcıda tek başına)
 veri/               dict.json (ölçü sözlüğü), sablonlar.json (7 müşteri şablonu), sozluk.json (kelime karşılıkları),
-                    tipik_olculer.json (ölçü aralıkları), Inter yazı tipi (SIL OFL).
+                    tipik_olculer.json (ölçü aralıkları), tr_en.json (Türkçeden İngilizce önerisi: eski tablolarda bu
+                    Türkçeye hangi İngilizce yazılmış; müşteri adı yok, kodu var), Inter yazı tipi (SIL OFL).
+tr_en_yap.py        tr_en.json'u eski tablolardan yeniden üretir (girdiler kullanıcının bilgisayarından, depoya girmez).
 denemeler/          otomatik denemeler (Playwright): reg2.py örnek taramalar (base.json ile birebir aynı çıkmalı),
                     ui3.py arayüz, proto_test.py Eleman önizlemesi, exe_test.py + sunucu_sim.py Eleman sunucusu taklidi,
                     cs_test.py + deneme_main.cs + stub.cs gerçek C# sunucusuyla (mono) uçtan uca deneme.

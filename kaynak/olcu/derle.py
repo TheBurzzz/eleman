@@ -29,12 +29,13 @@ b64 = lambda p: base64.b64encode(open(p, "rb").read()).decode()
 s = open(os.path.join(D, "src.html"), encoding="utf-8").read()
 s = s.replace("/*__DICT__*/null", v("dict.json")).replace("/*__TYP__*/null", v("tipik_olculer.json"))
 s = s.replace("/*__GLOSS__*/null", v("sozluk.json"))
+s = s.replace("/*__TREN__*/null", v("tr_en.json"))   # Türkçe → İngilizce öneri (eski tablolardan, tr_en_yap.py)
 s = s.replace("/*__INTER1__*/", b64(os.path.join(SISTEM, "inter-latin.woff2")))
 s = s.replace("/*__INTER2__*/", b64(os.path.join(SISTEM, "inter-latin-ext.woff2")))
 sab = arg("--sablonlar")
 if sab:
     s = s.replace("/*__TPLS__*/null", open(sab, encoding="utf-8").read())
-for k in ["/*__DICT__*/", "/*__TYP__*/", "/*__GLOSS__*/", "/*__INTER1__*/", "/*__INTER2__*/"]:
+for k in ["/*__DICT__*/", "/*__TYP__*/", "/*__GLOSS__*/", "/*__TREN__*/", "/*__INTER1__*/", "/*__INTER2__*/"]:
     assert k not in s, k
 assert s.count("/*__TOKEN__*/") == 1
 anahtar = arg("--anahtar")
