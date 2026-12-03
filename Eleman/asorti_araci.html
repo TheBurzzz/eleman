@@ -618,7 +618,7 @@ function xGerberUI(x){const j=x.job,busy=j&&!xBitti((j.st||{}).asama),q='xt.find
  h+='<button type="button" class="pri" '+(busy?'disabled ':'')+'onclick="xSend('+x.id+')">'+(busy?(oto?'Gönderildi…':'Oluşturuluyor…'):(oto?'Gerber\'e ve OTOPASTAL\'a gönder':'Gerber\'de pastalını oluştur'))+'</button>';
  h+='<button type="button" '+(busy?'disabled ':'')+'onclick="xOku('+x.id+')" title="Pastalı Gerber\'de yerleştirip kaydettikten sonra bas: boy ve verim tabloya yazılır">Gerber\'den boy ve verimi al</button></div><div id="xg'+x.id+'">'+xJobHtml(x)+'</div><div id="xo'+x.id+'">'+(x.okuMsg||'')+'</div></div>';return h}
 const xYon=x=>x.kind=='tela'?'n':(x.gY||gYon(gMods().length>1&&x.side==='ÜST'?1:0));
-function xAd(x){const Lt=String(XL[x.kind]||x.Lt||'').toUpperCase(),M=gMods(),mm=M.length>1?(M.find(q=>q.b.id==(x.side=='ALT'?'a':'u'))||M[0]).m:M[0].m;return{Lt,nm:gAd(mm,'',Lt),mm}}
+function xAd(x,v){const Lt=String(XL[x.kind]||x.Lt||'').toUpperCase(),M=gMods(),mm=M.length>1?(M.find(q=>q.b.id==(x.side=='ALT'?'a':'u'))||M[0]).m:M[0].m;return{Lt,nm:gAd(mm,'',Lt,false,v==null?x.seri:v),mm}}
 async function xOku(id){xSync();const x=xt.find(q=>q.id==id);if(!x||!x.res||!x.res.length)return;if(!KHTTP){alert('Bunun için programı masaüstündeki "Asorti Araci" simgesinden aç.');return}
  if(!info.gAr){alert('Önce yukarıdaki Gerber bölümünden müşteri klasörünü seç.');return}
  const {Lt,nm}=xAd(x),e=$('xo'+id),yaz=h=>{x.okuMsg=h;if(e)e.innerHTML=h};if(!/^[A-Z]$/.test(Lt)){alert('Bu tablonun Gerber kumaş harfini yaz.');return}
@@ -635,11 +635,11 @@ function xOtoYaz(x){const j=x.job,r=((j.st||{}).pastallar||[]).find(q=>String(q.
  x.okuMsg=''}
 function xJobHtml(x){const j=x.job;if(!j)return'';const s=j.st||{},a=s.asama,r=(s.pastallar||[]).find(q=>String(q.ad).toUpperCase()==String(j.nm).toUpperCase());
  const T={gonderildi:'Köprüye bırakıldı…',sirada:'Sırada: köprü önceki işi bitirince başlayacak…',basladi:'Köprü işi aldı…',siparis:'Sipariş Gerber\'e alınıyor…',pastal:'Batch pastalı hazırlıyor…',yerlesim:'OTOPASTAL yerleştiriyor: <b>'+esc(j.nm)+'</b> · pastal başına ~1 dk',
-  bitti:j.oto?(r&&r.tamam&&r.boy_cm>0?'✔ OTOPASTAL yerleştirdi: <b>'+esc(j.nm)+'</b> · boy '+esc(nl(Number(r.boy_cm).toFixed(2)))+' · verim %'+String(Number(r.verim).toFixed(2)).replace('.',',')+' → BİRİM ve PASTAL BOYU tabloya yazıldı'+(r.kaydedildi===false?' <span class="e">(kaydedilemedi: Gerber\'de kontrol et)</span>':''):'<span class="e">OTOPASTAL yerleştiremedi: <b>'+esc(j.nm)+'</b>'+(r&&r.sonuc?' ('+esc(r.sonuc)+')':'')+'.</span> Gerber\'de kendin yerleştirip <b>Gerber\'den boy ve verimi al</b>\'a basabilirsin.'):'✔ Gerber\'de oluşturuldu: <b>'+esc(j.nm)+'</b> (OTOPASTAL\'a gönderilmedi)',iptal:'Durduruldu.',hata:'Durdu: '+esc(String(s.mesaj||'').replace(/Uzerine yazmak icin programda kutuyu isaretle\./,'"var olanın üzerine yaz" kutusunu işaretleyip tekrar gönder.'))};
+  bitti:j.oto?(r&&r.tamam&&r.boy_cm>0?'✔ OTOPASTAL yerleştirdi: <b>'+esc(j.nm)+'</b> · boy '+esc(nl(Number(r.boy_cm).toFixed(2)))+' · verim %'+String(Number(r.verim).toFixed(2)).replace('.',',')+' → BİRİM ve PASTAL BOYU tabloya yazıldı'+(r.kaydedildi===false?' <span class="e">(kaydedilemedi: Gerber\'de kontrol et)</span>':''):'<span class="e">OTOPASTAL yerleştiremedi: <b>'+esc(j.nm)+'</b>'+(r&&r.sonuc?' ('+esc(r.sonuc)+')':'')+'.</span> Gerber\'de kendin yerleştirip <b>Gerber\'den boy ve verimi al</b>\'a basabilirsin.'):'✔ Gerber\'de oluşturuldu: <b>'+esc(j.nm)+'</b> (OTOPASTAL\'a gönderilmedi)',iptal:'Durduruldu.',hata:'Durdu: '+esc(String(s.mesaj||'').replace(/ ?Uzerine yazmak icin programda kutuyu isaretle\./,''))+(/zaten var/.test(s.mesaj||'')?cakisBtn('xTekrar('+x.id+',1)','xTekrar('+x.id+',0)',[xAd(x,(j.seri||0)+1).nm]):'')};
  const old=a=='gonderildi'&&Date.now()-j.t>30000?' <span class="e">Köprü çalışmıyor olabilir: Asorti Aracı penceresini kapatıp yeniden aç.</span>':'';
  const dur=j.oto&&j.base&&!xBitti(a)?' <button type="button" class="sm" style="display:inline-block;width:auto;margin-left:6px" onclick="xDurdur('+x.id+')">Durdur</button>':'';
  return '<div class="m" style="margin-top:8px;padding:6px 8px;border-radius:8px;background:'+(a=='hata'||a=='iptal'||(a=='bitti'&&j.oto&&!(r&&r.tamam))?'rgba(220,70,60,.13)':a=='bitti'?'rgba(40,160,90,.14)':'rgba(70,120,220,.12)')+'">⚙ '+(T[a]||esc(a||''))+dur+old+'</div>'}
-async function xSend(id){xSync();const x=xt.find(q=>q.id==id);if(!x||!x.res||!x.res.length){alert('Önce bu tabloyu hesapla.');return}
+async function xSend(id,ust){xSync();const x=xt.find(q=>q.id==id);if(!x||!x.res||!x.res.length){alert('Önce bu tabloyu hesapla.');return}
  if(!KHTTP){alert('Gerber\'e göndermek için programı masaüstündeki "Asorti Araci" simgesinden aç.');return}
  if(!info.gAr){alert('Önce yukarıdaki Gerber bölümünden müşteri klasörünü seç.');const e=$('gAr');if(e)e.focus();return}
  if(gAlan&&!gAlan.some(a=>a.ad===info.gAr)){alert(info.gAr+' diye bir Gerber klasörü yok. Listeden seç.');return}
@@ -647,13 +647,14 @@ async function xSend(id){xSync();const x=xt.find(q=>q.id==id);if(!x||!x.res||!x.
  const wx=gnum((!XL[x.kind]&&x.W)||(info.gWx||{})[Lt]);if(!(wx>20)){alert((x.base||'Ek')+' için kumaş enini yaz (cm).');const e=$('xW'+x.id);if(e)e.focus();return}
  const F=gFabs();if(F&&F.main!==Lt&&!F.ex.includes(Lt)&&!confirm('Modelde '+Lt+' harfli parça görünmüyor. Yine de gönderilsin mi?'))return;
  const {nm,mm}=xAd(x),r=x.res[x.cur],XP=r.pastals.filter(p=>p.a.some(v=>v)),c=gdb.cfg,lay=xYon(x)=='y'?c.ly:c.ln;
- const L=['# Asorti Araci - '+(x.base||'EK')+' asortisi - '+(info.art||'')+' - '+new Date().toLocaleString('tr'),'# alan:'+info.gAr];if(x.ust)L.push('# uzerine-yaz:evet');const oto=xOto(x);if(!oto)L.push('# kuyruksuz:'+nm);
+ const L=['# Asorti Araci - '+(x.base||'EK')+' asortisi - '+(info.art||'')+' - '+new Date().toLocaleString('tr'),'# alan:'+info.gAr];if(x.ust||ust)L.push('# uzerine-yaz:evet');const oto=xOto(x);if(!oto)L.push('# kuyruksuz:'+nm);
  L.push('=:order','o:'+nm,'5:'+nm,'w:'+String(+wx.toFixed(2)),'l:'+lay,'a:'+c.a,'b:'+c.b,'g:'+c.g,'j:C','m:'+mm,'0:'+Lt);
  /* asortiler sırayla: önce 1. asortinin bedenleri, sonra 2. asortinin… (pastalda aralarına çizgi çekilir) */
  XP.forEach(p=>p.a.forEach((v,i)=>{if(v)L.push('q:'+v,'s:'+info.sizes[i])}));
  const z=new Date(),pd=v=>String(v).padStart(2,'0'),base=(trn(info.art)||'siparis').replace(/[^A-Za-z0-9-]/g,'')+'_'+Lt+'_'+z.getFullYear()+pd(z.getMonth()+1)+pd(z.getDate())+'-'+pd(z.getHours())+pd(z.getMinutes())+pd(z.getSeconds());
  try{await kPut('gelen/'+base+'.txt',enc1254(L.join('\r\n')+'\r\n'))}catch(e){alert('Köprüye gönderilemedi: '+e.message);return}
- x.job={base,nm,oto,t:Date.now(),st:{asama:'gonderildi'}};xDraw();xPoll(x.id)}
+ x.job={base,nm,oto,seri:x.seri||0,t:Date.now(),st:{asama:'gonderildi'}};xDraw();xPoll(x.id);return true}
+async function xTekrar(id,ust){const x=xt.find(q=>q.id==id);if(!x||!x.job)return;const v0=x.seri||0,v=x.job.seri||0;x.seri=ust?v:v+1;if(!await xSend(id,!!ust))x.seri=v0}
 async function xPoll(id){clearTimeout(xTim[id]);const x=xt.find(q=>q.id==id);if(!x||!x.job||!KHTTP)return;
  try{const t=await kGet('sonuc/'+x.job.base+'.json');if(t)x.job.st=JSON.parse(t.replace(/^\uFEFF/,''))}catch(e){}
  const a=(x.job.st||{}).asama;clearTimeout(xTim[id]);if(xBitti(a)){if(x.job.oto&&!x.job.bildirildi){x.job.bildirildi=true;const nm=x.job.nm,r=((x.job.st||{}).pastallar||[]).find(q=>String(q.ad).toUpperCase()==String(nm).toUpperCase());
@@ -727,10 +728,12 @@ async function qApply(f){const R=umqParse(await f.arrayBuffer());
    if(pre.length>1&&pre[0].p===pre[1].p){const h=/(^|[-_])(alt|bottom|pant|short)/.test(rest)?'a':/(^|[-_])(ust|top|shirt)/.test(rest)?'u':null;if(h&&h!==q.b)return;rest=rest.replace(/^(alt|bottom|pant|short|ust|top|shirt)[-_ ]*/,'')}
    if(/^(brm|birim|bırım|birm|num|numune)/.test(rest)){skip++;return}
    /* yönlü + yönsüz: URT1… yönsüz, URT-1… yönlü */
-   let m=info.yon?rest.match(/^(?:uretim|urt|ur|u)(-?)(\d+)$/):null;if(m){mine.push({r,b:m[1]?'y':'n',j:+m[2]-1});areas[r.area]=(areas[r.area]||0)+1;return}
-   m=rest.match(/^(?:uretim|urt|u)[-_ ]?(\d+)$/);if(m){mine.push({r,b:q.b,j:+m[1]-1});areas[r.area]=(areas[r.area]||0)+1;return}
-   m=rest.match(/^(?:urt[-_ ]?)?(h|hzr|hizar|a|ast|astar|r|rib|ribana|t|tela)$/);if(m){mine.push({r,ek:XK2[m[1]]});areas[r.area]=(areas[r.area]||0)+1;return}
+   let m=info.yon?rest.match(/^(?:uretim|urt|ur|u)(-?)(\d+)(?:-\d+)?$/):null;if(m){mine.push({r,b:m[1]?'y':'n',j:+m[2]-1});areas[r.area]=(areas[r.area]||0)+1;return}
+   m=rest.match(/^(?:uretim|urt|ur|u)[-_ ]?(\d+)(?:-\d+)?$/);if(m){mine.push({r,b:q.b,j:+m[1]-1});areas[r.area]=(areas[r.area]||0)+1;return}
+   m=rest.match(/^(?:urt[-_ ]?|(?:ur|u)[-_ ])?(h|hzr|hizar|a|ast|astar|r|rib|ribana|t|tela)(?:-\d+)?$/);if(m){mine.push({r,ek:XK2[m[1]]});areas[r.area]=(areas[r.area]||0)+1;return}
    ms.push('<div class="m">· '+esc(r.nm)+': hangi pastal olduğu anlaşılmadı, atlandı</div>')})});
+ {const bek=new Set(gAdlar().map(x=>x.toLowerCase())),son=x=>bek.has(x.r.nm.toLowerCase()),en={};
+  mine.forEach(x=>{const k=x.ek?'x|'+x.ek:x.b+'|'+x.j,o=en[k];if(!o||son(x)&&!son(o)||son(x)==son(o)&&x.r.t>=o.r.t)en[k]=x});mine=Object.values(en)}
  if(!mine.length){const rec=Object.values(last).sort((a,b)=>b.t-a.t).slice(0,8).map(r=>r.nm).join(', ');gMsg='<div class="e">Kuyrukta "'+esc(pre.map(q=>q.p).filter((x,i,a)=>a.indexOf(x)==i).join('" / "'))+'" ile başlayan üretim pastalı yok'+(skip?' (sadece birim/numune pastalları var)':'')+'. Son çizilenler: '+esc(rec)+'</div>';show();return}
  info.area=Object.keys(areas).sort((a,b)=>areas[b]-areas[a])[0]||'';
  const fmt=x=>x.toFixed(2).replace('.',',');
@@ -773,9 +776,9 @@ async function rApply(files){const H=[],MM=[];let unk=0;
  const B=mainBlocks(),P=sols[cur].pastals,mods=info.yon?{n:gM(info.art),y:gM(info.art)}:B.length>1?{a:gM(info.gA||info.art),u:gM(info.gU||info.art)}:{[B[0].id]:gM(info.art)};
  const XK2={h:'hizar',hzr:'hizar',hizar:'hizar',a:'astar',ast:'astar',r:'ribana',rib:'ribana',t:'tela'};
  H.forEach(h=>{const mdl=gM(h.model_names);let bl=B.find(b=>mods[b.id]===mdl);if(!bl||!(gnum(h.length)>0))return;
-  const rest=trn(h.name).slice(trn(h.model_names).length).replace(/^[-_ .]+/,'');if(info.yon)bl=B.find(b=>b.id==(/^(?:uretim|urt|ur|u)-\d+$/.test(rest)?'y':'n'));if(/^(brm|birim|bırım|birm|num|numune)/.test(rest))return;
+  const rest=trn(h.name).slice(trn(h.model_names).length).replace(/^[-_ .]+/,'');if(info.yon)bl=B.find(b=>b.id==(/^(?:uretim|urt|ur|u)-\d+(?:-\d+)?$/.test(rest)?'y':'n'));if(/^(brm|birim|bırım|birm|num|numune)/.test(rest))return;
   const a=Array(info.n).fill(0),bad=[];String(h.placed_size_qty||'').split(',').forEach(z=>{const m=z.trim().match(/^(.+)\((\d+)\)$/);if(!m)return;const i=info.sizes.indexOf(m[1].toLocaleUpperCase('tr'));i<0?bad.push(m[1]):a[i]+=+m[2]});
-  const fmt=x=>x.toFixed(2).replace('.',','),ek=(rest.match(/^(?:urt[-_ ]?)?(h|hzr|hizar|a|ast|r|rib|t)$/)||[])[1];
+  const fmt=x=>x.toFixed(2).replace('.',','),ek=(rest.match(/^(?:urt[-_ ]?|(?:ur|u)[-_ ])?(h|hzr|hizar|a|ast|r|rib|t)(?:-\d+)?$/)||[])[1];
   if(ek){const x=xt.find(q=>q.kind===XK2[ek]&&q.res&&q.res.length);if(x){const o=meas['x'+x.id+'|t']=meas['x'+x.id+'|t']||{};o.l=nl(gnum(h.length).toFixed(2));o.b=String(Math.round(gnum(h.yield_per_bundle)));o.v=fmt(gnum(h.util));o.nm=h.name;ms.push('<div style="color:#18794e">✔ '+esc(h.name)+' → '+esc((x.base||'').toLocaleUpperCase('tr'))+' ASORTİSİ · BİRİM '+o.b+' CM · boy '+esc(o.l)+' · verim %'+o.v+'</div>')}return}
   if(bad.length)return;const j=(bl.pf?P.filter(bl.pf):P).findIndex(p=>p.a.join()===a.join());if(j<0){ms.push('<div class="m">· '+esc(h.name)+' ('+esc(h.placed_size_qty)+'): bu asorti tabloda yok</div>');return}
   const key=bl.id+'|'+a.join(),o=meas[key]=meas[key]||{};o.l=nl(gnum(h.length).toFixed(2));o.b=String(Math.round(gnum(h.yield_per_bundle)));o.v=fmt(gnum(h.util));o.nm=h.name;
@@ -787,9 +790,17 @@ gdb.cfg=Object.assign({a:'YAZ-DKSLI',b:'BAFIR-005',g:'P-NOTCH',f:'K',ly:'TEK-AYN
 function gMods(){const B=mainBlocks();if(info.yon)return B.map(b=>({b,m:gM(info.art)}));return B.length>1?B.map(b=>({b,m:gM(b.id=='a'?(info.gA||info.art):(info.gU||info.art))})):[{b:B[0],m:gM(info.art)}]}
 /* Gerber (AccuMark) sipariş / pastal adı en fazla 20 harf. Sığmazsa kullanıcının elle yaptığı gibi URT → UR → U kısalır
    (MODEL-URT1 → MODEL-UR1 → MODEL-U1, MODEL-URT-C → MODEL-UR-C → MODEL-U-C); U ile de sığmazsa model adının sonu kısalır.
-   Yönlü + yönsüz işte aynı model iki kez gider: yönsüz pastallar MODEL-URT1…, yönlüler MODEL-URT-1… (ay) */
+   Yönlü + yönsüz işte aynı model iki kez gider: yönsüz pastallar MODEL-URT1…, yönlüler MODEL-URT-1… (ay)
+   Klasörde aynı adlı sipariş varsa yeni adla gönderilebilir (v: kaçıncı ad): URT1 → URT-1 → URT1-2 → URT1-3…;
+   yönlü + yönsüz işte URT1 / URT-1 → URT1-2 / URT-1-2…; ek pastal URT-H → URT-H-2… */
 const GAD=20,gKes=(m,n)=>m.length<=n?m:m.slice(0,n).replace(/-+$/,'');
-function gAd(m,no,Lt,ay){const e=k=>'-'+k+(ay?'-':'')+(no||'')+(Lt?'-'+Lt:'');for(const k of['URT','UR','U'])if(m.length+e(k).length<=GAD)return m+e(k);return gKes(m,GAD-e('U').length)+e('U')}
+function gAd(m,no,Lt,ay,v){v=v||0;let d=!!ay,s=0;if(v){if(no&&!(info&&info.yon)){if(v==1)d=true;else s=v}else s=v+1}
+ const e=k=>'-'+k+(d?'-':'')+(no||'')+(Lt?'-'+Lt:'')+(s?'-'+s:'');for(const k of['URT','UR','U'])if(m.length+e(k).length<=GAD)return m+e(k);return gKes(m,GAD-e('U').length)+e('U')}
+/* bu işin ana pastallarının Gerber adları (v verilmezse son gönderilen adla) */
+function gAdlar(v){if(v==null)v=info.gSeri||0;const P=sols[cur].pastals.filter(p=>p.a.some(x=>x)),L=[];
+ gMods().forEach(({m,b})=>(b.pf?P.filter(b.pf):P).forEach((p,j)=>L.push(gAd(m,j+1,'',!!(info.yon&&b.id=='y'),v))));return L}
+/* aynı adlı sipariş klasörde varsa: üzerine yaz ya da sıradaki adla gönder */
+function cakisBtn(ust,yeni,ad){return '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="sm" style="display:inline-block;width:auto;margin:0" onclick="'+ust+'">Üzerine yaz</button><button type="button" class="sm" style="display:inline-block;width:auto;margin:0"'+(ad.length>1?' title="'+esc(ad.join(', '))+'"':'')+' onclick="'+yeni+'">'+(ad.length?esc(ad[0])+(ad.length>1?'…':'')+' adıyla gönder':'Yeni adla gönder')+'</button></div>'}
 /* "en verimli asortiyi bul" denemeleri MODEL-AS01…; sığmazsa model adı kısalır (köprü eski denemeleri bu kısaltmayla da bulup siler) */
 const gAsAd=(m,i)=>{const s='-AS'+String(i).padStart(2,'0');return gKes(m,GAD-s.length)+s};
 const gAdCift=a=>{const d=a.find((x,i)=>a.indexOf(x)!=i);if(d)alert('Gerber adları en fazla 20 harf olabildiği için kısaltılınca iki pastalın adı aynı oluyor ('+d+'). Gerber\'de model adlarından birini kısaltıp tekrar dene.');return!!d};
@@ -820,7 +831,7 @@ function gBuild(){if(!info||!sols[cur])return null;const c=gdb.cfg,M=gMods(),W=M
  const F=F0;
  const addO=(nm,w,m,fab,a,lay)=>{L.push('=:order','o:'+nm,'5:'+nm,'w:'+w,'l:'+lay,'a:'+c.a,'b:'+c.b,'g:'+c.g,'j:C','m:'+m);if(fab)L.push('0:'+fab);a.forEach((v,i)=>{if(v)L.push('q:'+v,'s:'+info.sizes[i])})};
  const AS=info.gAs,asI=AS&&gAsImza(M,WS,F?F.main:c.f),kopya=[],asOk=k=>!!(AS&&AS.ad&&AS.alan===asI.alan&&AS.sz===asI.sz&&AS.cfg===asI.cfg&&JSON.stringify(AS.mods[k]||0)===JSON.stringify(asI.mods[k]));
- M.forEach(({m,b},k)=>(b.pf?P.filter(b.pf):P).forEach((p,j)=>{const nm=gAd(m,j+1,'',!!(info.yon&&b.id=='y'));names.push(nm);if(OTO!=='yok'&&asOk(k)&&AS.ad[k+'|'+p.a.join()])kopya.push(nm+'='+AS.ad[k+'|'+p.a.join()]);map[nm]={key:b.id+'|'+p.a.join(),pc:p.a.reduce((x,y)=>x+y,0),t:(M.length>1?b.title+' ':'')+(j+1)+'. pastal'};
+ M.forEach(({m,b},k)=>(b.pf?P.filter(b.pf):P).forEach((p,j)=>{const nm=gAd(m,j+1,'',!!(info.yon&&b.id=='y'),info.gSeri);names.push(nm);if(OTO!=='yok'&&asOk(k)&&AS.ad[k+'|'+p.a.join()])kopya.push(nm+'='+AS.ad[k+'|'+p.a.join()]);map[nm]={key:b.id+'|'+p.a.join(),pc:p.a.reduce((x,y)=>x+y,0),t:(M.length>1?b.title+' ':'')+(j+1)+'. pastal'};
   addO(nm,WS[k],m,F?F.main:c.f,p.a,gLay(k))}));
  if(OTO==='yok')names.forEach(n=>{if(!kq.includes(n))kq.push(n)});
  if(kq.length)L.splice(hp,0,'# kuyruksuz:'+kq.join(','));
@@ -1042,21 +1053,24 @@ function gAraBitirY(R,M,sn,Lc,Xc,Tc){const f=x=>'%'+x.toFixed(1).replace('.',','
 /* ---- Gerber köprüsü: kurulum klasöründeki kopru\ klasörü üzerinden tam otomatik ---- */
 let gJob=null,gTimer=null,gElOpen=false;
 async function gDir(){if(KHTTP)return true;alert('Gerber\'e göndermek için programı masaüstündeki "Asorti Araci" simgesinden aç.');return null}
-async function gSend(){if(!info.gAr){alert('Müşteri klasörünü listeden seç.');$('gAr')&&$('gAr').focus();return}
+async function gSend(v){if(!info.gAr){alert('Müşteri klasörünü listeden seç.');$('gAr')&&$('gAr').focus();return}
  if(gAlan&&!gAlan.some(a=>a.ad===info.gAr)){alert(info.gAr+' diye bir Gerber klasörü yok. Listeden seç.');return}
  if(gAlan){const a=gAlan.find(x=>x.ad===info.gAr);if(a&&!gArHas(a)&&!confirm(info.gAr+' klasöründe '+[...new Set(gArMods())].join(' / ')+' modeli yok. Yine de gönderilsin mi?'))return}
- const g=gBuild();if(!g)return;const d=await gDir();if(!d)return;
+ const v0=info.gSeri||0,geri=()=>{info.gSeri=v0};if(v!=null)info.gSeri=v;
+ const g=gBuild();if(!g)return geri();const d=await gDir();if(!d)return geri();
  const z=new Date(),pd=x=>String(x).padStart(2,'0'),base=(trn(info.art)||'siparis').replace(/[^A-Za-z0-9-]/g,'')+'_'+z.getFullYear()+pd(z.getMonth()+1)+pd(z.getDate())+'-'+pd(z.getHours())+pd(z.getMinutes())+pd(z.getSeconds());
- try{await kPut('gelen/'+base+'.txt',g.data)}catch(e){alert('Köprüye gönderilemedi: '+e.message);return}
- gJob={base,map:g.map,names:g.names,kq:g.kq||[],t:Date.now(),st:{asama:'gonderildi'}};try{localStorage.setItem(JK,JSON.stringify(gJob))}catch(e){}
+ try{await kPut('gelen/'+base+'.txt',g.data)}catch(e){geri();alert('Köprüye gönderilemedi: '+e.message);return}
+ gJob={base,map:g.map,names:g.names,kq:g.kq||[],seri:info.gSeri||0,t:Date.now(),st:{asama:'gonderildi'}};try{localStorage.setItem(JK,JSON.stringify(gJob))}catch(e){}
  info.gAs=null;gYonHatirla();gPoll();show()}
 
 
 /* ana pastalları Gerber'de elle yerleştirdikten sonra boy ve verimi pastal dosyalarından okur (OTOPASTAL olmayan kurulumlar için) */
+async function gTekrar(ust){if(!gJob)return;const v=gJob.seri||0;
+ if(ust){info.gOv=true;try{await gSend(v)}finally{info.gOv=false;const c=$('gOv');if(c)c.checked=false}}else await gSend(v+1)}
 async function gOku(){if(!info||!sols[cur])return;if(!KHTTP){alert('Bunun için programı masaüstündeki "Asorti Araci" simgesinden aç.');return}
  if(!info.gAr){alert('Müşteri klasörünü listeden seç.');const e=$('gAr');if(e)e.focus();return}
  const M=gMods(),P=sols[cur].pastals.filter(p=>p.a.some(v=>v)),L=[];
- M.forEach(({m,b})=>(b.pf?P.filter(b.pf):P).forEach((p,j)=>L.push({nm:gAd(m,j+1,'',!!(info.yon&&b.id=='y')),key:b.id+'|'+p.a.join(),pc:p.a.reduce((x,y)=>x+y,0)})));
+ M.forEach(({m,b})=>(b.pf?P.filter(b.pf):P).forEach((p,j)=>L.push({nm:gAd(m,j+1,'',!!(info.yon&&b.id=='y'),info.gSeri),key:b.id+'|'+p.a.join(),pc:p.a.reduce((x,y)=>x+y,0)})));
  const g=$('gpm');if(g)g.innerHTML='<div class="m">Gerber\'den okunuyor…</div>';
  let ok=0;const eks=[];
  for(const x of L){let j;try{j=await (await fetch('/pastal?alan='+encodeURIComponent(info.gAr)+'&ad='+encodeURIComponent(x.nm),{cache:'no-store'})).json()}catch(err){eks.push(x.nm+' (okunamadı)');continue}
@@ -1085,7 +1099,7 @@ function gStHtml(){if(!gJob)return'';const s=gJob.st||{},KQ=gJob.kq||[],n=gJob.n
   return '<div class="m" style="margin-top:6px;padding:6px 8px;border-radius:8px;background:'+(s.asama=='hata'||s.asama=='iptal'?'rgba(220,70,60,.13)':s.asama=='bitti'?'rgba(40,160,90,.14)':'rgba(70,120,220,.12)')+'">🔎 <b>En verimli asorti</b>'+(O?' · 1. adım: ölçüm pastalı':(gJob.faz?' · 2. adım':'')+(n?' · '+(gJob.cands?gJob.cands.length+' seçenek, ':'')+n+' deneme pastalı':''))+gDurBtn()+'<br>'+(T[s.asama]||esc(s.asama||''))+(s.asama=='hata'?esc(s.mesaj||''):'')+(gJob.olc&&!O&&!gSon(s.asama)?'<br><span class="m">'+gJob.olc+'</span>':'')+'</div>'}
  const A={gonderildi:'Köprüye bırakıldı, köprünün alması bekleniyor…',sirada:'Sırada: köprü önceki işi bitirince bu işe başlayacak…',iptal:'Durduruldu.',basladi:'Köprü işi aldı…',siparis:'Siparişler Gerber\'e alınıyor…',kopya:'Denemede yerleşmiş pastallar üretim adıyla kaydediliyor (yeniden yerleştirilmeden)…',pastal:'Batch pastalları hazırlıyor…',yerlesim:'OTOPASTAL yerleştiriyor… ('+done+'/'+n+' bitti)',bitti:n?'Bitti ✔ BİRİM, PASTAL BOYU ve verim tabloya yazıldı.'+(KQ.length?' Ek pastallar Gerber\'de oluşturuldu.':''):'Bitti ✔ Pastallar Gerber\'de oluşturuldu (OTOPASTAL\'a gönderilmedi).',hata:'Durdu: '};
  const old=s.asama=='gonderildi'&&Date.now()-gJob.t>30000?' <span class="e">Köprü çalışmıyor olabilir: Asorti Aracı penceresini kapatıp masaüstündeki simgeden yeniden aç.</span>':'';
- return '<div class="m" style="margin-top:6px;padding:6px 8px;border-radius:8px;background:'+(s.asama=='hata'||s.asama=='iptal'?'rgba(220,70,60,.13)':s.asama=='bitti'?'rgba(40,160,90,.14)':'rgba(70,120,220,.12)')+'">⚙ <b>Gerber köprüsü</b> · '+esc(gJob.names.join(', '))+gDurBtn()+'<br>'+(A[s.asama]||esc(s.asama||''))+(s.asama=='hata'?esc(s.mesaj||'').replace(/Uzerine yazmak icin programda kutuyu isaretle\./,''):'')+gPList()+(s.asama=='hata'&&/zaten var/.test(s.mesaj||'')?'<br><span class="m">Bu isimde siparişler klasörde duruyor (çöp kutusunda değil). Aynı işi tekrar gönderiyorsan üzerine yazabilirsin; başka bir işe aitse önce Gerber\'de isimleri kontrol et.</span> <button type="button" class="sm" style="display:inline-block;width:auto" onclick="info.gOv=true;gSend().then(()=>{info.gOv=false;const c=$(\'gOv\');if(c)c.checked=false})">Üzerine yazarak tekrar gönder</button>':'')+old+'</div>'}
+ return '<div class="m" style="margin-top:6px;padding:6px 8px;border-radius:8px;background:'+(s.asama=='hata'||s.asama=='iptal'?'rgba(220,70,60,.13)':s.asama=='bitti'?'rgba(40,160,90,.14)':'rgba(70,120,220,.12)')+'">⚙ <b>Gerber köprüsü</b> · '+esc(gJob.names.join(', '))+gDurBtn()+'<br>'+(A[s.asama]||esc(s.asama||''))+(s.asama=='hata'?esc(s.mesaj||'').replace(/ ?Uzerine yazmak icin programda kutuyu isaretle\./,''):'')+gPList()+(s.asama=='hata'&&/zaten var/.test(s.mesaj||'')?cakisBtn('gTekrar(1)','gTekrar(0)',info&&sols[cur]?gAdlar((gJob.seri||0)+1):[]):'')+old+'</div>'}
 const gSon=a=>['bitti','hata','iptal'].includes(a);
 /* Gerber işi bitince ya da durunca sağ üstte bildirim (sayfa arkadaysa tıklayınca o sayfaya gider) */
 function gBildir(ara){if(!SAYFA||!gJob)return;const s=gJob.st||{},ad=info&&info.art?info.art:'Sipariş';
@@ -1122,10 +1136,10 @@ function estHtml(){if(!info||info.asz||!sols.length)return'';const E=sols.map(gE
 const b64e=str=>{const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)};
 const b64d=t=>new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0)));
 function getState(){exRd();xSync();const s=sols[cur];
- return{app:'asorti-araci',v:1,date:new Date().toISOString(),gA:info.gA||'',gU:info.gU||'',gW:info.gW||'',gW2:info.gW2||'',gFab:info.gFab||{},gWx:info.gWx||{},gY:info.gY||'',gY2:info.gY2||'',gAs:info.gAs||null,area:info.area||'',ord:Object.assign({},info.snap||{},{art:info.art||''}),
+ return{app:'asorti-araci',v:1,date:new Date().toISOString(),gA:info.gA||'',gU:info.gU||'',gW:info.gW||'',gW2:info.gW2||'',gFab:info.gFab||{},gWx:info.gWx||{},gY:info.gY||'',gY2:info.gY2||'',gAs:info.gAs||null,gSeri:info.gSeri||0,area:info.area||'',ord:Object.assign({},info.snap||{},{art:info.art||''}),
   set:{P:$('P').value,T:$('T').value,Y:$('Y').value,L:$('L').value,K:$('K').value,S:$('S').checked,pc:[...document.querySelectorAll('.pc:checked')].map(x=>x.value)},
   sol:s&&!info.asz?{pastals:s.pastals.map(p=>Object.assign({a:p.a.slice(),k:p.k.slice()},p.y?{y:1}:{})),over:s.over}:null,meas,extras,bgr,bgk:bkOn?bgk:null,pnB:info.panolu?pnB:null,pnK:info.panolu?pnK:null,
-  xt:xt.map(x=>({id:x.id,kind:x.kind,base:x.base,mode:x.mode,fab:x.fab,side:x.side,P:x.P,T:x.T,Y:x.Y,one:x.one,kat:!!x.kat,N:x.N||'2',Lt:x.Lt||'',W:x.W||'',ust:!!x.ust,oto:!!x.oto,gY:x.gY||'',job:x.job||null,okuMsg:x.okuMsg||'',res:x.res?[x.res[x.cur]]:null,cur:0,names:x.names,need:x.need,tot:x.tot,timeout:x.timeout,err:x.res?'':x.err}))}}
+  xt:xt.map(x=>({id:x.id,kind:x.kind,base:x.base,mode:x.mode,fab:x.fab,side:x.side,P:x.P,T:x.T,Y:x.Y,one:x.one,kat:!!x.kat,N:x.N||'2',Lt:x.Lt||'',W:x.W||'',ust:!!x.ust,seri:x.seri||0,oto:!!x.oto,gY:x.gY||'',job:x.job||null,okuMsg:x.okuMsg||'',res:x.res?[x.res[x.cur]]:null,cur:0,names:x.names,need:x.need,tot:x.tot,timeout:x.timeout,err:x.res?'':x.err}))}}
 function stateParts(){const id='{'+'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16)).toUpperCase()+'}',d=((new Date().getFullYear()-1980)<<9)|((new Date().getMonth()+1)<<5)|new Date().getDate();
  const E=(name,text)=>({name,text,flags:0,method:8,time:0,date:d});
  return[E('customXml/item1.xml','<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<asortiAraci xmlns="urn:asorti-araci" v="1">'+b64e(JSON.stringify(getState()))+'</asortiAraci>'),
@@ -1144,7 +1158,7 @@ async function applyState(st){
   $('nw').style.display='block';nwDraw();await mkBase(true);if(!info||!info.snap)return false;
   const S=st.set||{};$('P').value=S.P==null?'':S.P;$('T').value=S.T==null?7:S.T;$('Y').value=S.Y==null?7:S.Y;$('K').value=S.K==null?3:S.K;$('L').value=S.L==null?'':S.L;$('S').checked=S.S!==false;
   document.querySelectorAll('.pc').forEach(x=>x.checked=(S.pc||[]).includes(x.value));
-  meas=st.meas||{};extras=st.extras||[];exDraw();info.gA=st.gA||'';info.gU=st.gU||'';ord.gA=info.gA;ord.gU=info.gU;info.gW=st.gW||'';info.gW2=st.gW2||'';info.gFab=st.gFab||{};info.gWx=st.gWx||{};info.gY=st.gY||'';info.gY2=st.gY2||'';info.gAs=st.gAs||null;info.area=st.area||'';showArt();
+  meas=st.meas||{};extras=st.extras||[];exDraw();info.gA=st.gA||'';info.gU=st.gU||'';ord.gA=info.gA;ord.gU=info.gU;info.gW=st.gW||'';info.gW2=st.gW2||'';info.gFab=st.gFab||{};info.gWx=st.gWx||{};info.gY=st.gY||'';info.gY2=st.gY2||'';info.gAs=st.gAs||null;info.gSeri=st.gSeri||0;info.area=st.area||'';showArt();
   xt=(st.xt||[]).map(x=>Object.assign({res:null,cur:0,sig:'',err:'',busy:false},x));xid=xt.reduce((a,x)=>Math.max(a,x.id||0),0);
   setTimeout(()=>xt.forEach(x=>{if(x.job&&!xBitti((x.job.st||{}).asama)&&Date.now()-x.job.t<6*3600e3)xPoll(x.id)}),600);
   if(info.cizgili){bgr=st.bgr&&st.bgr.length?st.bgr:[{s:[],b:''}];bkOn=!!(st.bgk&&st.bgk.length);bgk=bkOn?st.bgk:[{s:[],b:''}];bgDraw()}
@@ -1610,7 +1624,7 @@ async function mkBase(fromLoad){rd();if(gJob&&['bitti','hata','iptal'].includes(
   sh.pre=sh.pre.replace(/<cols>[\s\S]*?<\/cols>/,'<cols>'+cw(1,1,65.42578125)+cw(2,n+1,21.7109375)+cw(n+2,n+1+Rn,33.7109375)+cw(n+2+Rn,n+2+Rn,21.7109375)+cw(n+3+Rn,n+3+Rn,32.7109375)+'</cols>');
   ents.find(x=>x.name=='xl/worksheets/sheet1.xml').text=sh.toString();
   ents=await readZip(await(await writeZip(ents)).arrayBuffer());
-  fname=o.art||'';fh=null;skipEx=true;$('fn').textContent='✔ Tablo hazırlandı';$('msg').textContent='';pDZ=DZ;await parse();info.snap=JSON.parse(JSON.stringify({sizes:sz,rows:R,ser:o.ser,takim:!!o.takim,yonlu:!!o.yonlu,cizgili:!!o.cizgili,panolu:!!o.panolu}));info.takim=!!o.takim;info.yonlu=!!o.yonlu&&!o.takim;info.cizgili=!!o.cizgili;info.panolu=!o.cizgili&&!!o.panolu;info.asz=info.cizgili||info.panolu;if(o.takim){info.gA=o.gA||'';info.gU=o.gU||''}info.grp=info.colors.map(nm=>{const r=R.find(q=>q.name===nm||q.name.replace(/[-–]?\s*TOPLAM\s*/i,'').trim()===nm);return o.takim&&r?(r.g=='ÜST'?'ÜST':'ALT'):''});info.yn=info.colors.map(nm=>{const r=R.find(q=>q.name===nm||grpAd(q.name)===nm);return !!(r&&r.y)});setTk();xt=[];sols=[];cur=0;xDraw();$('stx').style.display='none';$('st3').style.display='none';infoHtml();ord.made=true;if(!ord.art)ord.art=info.art||'';showArt();nwDraw();
+  fname=o.art||'';fh=null;skipEx=true;$('fn').textContent='✔ Tablo hazırlandı';$('msg').textContent='';const sSeri=!fromLoad&&info&&info.gSeri&&trn(info.art)===trn(o.art)?info.gSeri:0;pDZ=DZ;await parse();if(sSeri)info.gSeri=sSeri;info.snap=JSON.parse(JSON.stringify({sizes:sz,rows:R,ser:o.ser,takim:!!o.takim,yonlu:!!o.yonlu,cizgili:!!o.cizgili,panolu:!!o.panolu}));info.takim=!!o.takim;info.yonlu=!!o.yonlu&&!o.takim;info.cizgili=!!o.cizgili;info.panolu=!o.cizgili&&!!o.panolu;info.asz=info.cizgili||info.panolu;if(o.takim){info.gA=o.gA||'';info.gU=o.gU||''}info.grp=info.colors.map(nm=>{const r=R.find(q=>q.name===nm||q.name.replace(/[-–]?\s*TOPLAM\s*/i,'').trim()===nm);return o.takim&&r?(r.g=='ÜST'?'ÜST':'ALT'):''});info.yn=info.colors.map(nm=>{const r=R.find(q=>q.name===nm||grpAd(q.name)===nm);return !!(r&&r.y)});setTk();xt=[];sols=[];cur=0;xDraw();$('stx').style.display='none';$('st3').style.display='none';infoHtml();ord.made=true;if(!ord.art)ord.art=info.art||'';showArt();nwDraw();
   let wb=await txt(ents.find(x=>x.name=='xl/workbook.xml'));
   info.colors.forEach((c,g)=>{if(g>6)return;const nm=(g+1)+'. '+c.replace(/[\[\]:*?\/\\"]/g,'-').slice(0,26);wb=wb.split('name="'+(g+1)+'. RENK"').join('name="'+esc(nm)+'"').split("'"+(g+1)+". RENK'!").join("'"+nm.replace(/'/g,"''")+"'!")});
   ents.find(x=>x.name=='xl/workbook.xml').text=wb;ents=await readZip(await(await writeZip(ents)).arrayBuffer());info.cp=info.colors.map((_,g)=>g<7?info.paths[g+1]:null);$('stb').style.display='none';$('stp').style.display='none';if(info.asz){$('st2').style.display='none';$('res').innerHTML='';if(info.cizgili){setupCz();if(prevCz){bgr=prevCz.bgr;bgk=prevCz.bgk;bkOn=prevCz.bkOn;bgDraw()}}else{setupPn();if(prevPn){pnB=prevPn.pnB;pnK=prevPn.pnK;pnDraw()}}$(info.cizgili?'stb':'stp').scrollIntoView({behavior:'smooth',block:'nearest'})}else{$('act').innerHTML='';$('st2').style.display='block';$('st2').scrollIntoView({behavior:'smooth',block:'nearest'})}

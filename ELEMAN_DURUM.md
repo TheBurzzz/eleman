@@ -786,6 +786,24 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     yazma (Tab, Enter, silme, ✓, önerinin üstüne yazma, taranan satırı düzeltme), sarı kutular; sıralama, Excel'den açma, taramalar
     3.8.7 ile aynı; normal kayıt bayt bayt aynı. `kontrol.py` tamam.
 
+- 2026-12-03 (Asorti sohbeti): **Eleman 3.8.9**, Gerber'de aynı isim varsa yeni adla gönderme (kullanıcı, köprü "Bu siparişler
+  klasörde zaten var: …-URT1…4" deyip durunca: "urt-1 gibi yapma seçeneği de sun, sadece üstüne yazma olmasın").
+  - **Ad sırası** (`gAd` 5. değişken `v`): normal işte URT1 → URT-1 → URT1-2 → URT1-3…; yönlü + yönsüz işte URT1 / URT-1 →
+    URT1-2 / URT-1-2…; ek tablo URT-H → URT-H-2… (20 harf kısaltması sonek dahil). Kullanıcının depolarında hepsi zaten var:
+    URT-N çoğu kez aynı modelin URTn'siyle yan yana (ikinci takım), URTn-2, URT-H-2 de kullanılmış. `gAdlar(v)` ana adlar.
+  - **Durum kutusu** (`gStHtml`, `cakisBtn`): açıklama yazısı yerine iki düğme: "Üzerine yaz" (`gTekrar(1)`, işin adıyla
+    `# uzerine-yaz`) ve "MODEL-URT-1… adıyla gönder" (`gTekrar(0)`, `title` bütün yeni adlar). O ad da varsa köprü yine durur,
+    düğme bir sonrakini önerir. Ek tabloda (`xJobHtml`, `xTekrar`) aynısı; tablonun "var olanın üzerine yaz" kutusu değişmez.
+  - **Ad işte kalır**: `info.gSeri` (sayfa kaydında `gSeri`, ek tabloda `x.seri`, `gJob.seri` / `x.job.seri`); `gBuild`, `gOku`,
+    `xAd` onunla. Tablo yeniden hazırlanınca model adı aynıysa korunur (yoksa başkasının URT1'inin üzerine yazmaya dönerdi).
+    Gönderilemezse (en yok, köprüye yazılamadı) eski ada döner.
+  - **Okuma**: kuyruk (`qApply`) ve rapor (`rApply`) URT-1, URT1-2, URT-1-2, UR1, UR-H, URT-H-2'yi tanır (önceden UR1 ve UR-H de
+    tanınmıyordu; MODEL-URT tek başına tela sanılmaz). Kuyrukta aynı pastalın birden çok adı varsa: işin son gönderilen adı, yoksa
+    en yenisi.
+  - Sahte köprüye "zaten var" eklendi (`/test/var`). Denendi (açık / koyu): çakışma → URT-1 → tekrar çakışma → üzerine yaz →
+    URT1-2; gönderilemeyince eski ad; kayıt / yeniden hazırlama / kayıttan açma; kuyruk ve rapor; ek tablo (URT-H-2, üzerine yaz);
+    yönlü + yönsüz (URT1-2 / URT-1-2); takım, en verimli (kopya), yönlü testleri eskisi gibi. `kontrol.py` tamam.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve

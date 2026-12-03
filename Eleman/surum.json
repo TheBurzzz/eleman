@@ -1,9 +1,9 @@
 {
- "surum": "3.8.8",
- "tarih": "2026-11-30",
+ "surum": "3.8.9",
+ "tarih": "2026-12-03",
  "notlar": [
-  "Ölçü Tablosu · yalnız Türkçesini yazdığın ölçünün İngilizcesi öneri olarak yazılıyor: eski kaydettiğin tablolarda o Türkçeye en çok hangi İngilizceyi yazdıysan o (o müşterinin yazışı öne geçer). Öneri sarı; doğruysa ✓ Onayla, değilse üstüne yaz. Türkçeyi değiştirince öneri de değişiyor",
-  "Ölçü Tablosu · İngilizcesini yazınca Türkçesi sözlükte birebir yoksa da benzerinden (yazım hatası, eş anlamlı, Almanca) sarı öneri olarak geliyor; İngilizceyi değiştirince programın yazdığı Türkçe de yenileniyor (senin yazdığın kalır)",
-  "Ölçü Tablosu · İngilizce yazıp Tab ya da Enter'a basınca imleç kayboluyordu; artık bir sonraki kutuya geçiyor"
+  "Asorti · Gerber'e gönderirken aynı isimde sipariş klasörde varsa artık iki seçenek var: Üzerine yaz ya da yeni adla gönder (MODEL-URT1… varsa MODEL-URT-1…, o da varsa MODEL-URT1-2…). Seçtiğin ad bu işte kalır: tekrar gönderince, Gerber'den boy ve verim alırken de o adla bakılır",
+  "Asorti · yönlü + yönsüz işte yeni ad URT1-2 / URT-1-2…, ek asorti tablolarında URT-H-2… olur; ek tablo gönderilirken aynı isim varsa orada da iki düğme çıkar",
+  "Asorti · kuyruktan ve Gerber raporundan okurken URT-1, URT1-2, UR1, UR-H, URT-H-2 gibi adlar da tanınıyor; aynı pastal birden çok adla varsa son gönderilen ad alınıyor"
  ]
 }
