@@ -1,9 +1,7 @@
 {
- "surum": "3.8.9",
+ "surum": "3.8.10",
  "tarih": "2026-12-03",
  "notlar": [
-  "Asorti · Gerber'e gönderirken aynı isimde sipariş klasörde varsa artık iki seçenek var: Üzerine yaz ya da yeni adla gönder (MODEL-URT1… varsa MODEL-URT-1…, o da varsa MODEL-URT1-2…). Seçtiğin ad bu işte kalır: tekrar gönderince, Gerber'den boy ve verim alırken de o adla bakılır",
-  "Asorti · yönlü + yönsüz işte yeni ad URT1-2 / URT-1-2…, ek asorti tablolarında URT-H-2… olur; ek tablo gönderilirken aynı isim varsa orada da iki düğme çıkar",
-  "Asorti · kuyruktan ve Gerber raporundan okurken URT-1, URT1-2, UR1, UR-H, URT-H-2 gibi adlar da tanınıyor; aynı pastal birden çok adla varsa son gönderilen ad alınıyor"
+  "Asorti · Gerber'e gönderim \"aynı isim var\" diye durunca, Üzerine yaz ya da yeni adla gönder dediğinde en verimli asortide yerleşmiş pastallar artık yine kopyalanıyor; OTOPASTAL'a yeniden gönderilmiyor (önceden ilk gönderimde bu bilgi siliniyordu). Gönderimi durdurup yeniden gönderince de aynı"
  ]
 }

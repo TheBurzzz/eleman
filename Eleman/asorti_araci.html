@@ -1056,11 +1056,13 @@ async function gDir(){if(KHTTP)return true;alert('Gerber\'e göndermek için pro
 async function gSend(v){if(!info.gAr){alert('Müşteri klasörünü listeden seç.');$('gAr')&&$('gAr').focus();return}
  if(gAlan&&!gAlan.some(a=>a.ad===info.gAr)){alert(info.gAr+' diye bir Gerber klasörü yok. Listeden seç.');return}
  if(gAlan){const a=gAlan.find(x=>x.ad===info.gAr);if(a&&!gArHas(a)&&!confirm(info.gAr+' klasöründe '+[...new Set(gArMods())].join(' / ')+' modeli yok. Yine de gönderilsin mi?'))return}
+ /* önceki gönderim durduysa (aynı ad var, iptal…) en verimli asorti denemeleri silinmedi: yeniden yerleştirmeden kopyalansın */
+ if(!info.gAs&&gJob&&gJob.as&&['hata','iptal'].includes((gJob.st||{}).asama))info.gAs=gJob.as;
  const v0=info.gSeri||0,geri=()=>{info.gSeri=v0};if(v!=null)info.gSeri=v;
  const g=gBuild();if(!g)return geri();const d=await gDir();if(!d)return geri();
  const z=new Date(),pd=x=>String(x).padStart(2,'0'),base=(trn(info.art)||'siparis').replace(/[^A-Za-z0-9-]/g,'')+'_'+z.getFullYear()+pd(z.getMonth()+1)+pd(z.getDate())+'-'+pd(z.getHours())+pd(z.getMinutes())+pd(z.getSeconds());
  try{await kPut('gelen/'+base+'.txt',g.data)}catch(e){geri();alert('Köprüye gönderilemedi: '+e.message);return}
- gJob={base,map:g.map,names:g.names,kq:g.kq||[],seri:info.gSeri||0,t:Date.now(),st:{asama:'gonderildi'}};try{localStorage.setItem(JK,JSON.stringify(gJob))}catch(e){}
+ gJob={base,map:g.map,names:g.names,kq:g.kq||[],seri:info.gSeri||0,as:info.gAs||null,t:Date.now(),st:{asama:'gonderildi'}};try{localStorage.setItem(JK,JSON.stringify(gJob))}catch(e){}
  info.gAs=null;gYonHatirla();gPoll();show()}
 
 

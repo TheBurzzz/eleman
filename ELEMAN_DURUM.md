@@ -804,6 +804,17 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     URT1-2; gönderilemeyince eski ad; kayıt / yeniden hazırlama / kayıttan açma; kuyruk ve rapor; ek tablo (URT-H-2, üzerine yaz);
     yönlü + yönsüz (URT1-2 / URT-1-2); takım, en verimli (kopya), yönlü testleri eskisi gibi. `kontrol.py` tamam.
 
+- 2026-12-03 (Asorti sohbeti): **Eleman 3.8.10**, "zaten var"dan sonra en verimli asorti pastalları yeniden yerleşiyordu
+  (kullanıcı: "adıyla gönder'e bastım, en verimlileri tekrardan OTOPASTAL'a gönderdi"). Sebep yeni ad değil, eski hata: `gSend`
+  köprüye bırakır bırakmaz `info.gAs` (deneme pastallarının kopya bilgisi) siliniyordu; ilk gönderim çakışmayla dursa da ikinci
+  gönderimde `# kopya` yoktu, köprü de denemeleri silip hepsini OTOPASTAL'a verdi (3.8.8'in "Üzerine yazarak tekrar gönder"inde de
+  böyleydi). Kullanıcının işinde: 11:15 gönderimi `# kopya` ile, 11:38 ve 11:39 kopyasız; URT-1 denemeyle aynı çıktı (278,43 cm %77,33).
+  - Düzeltme: iş `as` ile saklanır (`gJob.as`); önceki gönderim `hata` ya da `iptal` ile bittiyse `gSend` kopya bilgisini geri alır.
+    Çakışma köprünün ilk denetimi, denemeler o sırada silinmemiş olur; sonraki bir hatada silinmişse köprü zaten yeniden yerleştirir
+    (`KopyaYap`). İş bittiyse (`bitti`) geri alınmaz.
+  - Denendi (sahte köprü): en verimli → çakışma → yeni adla (kopya URT-1=AS04…) / üzerine yaz (kopya var) / bittikten sonra
+    gönderim (kopya yok) / durdurup yeniden gönderim (kopya var); 3.8.9 denemeleri aynı. `kontrol.py` tamam.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve
