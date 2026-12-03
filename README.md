@@ -4,7 +4,7 @@
 
 <p align="center"><sub>🔊 4 dakikalık sesli tanıtım. Video sessiz başlar; anlatımı duymak için oynatıcıdaki hoparlör simgesine bas.</sub></p>
 
-https://github.com/user-attachments/assets/767b67ba-f821-4476-ba39-48d75cf4370b
+https://github.com/user-attachments/assets/e848875c-abd5-443a-b1e4-391b661d7645
 
 | Uygulama | Ne yapar |
 |---|---|
