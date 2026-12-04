@@ -250,6 +250,7 @@ namespace AsortiAraci
                         JsonYanit(ctx, ExcelAc(ctx));
                         return;
                     case "pastal": Pastal(ctx); return;
+                    case "model": Model(ctx); return;
                     case "gerber/tara": GerberTara(ctx, m); return;
                     case "gerber/uygula":
                         if (m != "POST") break;
@@ -471,6 +472,15 @@ namespace AsortiAraci
             return Json.H("var", true, "ad", ad, "en_cm", Math.Round(en, 2), "boy_cm", Math.Round(boy, 2), "verim", Math.Round(ver, 2));
         }
 
+        // ---------- Gerber modelinin parçaları (Asorti Aracı'nda parça seçimi için) ----------
+        void Model(HttpListenerContext ctx)
+        {
+            string al = Sorgu(ctx, "alan"), ad = Sorgu(ctx, "ad");
+            if (!Regex.IsMatch(al, "^[^\\\\/:*?\"<>|]+$") || al.Contains("..") || !Regex.IsMatch(ad, "^[^\\\\/:*?\"<>|]+$")) { JsonYanit(ctx, Json.H("var", false, "mesaj", "gecersiz ad")); return; }
+            try { JsonYanit(ctx, GerberModel.Oku(Path.Combine(Path.Combine(Path.Combine(A.Depo, "storage"), al), "data"), ad)); }
+            catch (Exception ex) { JsonYanit(ctx, Json.H("var", false, "mesaj", ex.Message)); }
+        }
+
         // ---------- Gerber / OTOPASTAL'ı otomatik bulma (sistem\tara.ps1 ayrı süreçte arar) ----------
         Process taramaP, taramaIlkP;
         DateTime taramaBas;
@@ -641,6 +651,53 @@ namespace AsortiAraci
     }
 
     // internetten okuma (GitHub sürümü, konum)
+    // Gerber modeli (depolama alanında model.ctl -> model???.mod): her parça satırı 41 bayt, "=+" ile başlar (koşul, işlem);
+    // +9 parça adı (20 harf), +30 giriş adedi, +31 X'te aynalı, +32 Y'de aynalı, +33 X ve Y'de aynalı, +34 yarım parça, +35 bölme,
+    // +36 parça eklenebilir (1/0), +37 kumaş tipi (4 harf). Asorti Aracı, ana kumaşın tiki kaldırılan parçaları pastala girmesin diye
+    // bu satırlardan ayrı bir model yazar (CSV içe alma, =:model); asıl modele dokunulmaz.
+    static class GerberModel
+    {
+        public static OrderedDictionary Oku(string dd, string ad)
+        {
+            string ctl = Path.Combine(dd, "model.ctl");
+            if (!File.Exists(ctl)) return Json.H("var", false, "mesaj", "klasor bulunamadi");
+            byte[] c = Dosya.PaylasimliOku(ctl);
+            Encoding tr = Encoding.GetEncoding(1254);
+            ad = Buyuk(ad);
+            string ek = null;
+            int slot = 0;
+            for (int i = 0; i + 64 <= c.Length; i += 64)
+            {
+                if (c[i + 25] != 0) continue;   // silinmiş kayıt
+                string n = Buyuk(tr.GetString(c, i, 20).Split('\0')[0]), s = Encoding.ASCII.GetString(c, i + 20, 3);
+                if (n == ad && Regex.IsMatch(s, "^[a-z]{3}$")) { ek = s; slot = c[i + 23]; }
+            }
+            if (ek == null) return Json.H("var", false, "mesaj", ad + " modeli bu klasorde yok");
+            string mf = Path.Combine(dd, "model" + ek + ".mod");
+            if (!File.Exists(mf)) return Json.H("var", false, "mesaj", "model dosyasi yok");
+            byte[] m = Dosya.PaylasimliOku(mf);
+            int e = 16 + 64 * slot;
+            if (e + 8 > m.Length) return Json.H("var", false, "mesaj", "model kaydi okunamadi");
+            long o = BitConverter.ToUInt32(m, e), u = BitConverter.ToUInt32(m, e + 4);
+            if (o <= 0 || o + u > m.Length) return Json.H("var", false, "mesaj", "model kaydi okunamadi");
+            int son = (int)(o + u), j = -1;
+            for (int k = (int)o; k + 1 < son; k++) if (m[k] == 0x3D && m[k + 1] == 0x2B) { j = k; break; }
+            List<object> L = new List<object>();
+            for (; j >= 0 && j + 41 <= son && m[j] == 0x3D && m[j + 1] == 0x2B; j += 41)
+            {
+                string p = tr.GetString(m, j + 9, 21).Split('\0')[0].Trim();
+                if (p.Length == 0) break;
+                L.Add(Json.H("ad", p, "i", (int)m[j + 30], "x", (int)m[j + 31], "y", (int)m[j + 32], "r", (int)m[j + 33], "h", (int)m[j + 34],
+                    "d", (int)m[j + 35], "a", (int)m[j + 36], "f", tr.GetString(m, j + 37, 4).Split('\0')[0].Trim()));
+            }
+            if (L.Count == 0) return Json.H("var", false, "mesaj", "modelde parca bulunamadi");
+            return Json.H("var", true, "ad", ad, "parcalar", L);
+        }
+
+        // sayfa model adını İ'siz yazar (İPEK -> IPEK): karşılaştırmada ikisi aynı sayılır
+        static string Buyuk(string x) { return x.Trim().ToUpperInvariant().Replace('\u0130', 'I').Replace('\u0131', 'I'); }
+    }
+
     static class Web
     {
         static bool hazir;

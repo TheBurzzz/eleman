@@ -1,7 +1,9 @@
 {
- "surum": "3.8.10",
- "tarih": "2026-12-03",
+ "surum": "3.9.0",
+ "tarih": "2026-12-04",
  "notlar": [
-  "Asorti · Gerber'e gönderim \"aynı isim var\" diye durunca, Üzerine yaz ya da yeni adla gönder dediğinde en verimli asortide yerleşmiş pastallar artık yine kopyalanıyor; OTOPASTAL'a yeniden gönderilmiyor (önceden ilk gönderimde bu bilgi siliniyordu). Gönderimi durdurup yeniden gönderince de aynı"
+  "Asorti · Ayarlar'a \"Tek asortide bitir\" eklendi: bütün bedenler tek pastalda biter (asorti sayısına ör. 60 yazılabilir). Max + ve fazla kesim % o zaman kullanılmaz",
+  "Asorti · Gerber bölümünde modeldeki ana kumaş parçaları görünür, hepsi seçili gelir. Tikini kaldırdığın parça pastala girmez, OTOPASTAL'a da gitmez (Gerber'de bu iş için MODEL-Pxxx adlı ayrı bir model oluşur, asıl modele dokunulmaz). En verimli asortiyi bul da aynı seçimle çalışır",
+  "Asorti · Tek asortide bitir seçili değilken asorti sayısı en fazla 8 olabilir (büyük sayıda hesaplama bilgisayarı donduruyordu)"
  ]
 }

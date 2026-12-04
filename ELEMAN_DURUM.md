@@ -815,6 +815,33 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   - Denendi (sahte köprü): en verimli → çakışma → yeni adla (kopya URT-1=AS04…) / üzerine yaz (kopya var) / bittikten sonra
     gönderim (kopya yok) / durdurup yeniden gönderim (kopya var); 3.8.9 denemeleri aynı. `kontrol.py` tamam.
 
+- 2026-12-04 (Asorti sohbeti): **Eleman 3.9.0**, "Tek asortide bitir" ve parça seçimi (kullanıcı: kemer ve cepler ayrı kesilecek,
+  adetlerden ayrı kemer-cep asortisi pastalı yapacağım ama onlar da K olduğu için öteki parçaları da alıyor; tek asorti seçeneği
+  olmadığından asorti sayısına 60, fazla kesime 10 yazınca program ve bilgisayar dondu).
+  - **Tek asortide bitir** (`#O1`, Ayarlar, işle saklanır `set.O1`): Hesapla `solveOne` ile (ek tablolardaki gibi; `runX`, x:1 one:1),
+    yönlü + yönsüzde her grup ayrı (`yonBirles`), takımda ana renkler; asorti sayısı yetmezse "en az N olmalı". Açıkken Max +,
+    fazla kesim %, istenmeyen asorti sayıları ve En verimli asortiyi bul kapalı (`birTog`, sütun soluk). Katları yeniden hesapla
+    tek asortide sınırsız (T = toplam, cap 1e9). Tek asortisiz asorti sayısı en fazla `PMAX`=8 (ana tablo ve ek tablolar): 6'da ~31 sn,
+    10'da 7 sn, 15'te 40 sn süre doldu, 30'da 700 MB, 60'ta bellek doldu (node, 6 beden 2 renk).
+  - **Parça seçimi**: uygulamaya `/model?alan=&ad=` (Sunucu.cs `GerberModel.Oku`): model.ctl → model???.mod, parça satırı 41 bayt
+    "=+" ile başlar; +9 ad (cp1254, 21), +30 giriş, +31 X aynalı, +32 Y aynalı, +33 XY, +34 yarım parça, +35 bölme, +36 eklenebilir,
+    +37 kumaş tipi (4). Kullanıcının 9669 modeli, 57640 parçasıyla doğrulandı (hepsi ardışık, hepsi "=+", +33..+35 hep 0; 71 modelde
+    aynı parça iki satır; 82 parça adında Türkçe harf). Model adı İ'siz karşılaştırılır (sayfa İPEK'i IPEK yazıyor).
+  - Sayfa: Gerber bölümünde ve En verimli panelinde "Parçalar" hapları (`gPrcUI`, `.gprc`, `.fb.fbp`): ana kumaş harfindeki (K) adedi
+    olan parçalar, model adı öneki atılmış, hepsi seçili. Tik kaldırılınca `info.gHar[MODEL]` (kayıtta `gHar`, tablo yeniden
+    hazırlanınca model aynıysa korunur). Gönderirken `gPrcHazir` satırları tazeler, `gMdl`: seçim varsa CSV'ye `=:model` bölümü
+    (`m:` MODEL-Pxxx = gKes(model,15) + "-P" + satırların FNV-1a'sı 3 harf, `c:` asıl model, seçilen satırlar p/i/x/[y/r/h/d/a:N]/f;
+    K dışı satırlar da girer) ve siparişler `m:MODEL-Pxxx`. Pastal adları değişmez (MODEL-URT1). Deneme pastalları da bu modelle:
+    `prm.md`, MODEL-Pxxx-ASnn (köprü temizliği `m:` satırlarından önek alıyor, köprü değişmedi); `gAsImza` `md`, `araKey` seçimi içerir.
+    Parça okunamazsa (eski uygulama, klasörde model yok) seçim varken gönderim durur, uyarı verir; seçim yoksa her şey eskisi gibi.
+  - csvimprt'in `=:model` bölümü `userroot\csvtools\csvimp.doc`'ta (kullanıcının bilgisayarında, örnek mtm_data.txt); var olan modelde
+    köprünün "N" cevabı o öğeyi bırakır. Kullanıcının bilgisayarında csvimprt ile henüz denenmedi: ilk kullanımda bakılacak.
+  - Denendi: C# mono ile (C# 5) derlendi, `GerberModel.Oku` kullanıcının gerçek model dosyalarıyla (Türkçe ad, çift satır, Y aynalı,
+    eklenemez parça). Sayfa sahte köprüyle (açık / koyu): hapler, KEMER + CEP kaldır → MODEL-Pxxx (boy kısaldı), hepsi seçili → asıl model,
+    tek asorti 60 → yalnız KEMER + CEP, parça kalmadı uyarısı, katları yeniden, az asorti sayısı, normalde 60 → uyarı, kayıt / açma /
+    yeniden hazırlama, yönlü + yönsüz tek asorti, ek tablo sınırı, En verimli (ölçüm + deneme MODEL-Pxxx-ASnn, üretim kopyası), /model
+    yokken. 3.8.10 denemeleri (çakışma, kopya, Excel 3.6.1 ile aynı, yönlü, takım, toplama) eskisi gibi. `kontrol.py` tamam.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve

@@ -221,8 +221,12 @@ html[data-theme=dark] .fzp.fzr{background:rgba(255,69,58,.22);color:#ffb4ab}
 .fb{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:999px;border:1px solid var(--line);background:var(--inbg);font-size:13px;line-height:20px;color:var(--ink);cursor:default}
 .fb b{font-weight:700}.fb span{color:var(--mut)}.fb i{font-style:normal;font-size:12px;color:var(--mut)}
 .fb.fbk{border-color:rgba(0,113,227,.42);background:rgba(0,113,227,.09)}.fb.fbk b{color:#0062c4}
-.fb.fbx{border-style:dashed;background:transparent}.fb.fbx b{color:var(--mut)}
-html[data-theme=dark] .fb.fbk{border-color:rgba(10,132,255,.55);background:rgba(10,132,255,.16)}html[data-theme=dark] .fb.fbk b{color:#a8d2ff}
+.fb.fbx{border-style:dashed;background:transparent}
+#st2 .row>div:has(input:disabled){opacity:.38;transition:opacity .2s}#st2 .row>div:has(input:disabled) *{cursor:default}
+.fb.fbp{position:relative;cursor:pointer;user-select:none;transition:background .2s,border-color .2s}.fb.fbp input{position:absolute;opacity:0;pointer-events:none}
+.fb.fbp span{color:var(--ink)}.fb.fbp:has(input:checked){border-color:rgba(0,113,227,.42);background:rgba(0,113,227,.09)}
+.fb.fbp:not(:has(input:checked)) span{color:var(--mut);text-decoration:line-through}.fb.fbp:has(input:focus-visible){outline:2px solid rgba(0,113,227,.5);outline-offset:1px}.fb.fbx b{color:var(--mut)}
+html[data-theme=dark] .fb.fbp:has(input:checked){border-color:rgba(10,132,255,.55);background:rgba(10,132,255,.16)}html[data-theme=dark] .fb.fbk{border-color:rgba(10,132,255,.55);background:rgba(10,132,255,.16)}html[data-theme=dark] .fb.fbk b{color:#a8d2ff}
 </style></head><body>
 <header><div><h1>Asorti Aracı</h1><span>Siparişi yaz, asortiyi hesapla, Excel'e kaydet</span></div><div class="rt"><button id="th" class="tgl" type="button" title="Gece / gündüz modu" aria-label="Gece / gündüz modu"><i class="k"></i></button><div class="cr">Created by <b>Şamil Yeşil</b></div></div></header>
 <main>
@@ -235,7 +239,7 @@ html[data-theme=dark] .fb.fbk{border-color:rgba(10,132,255,.55);background:rgba(
 <div><span class="t">Pastal boyu en fazla (m)</span><input type="number" id="L" min="1" max="6" step="0.1" title="En verimli asortiyi bul bu sınıra göre deneme pastalı hazırlar. Kısa sınırda biraz daha uzun pastala izin verilir (3,5 m → 3,89 m'ye kadar), uzun sınırda daha az (5 m → 5,25 m); 6 m asla geçilmez." oninput="araCiz()"></div>
 <div><span class="t">İstenmeyen asorti sayıları <i style="font-style:normal;color:#9aa3ae">· işaretli olanlar kullanılmaz</i></span><div class="seg"><label class="tg" title="2'li pastallar kullanılmasın"><input type="checkbox" class="pc" value="2"><span>2'li</span></label><label class="tg" title="3'lü pastallar kullanılmasın"><input type="checkbox" class="pc" value="3"><span>3'lü</span></label><label class="tg" title="4'lü pastallar kullanılmasın"><input type="checkbox" class="pc" value="4"><span>4'lü</span></label><label class="tg" title="5'li pastallar kullanılmasın"><input type="checkbox" class="pc" value="5"><span>5'li</span></label><label class="tg" title="6'lı pastallar kullanılmasın"><input type="checkbox" class="pc" value="6"><span>6'lı</span></label></div></div>
 <div><span class="t">En az kat · bu sayı ve altı olmasın</span><input type="number" id="K" value="3" min="0" max="99" title="Bir pastalda tüm renklerin toplam katı bu sayıya eşit ya da az olamaz (ör. 4 yazarsan en az 5 kat). Ek tablolarda da geçerli. 0 yazarsan sınır kapanır. Değiştirdikten sonra Hesapla'ya bas." oninput="kRef()"></div>
-<div class="chips"><span class="t">&nbsp;</span><label><input type="checkbox" id="S" checked>Tüm renkler tüm pastalları kullansın</label></div></div>
+<div class="chips"><span class="t">&nbsp;</span><label title="Bütün bedenler tek pastalda: Max +, fazla kesim % ve istenmeyen asorti sayıları kullanılmaz"><input type="checkbox" id="O1" onchange="birTog()">Tek asortide bitir</label><label><input type="checkbox" id="S" checked>Tüm renkler tüm pastalları kullansın</label></div></div>
 <div style="margin-top:14px"><button class="pri" id="go" disabled>Hesapla</button><button type="button" id="araB" onclick="araAc()" title="Pastal boyu sınırına göre deneme pastallarını OTOPASTAL'da yerleştirip en az kumaş harcayan asortiyi seçer. Asorti sayısı yazmak zorunlu değil.">🔎 En verimli asortiyi bul</button><span id="st" class="m"></span></div><div id="araP"></div></div>
 <div id="res"></div>
 <div class="card" id="stb" style="display:none"><h2><span class="step">2</span><span id="stbt">Beden birimleri</span> <span class="m">(çizgili ürün)</span></h2><div class="chips" style="margin:10px 0 4px"><label title="Beden birimi ile kol birimi farklıysa: ikisini ayrı ayrı gir. Excel'e BEDEN BİRİMLERİ ve KOL BİRİMLERİ diye iki ayrı sarı tablo yazılır."><input type="checkbox" id="bkt" onchange="bkTog(this.checked)">Kol birimi ayrı</label></div><div id="bg"></div></div>
@@ -548,7 +552,7 @@ function runX(msg,cb){const fb=()=>setTimeout(()=>cb(workerBody().x(msg.n,msg.O,
  try{const w=new Worker(URL.createObjectURL(new Blob(['('+workerBody+')()'],{type:'text/javascript'})));w.onmessage=e=>{w.terminate();cb(e.data)};w.onerror=()=>{w.terminate();fb()};w.postMessage(msg)}catch(e){fb()}}
 function xCalc(id){xSync();const x=xt.find(q=>q.id==id);if(!x||!sols[cur])return;
  if(x.kat){if(x.mode=='tot'&&!x.fab&&x.kind!='tela'){x.err='Önce kumaş adını / rengini yaz (örn. EKRU)';xDraw();return}xKat(x);xDraw();return}
- let P=+x.P,T=x.T===''?NaN:+x.T,Y=x.Y===''?NaN:+x.Y;
+ let P=+x.P,T=x.T===''?NaN:+x.T,Y=x.Y===''?NaN:+x.Y;if(!x.one&&P>PMAX){x.err='Asorti sayısı en fazla '+PMAX+' olabilir. Daha fazlası için Tek asortide bitir\'i seç.';xDraw();return}
  if(x.mode=='tot'&&!x.fab){x.err='Önce kumaş adını / rengini yaz (örn. EKRU)';xDraw();return}
  if(x.one){if(!(P>=1)){x.err='Tek asortide bitirmek için asorti sayısını (pastaldaki en fazla parça) yaz';xDraw();return}T=1e9;Y=1e9}
  else if(!(P>=1)||isNaN(T)||isNaN(Y)||T<0||Y<0){x.err='Asorti sayısını, max + değerini ve toplam fazla kesim %’sini yaz';xDraw();return}
@@ -820,7 +824,7 @@ function gOrdUI(){if(!info||info.asz)return'';const c=gdb.cfg,MM=gMods(),tk=MM.l
  '<button type="button" class="pri" onclick="gSend()" title="Siparişi Gerber köprüsüne bırakır: Gerber\'e alınır, pastal hazırlanır, OTOPASTAL\'da yerleşir, sonuç tabloya gelir">Gerber\'e gönder</button>')+
   '<button type="button" onclick="gOrder()" title="Sadece sipariş dosyasını kaydeder (elle CSV Getir için)">Dosya olarak kaydet</button>'+
  '<details style="display:inline-block"><summary class="m" style="cursor:pointer">tablolar</summary><div class="m" style="margin-top:4px">'+
- [['ln','Yönsüz serim lmt'],['ly','Yönlü serim lmt'],['a','Yazdırım'],['b','Blok bafır'],['g','Çıt'],['f','Kumaş tipi']].map(([k,t])=>t+' <input style="width:190px" value="'+esc(c[k])+'" onchange="gdb.cfg.'+k+'=this.value.trim().toLocaleUpperCase(\'tr\');gSave();show()">').join(' ')+'</div></details></div>'+gFabUI()+(kOk()?'':'<div class="m" style="margin-top:4px">Gerber\'e göndermek için programı masaüstündeki <b>Asorti Araci</b> simgesinden aç.</div>')+'<div id="gSt">'+gStHtml()+'</div></div>'}
+ [['ln','Yönsüz serim lmt'],['ly','Yönlü serim lmt'],['a','Yazdırım'],['b','Blok bafır'],['g','Çıt'],['f','Kumaş tipi']].map(([k,t])=>t+' <input style="width:190px" value="'+esc(c[k])+'" onchange="gdb.cfg.'+k+'=this.value.trim().toLocaleUpperCase(\'tr\');gSave();show()">').join(' ')+'</div></details></div>'+gFabUI()+'<div class="gprc">'+gPrcUI()+'</div>'+(kOk()?'':'<div class="m" style="margin-top:4px">Gerber\'e göndermek için programı masaüstündeki <b>Asorti Araci</b> simgesinden aç.</div>')+'<div id="gSt">'+gStHtml()+'</div></div>'}
 function enc1254(t){const M={'Ç':0xC7,'ç':0xE7,'Ğ':0xD0,'ğ':0xF0,'İ':0xDD,'ı':0xFD,'Ö':0xD6,'ö':0xF6,'Ş':0xDE,'ş':0xFE,'Ü':0xDC,'ü':0xFC};
  const o=new Uint8Array(t.length);for(let i=0;i<t.length;i++){const c=t[i],k=c.charCodeAt(0);o[i]=M[c]!=null?M[c]:k<128?k:63}return o}
 function gBuild(){if(!info||!sols[cur])return null;const c=gdb.cfg,M=gMods(),W=M.map((_,k)=>gnum(gDefW(k))),F0=gFabs();
@@ -828,18 +832,19 @@ function gBuild(){if(!info||!sols[cur])return null;const c=gdb.cfg,M=gMods(),W=M
  const L=[],names=[],map={},P=sols[cur].pastals.filter(p=>p.a.some(v=>v)),WS=W.map(w=>String(+w.toFixed(2))),ws=[...new Set(WS)].join(' / ');
  L.push('# Asorti Araci - '+(info.art||'')+' - '+new Date().toLocaleString('tr'));
  if(info.gAr)L.push('# alan:'+info.gAr);if(info.gOv)L.push('# uzerine-yaz:evet');L.push('# temizle-deneme:evet');const hp=L.length,kq=[];
+ const MD=M.map((_,k)=>gMdl(k)),mer=MD.find(x=>x.err);if(mer){alert(mer.err);return null}gMdlYaz(L,MD);
  const F=F0;
  const addO=(nm,w,m,fab,a,lay)=>{L.push('=:order','o:'+nm,'5:'+nm,'w:'+w,'l:'+lay,'a:'+c.a,'b:'+c.b,'g:'+c.g,'j:C','m:'+m);if(fab)L.push('0:'+fab);a.forEach((v,i)=>{if(v)L.push('q:'+v,'s:'+info.sizes[i])})};
- const AS=info.gAs,asI=AS&&gAsImza(M,WS,F?F.main:c.f),kopya=[],asOk=k=>!!(AS&&AS.ad&&AS.alan===asI.alan&&AS.sz===asI.sz&&AS.cfg===asI.cfg&&JSON.stringify(AS.mods[k]||0)===JSON.stringify(asI.mods[k]));
+ const AS=info.gAs,asI=AS&&gAsImza(M,WS,F?F.main:c.f,MD),kopya=[],asOk=k=>!!(AS&&AS.ad&&AS.alan===asI.alan&&AS.sz===asI.sz&&AS.cfg===asI.cfg&&JSON.stringify(AS.mods[k]||0)===JSON.stringify(asI.mods[k]));
  M.forEach(({m,b},k)=>(b.pf?P.filter(b.pf):P).forEach((p,j)=>{const nm=gAd(m,j+1,'',!!(info.yon&&b.id=='y'),info.gSeri);names.push(nm);if(OTO!=='yok'&&asOk(k)&&AS.ad[k+'|'+p.a.join()])kopya.push(nm+'='+AS.ad[k+'|'+p.a.join()]);map[nm]={key:b.id+'|'+p.a.join(),pc:p.a.reduce((x,y)=>x+y,0),t:(M.length>1?b.title+' ':'')+(j+1)+'. pastal'};
-  addO(nm,WS[k],m,F?F.main:c.f,p.a,gLay(k))}));
+  addO(nm,WS[k],MD[k].ad,F?F.main:c.f,p.a,gLay(k))}));
  if(OTO==='yok')names.forEach(n=>{if(!kq.includes(n))kq.push(n)});
  if(kq.length)L.splice(hp,0,'# kuyruksuz:'+kq.join(','));
  if(kopya.length)L.splice(hp,0,'# kopya:'+kopya.join(','));
  if(!names.length){alert('Gönderilecek pastal yok.');return null}
  if(gAdCift(names))return null;
  return{data:enc1254(L.join('\r\n')+'\r\n'),names,map,ws,kq,kopya}}
-async function gOrder(){const g=gBuild();if(!g)return;const fn=(trn(info.art)||'siparis').replace(/[\\/:*?"<>|]/g,'')+'_gerber.txt';
+async function gOrder(){await gPrcHazir();const g=gBuild();if(!g)return;const fn=(trn(info.art)||'siparis').replace(/[\\/:*?"<>|]/g,'')+'_gerber.txt';
  try{if(window.showSaveFilePicker){const h=await showSaveFilePicker({id:'gerber-siparis',suggestedName:fn,types:[{description:'Gerber sipariş',accept:{'text/plain':['.txt']}}]});const wr=await h.createWritable();await wr.write(g.data);await wr.close()}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g.data],{type:'text/plain'}));a.download=fn;a.click()}}catch(e){if(e.name=='AbortError')return;alert('Kaydedilemedi: '+e.message);return}
  gMsg='<div style="color:#18794e">✔ Gerber siparişi hazır: <b>'+g.names.map(esc).join(', ')+'</b> · en '+esc(g.ws)+' cm · '+gMods().map((x,k)=>(gMods().length>1&&!info.yon?x.m+' ':'')+(gYon(k)=='y'?'yönlü':'yönsüz')).join(', ')+'</div>';show()}
@@ -855,6 +860,39 @@ function gFabs(){if(!gAlan||!info.gAr)return null;const a=gAlan.find(x=>x.ad===i
 function gFabUI(){const F=gFabs();if(!F)return'';
  return '<div class="fbr"><span class="m">Modelde</span><span class="fb fbk" title="Bu siparişle Gerber\'e gider"><b>'+(F.main||'K')+'</b>'+fbAd('K')+'</span>'+
   F.ex.map(L=>FABX[L]?'<span class="fb fbx" title="Ek asorti tablosundaki Gerber düğmesiyle gönderilir"><b>'+esc(L)+'</b>'+fbAd(L)+'<i>→ ek asorti tablosundan</i></span>':'<span class="fb" title="Gerber\'e gönderilmez"><b>'+esc(L)+'</b>'+fbAd(L)+'</span>').join('')+'</div>'}
+
+/* ---- parça seçimi: modeldeki ana kumaş parçaları (uygulama /model ile model dosyasından okur), hepsi seçili gelir.
+   Tiki kaldırılan parça pastala girmesin diye iş için ayrı bir model yazılır: MODEL-Pxxx (xxx seçilen parçalardan), siparişlerle birlikte
+   CSV içe almayla Gerber'e girer; asıl modele dokunulmaz. Deneme pastalları da bu modelle (MODEL-Pxxx-ASnn) yapılır. ---- */
+const gPrc={},gPrcBek={};
+function gPrcAl(a,m,taze){const k=a+'|'+m;if(!taze&&gPrc[k])return Promise.resolve(gPrc[k]);if(gPrcBek[k])return gPrcBek[k];
+ return gPrcBek[k]=(async()=>{let o;try{const r=await fetch('/model?alan='+encodeURIComponent(a)+'&ad='+encodeURIComponent(m),{cache:'no-store'});
+  if(!r.ok)o={err:''};else{const j=await r.json();o=j.var&&Array.isArray(j.parcalar)?{rows:j.parcalar}:{err:j.mesaj||'okunamadı'}}}catch(e){o={err:e.message}}
+  delete gPrcBek[k];return gPrc[k]=o})()}
+const gPrcGir=(r,f)=>(r.i+r.x+r.y+r.r)>0&&(!f||String(r.f).toUpperCase()===f.toUpperCase());
+const gPrcKisa=(p,m)=>gM(p).startsWith(m+'-')&&p.length>m.length+1?p.slice(m.length+1):p;
+const gPrcEx=m=>((info.gHar||{})[m]||[]);
+function gPrcUI(){if(!KHTTP||!info||!info.gAr||!gAlan)return'';const A=gAlan.find(a=>a.ad===info.gAr);if(!A||!gArHas(A))return'';
+ const M=[...new Set(gMods().map(x=>x.m))],f=araFab()||'';let h='';
+ M.forEach(m=>{const o=gPrc[info.gAr+'|'+m];if(!o){gPrcAl(info.gAr,m).then(gPrcCiz);return}const ex=gPrcEx(m);
+  if(!o.rows){if(ex.length)h+='<div class="fbr"><span class="e">'+esc(m)+' modelinin parçaları okunamadı</span></div>';return}
+  const g=new Set(),R=o.rows.filter(r=>{const u=String(r.ad).toUpperCase();if(!gPrcGir(r,f)||g.has(u))return false;g.add(u);return true});if(!R.length)return;
+  h+='<div class="fbr"><span class="m">'+(M.length>1?esc(m)+' parçaları':'Parçalar')+'</span>'+R.map(r=>{const u=String(r.ad).toUpperCase();
+   return '<label class="fb fbp" title="'+esc(r.ad)+'"><input type="checkbox" data-m="'+esc(m)+'" data-p="'+esc(u)+'"'+(ex.includes(u)?'':' checked')+' onchange="gPrcSec(this)"><span>'+esc(gPrcKisa(r.ad,m))+'</span></label>'}).join('')+'</div>'});
+ return h}
+function gPrcCiz(){document.querySelectorAll('.gprc').forEach(e=>e.innerHTML=gPrcUI())}
+function gPrcSec(el){const m=el.dataset.m,p=el.dataset.p,H=info.gHar=info.gHar||{},L=new Set(H[m]||[]);el.checked?L.delete(p):L.add(p);
+ if(L.size)H[m]=[...L].sort();else delete H[m];gPrcCiz();if(araAcik&&!araSurer())araCiz()}
+async function gPrcHazir(){if(!info||!info.gAr)return;await Promise.all([...new Set(gMods().map(x=>x.m))].filter(m=>gPrcEx(m).length).map(m=>gPrcAl(info.gAr,m,true)));gPrcCiz()}
+const fnv3=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36).toUpperCase().padStart(3,'0').slice(-3)};
+/* k. modelin siparişte kullanılacak adı ve (parça seçildiyse) modeli yazan satırlar */
+function gMdl(k){const m=gMods()[k].m,ex=gPrcEx(m);if(!ex.length)return{ad:m,sec:[]};
+ const o=gPrc[info.gAr+'|'+m];if(!o||!o.rows)return{err:m+' modelinin parçaları Gerber\'den okunamadı'+(o&&o.err?': '+o.err:'')+'.'};
+ const R=o.rows.filter(r=>!ex.includes(String(r.ad).toUpperCase()));
+ if(!R.some(r=>gPrcGir(r,araFab()||'')))return{err:m+': pastala girecek parça kalmadı, en az bir parçayı seç.'};
+ const L=[];R.forEach(r=>{L.push('p:'+r.ad,'i:'+r.i,'x:'+r.x);if(r.y)L.push('y:'+r.y);if(r.r)L.push('r:'+r.r);if(r.h)L.push('h:'+(r.h==2?'A':'S'));if(r.d)L.push('d:'+r.d);if(!r.a)L.push('a:N');if(r.f)L.push('f:'+r.f)});
+ const ad=gKes(m,GAD-5)+'-P'+fnv3(L.join('|'));return{ad,sec:['=:model','m:'+ad,'c:'+gKes(m,20)].concat(L)}}
+const gMdlYaz=(L,MD)=>MD.forEach(x=>{if(x&&x.sec&&x.sec.length&&!L.includes('m:'+x.ad))L.push(...x.sec)});
 
 /* ---- OTOPASTAL durumu: ayri (başka bilgisayar) | ayni (bu bilgisayar) | yok (sadece Gerber) | kapali (Gerber yok) ---- */
 let OTO='ayri';
@@ -895,7 +933,8 @@ const araM=x=>String(Math.round(x*100)/100).replace('.',',');
 const araR=()=>{const c=(info.n-1)/2;return info.sizes.map((_,i)=>1+ARA_G*(i-c))};
 function araOlcek(E){const r=araR();let b=0,d=0;E.forEach(e=>{b+=e.boy;d+=e.a.reduce((t,v,i)=>t+v*r[i],0)});return d>0&&b>0?b/d:0}
 const araFab=()=>{const F=gFabs();return F?F.main:gdb.cfg.f};   // gBuild'deki kumaş harfiyle aynı (deneme pastalı üretime kopyalanabilsin)
-function araKey(k){return [String(+gnum(gDefW(k)).toFixed(2)),gLay(k),araFab()||'',info.sizes.join('|')].join('#')}
+function araKey(k){const ex=gPrcEx(gMods()[k].m);return [String(+gnum(gDefW(k)).toFixed(2)),gLay(k),araFab()||'',info.sizes.join('|')].concat(ex.length?['-'+ex.join(',')]:[]).join('#')}
+const araMd=(prm,k)=>(prm.md&&prm.md[k])||{ad:gMods()[k].m,sec:[]};
 function araBilinen(k){const M=gMods(),g=gdb.models[M[k].m],ky=araKey(k);if(g&&g.olc&&g.olc.key===ky&&g.olc.s>0)return g.olc.s;if(g&&g.olcs&&g.olcs[ky]&&g.olcs[ky].s>0)return g.olcs[ky].s;
  const id=M[k].b.id,E=[];Object.keys(meas).forEach(q=>{const i=q.indexOf('|');if(q.slice(0,i)!==id)return;const l=pl((meas[q]||{}).l);if(l>0)E.push({a:q.slice(i+1).split(',').map(Number),boy:l})});
  return E.length?araOlcek(E):0}
@@ -918,22 +957,24 @@ function araPanel(){const M=gMods(),tk=M.length>1,sn=araSinir(),P=+$('P').value|
  return '<div class="gpb"><b>En verimli asorti</b> <span class="m">· '+(sn?'pastal boyu en fazla <b>'+araM(sn.L)+' m</b>'+(sn.max>sn.L+.004?', verimliyse <b>'+araM(sn.max)+' m</b>\'ye kadar':''):'<span class="e">önce yukarıya pastal boyu sınırını yaz</span>')+' · '+(P>=2?'en fazla '+P+' parça (asorti sayısı)':'parça sayısını program bulur')+'</span>'+
   '<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center">'+
   M.map((x,k)=>'<span class="gwy'+(tk?' tk':'')+'"><label class="m">'+(tk?'<b>'+esc(info.yon?x.b.title:x.m)+'</b> ':'')+'Kumaş eni <input id="aW'+(k?'2':'')+'" style="width:70px" value="'+esc(gDefW(k))+'" oninput="info.gW'+(k?'2':'')+'=this.value.trim();araEs()"> cm</label>'+(info.yon?'':'<select id="aY'+(k?'2':'')+'" class="sel" title="'+(tk?esc(x.m)+' kumaşı ':'Kumaş ')+'yönlü mü yönsüz mü" onchange="info.gY'+(k?'2':'')+'=this.value;araEs()">'+sel(k,'n','Yönsüz')+sel(k,'y','Yönlü')+'</select>')+'</span>').join('')+
-  '<label class="m">Müşteri klasörü <input id="aAr" list="aArL" style="width:150px" value="'+esc(gArDef())+'" placeholder="listeden seç" autocomplete="off" onclick="if(!gAlan)gAlanYukle()" oninput="this.value=this.value.toLocaleUpperCase(\'tr\');info.gAr=this.value.trim();araEs()"></label><datalist id="aArL">'+gArOpts()+'</datalist></div>'+
+  '<label class="m">Müşteri klasörü <input id="aAr" list="aArL" style="width:150px" value="'+esc(gArDef())+'" placeholder="listeden seç" autocomplete="off" onclick="if(!gAlan)gAlanYukle()" oninput="this.value=this.value.toLocaleUpperCase(\'tr\');info.gAr=this.value.trim();araEs()"></label><datalist id="aArL">'+gArOpts()+'</datalist></div><div class="gprc">'+gPrcUI()+'</div>'+
   '<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button type="button" class="pri" onclick="araBasla()">Başlat</button><button type="button" onclick="araKapat()">Vazgeç</button><span class="m">yaklaşık '+dk+' dk · '+(olc?'':M.filter((_,k)=>!(araBilinen(k)>0)).length+' ölçüm + ')+'en fazla '+AB*M.length+' deneme pastalı</span></div></div>'}
 /* paneldeki kutular sonuçtaki Gerber bölümünde de varsa onları da güncelle */
-function araEs(){[['aW','gW'],['aW2','gW2'],['aY','gY'],['aY2','gY2'],['aAr','gAr']].forEach(([a,b])=>{const x=$(a),y=$(b);if(x&&y)y.value=x.value});gArNot()}
+function araEs(){setTimeout(gPrcCiz,0);[['aW','gW'],['aW2','gW2'],['aY','gY'],['aY2','gY2'],['aAr','gAr']].forEach(([a,b])=>{const x=$(a),y=$(b);if(x&&y)y.value=x.value});gArNot()}
 async function araBasla(){if(!info)return;if(araSurer()||(gJob&&gJob.base&&!gSon((gJob.st||{}).asama))){alert('Gerber\'de süren bir iş var; bitmesini bekle ya da durdur.');return}
  const sn=araSinir();if(!sn){alert('Pastal boyu sınırını yaz (ör. 3,5).');$('L').focus();return}
  if(!info.gAr){alert('Müşteri klasörünü listeden seç.');const e=$('aAr');e&&e.focus();return}
  if(gAlan&&!gAlan.some(a=>a.ad===info.gAr)){alert(info.gAr+' diye bir Gerber klasörü yok.');return}
  const M=gMods(),W=M.map((_,k)=>gnum(gDefW(k)));for(let k=0;k<M.length;k++)if(!(W[k]>20)){alert((M.length>1?M[k].m+' için k':'K')+'umaş enini yaz (cm).');const e=$('aW'+(k?'2':''));e&&e.focus();return}
  const d=await gDir();if(!d)return;const tkE=setTk();if(tkE){alert(tkE);return}
+ await gPrcHazir();const md=M.map((_,k)=>gMdl(k)),mer=md.find(x=>x.err);if(mer){alert(mer.err);return}
  gYonHatirla();
  const P=+$('P').value||0,prm={sinir:sn,P:P>=2?P:0,W:W.map(w=>String(+w.toFixed(2))),T:+$('T').value,S:$('S').checked,kmin:+$('K').value||0,cap:Math.floor((+$('Y').value||0)/100*info.mtotal+1e-9),yp:+$('Y').value||0,
-  pc:[...document.querySelectorAll('.pc:checked')].map(x=>+x.value),ban:ban.map(k=>k.split(',').map(Number)),fab:araFab(),s:M.map((_,k)=>araBilinen(k))};
+  pc:[...document.querySelectorAll('.pc:checked')].map(x=>+x.value),ban:ban.map(k=>k.split(',').map(Number)),fab:araFab(),s:M.map((_,k)=>araBilinen(k)),md};
  araAcik=false;araSon=true;if(prm.s.every(x=>x>0))return araDeneme(prm,{});
  const c=gdb.cfg,a0=info.sizes.map((_,i)=>info.O.some(o=>o[i]>0)?1:0),map={},names=[],L=['# Asorti Araci - en verimli asorti olcum pastali - '+(info.art||''),'# alan:'+info.gAr,'# uzerine-yaz:evet'];
- M.forEach(({m,b},k)=>{if(prm.s[k]>0)return;const a=info.yon?info.sizes.map((_,i)=>b.ci.some(g=>info.O[g][i]>0)?1:0):a0,nm=gAsAd(m,info.yon?k*50:0);names.push(nm);map[nm]={k,a:a.join()};
+ gMdlYaz(L,M.map((_,k)=>prm.s[k]>0?null:araMd(prm,k)));
+ M.forEach(({b},k)=>{if(prm.s[k]>0)return;const m=araMd(prm,k).ad,a=info.yon?info.sizes.map((_,i)=>b.ci.some(g=>info.O[g][i]>0)?1:0):a0,nm=gAsAd(m,info.yon?k*50:0);names.push(nm);map[nm]={k,a:a.join()};
   L.push('=:order','o:'+nm,'5:'+nm,'w:'+prm.W[k],'l:'+gLay(k),'a:'+c.a,'b:'+c.b,'g:'+c.g,'j:C','m:'+m);if(prm.fab)L.push('0:'+prm.fab);a.forEach((v,j)=>{if(v)L.push('q:'+v,'s:'+info.sizes[j])})});
  if(gAdCift(names))return;const base=araBase('olc');
  try{await kPut('gelen/'+base+'.txt',enc1254(L.join('\r\n')+'\r\n'))}catch(e){alert('Köprüye gönderilemedi: '+e.message);return}
@@ -967,10 +1008,11 @@ async function araDeneme(prm,R0){if(info.yon)return araDenemeY(prm,R0);const M=g
  if(!res.list.length)return hata('bu sınırlarla çözüm bulunamadı. Pastal boyu sınırını, Max + değerini ya da toplam fazla kesim yüzdesini biraz artırmayı dene.');
  const known=new Set(Object.keys(R0).map(q=>q.slice(q.indexOf('|')+1)).filter(a=>M.every((_,k)=>R0[k+'|'+a]))),{cands,comps}=araAday(res,w,sn,known);
  const c=gdb.cfg,L=['# Asorti Araci - en verimli asorti denemesi - '+(info.art||''),'# alan:'+info.gAr,'# uzerine-yaz:evet'],map={},names=[];
- M.forEach(({m},k)=>comps.forEach((a,i)=>{const nm=gAsAd(m,i+1);names.push(nm);map[nm]={k,a:a.join()};
+ gMdlYaz(L,M.map((_,k)=>araMd(prm,k)));
+ M.forEach((_,k)=>comps.forEach((a,i)=>{const m=araMd(prm,k).ad,nm=gAsAd(m,i+1);names.push(nm);map[nm]={k,a:a.join()};
   L.push('=:order','o:'+nm,'5:'+nm,'w:'+prm.W[k],'l:'+gLay(k),'a:'+c.a,'b:'+c.b,'g:'+c.g,'j:C','m:'+m);if(prm.fab)L.push('0:'+prm.fab);a.forEach((v,j)=>{if(v)L.push('q:'+v,'s:'+info.sizes[j])})}));
  if(gAdCift(names))return hata('Gerber adları kısaltılınca çakıştı.');
- const ara=gAsImza(M,prm.W,prm.fab);
+ const ara=gAsImza(M,prm.W,prm.fab,M.map((_,k)=>araMd(prm,k)));
  if(!names.length){gJob={kind:'ara',faz:'deneme',base:'',map,names,cands,R0,t:Date.now(),st:{asama:'bitti',pastallar:[]},ara,prm,olc,done:true};if(gAraBitir())show();araCiz();return}
  const base=araBase('ara');try{await kPut('gelen/'+base+'.txt',enc1254(L.join('\r\n')+'\r\n'))}catch(e){return hata('köprüye gönderilemedi: '+e.message)}
  gJob={kind:'ara',faz:'deneme',base,map,names,cands,R0,t:Date.now(),st:{asama:'gonderildi'},ara,prm,olc};araKaydet();araCiz();gPoll();if(sols[cur])show()}
@@ -989,18 +1031,19 @@ async function araDenemeY(prm,R0){const M=gMods(),r=araR(),sn=prm.sinir,max=sn.m
  /* kat dizileri bütün renklere açılır, yönlü grubun pastalına y:1 */
  G.forEach((x,i)=>[...rs[i].list,...rs[i].plus].forEach(q=>q.pastals.forEach(p=>{const k=Array(info.G).fill(0);x.ci.forEach((g,j)=>k[g]=p.k[j]);p.k=k;if(x.b.id=='y')p.y=1})));
  const L=['# Asorti Araci - en verimli asorti denemesi - '+(info.art||''),'# alan:'+info.gAr,'# uzerine-yaz:evet'],map={},names=[],gc=[];
+ gMdlYaz(L,M.map((_,k)=>araMd(prm,k)));
  G.forEach((x,i)=>{const known=new Set(Object.keys(R0).filter(q=>+q.slice(0,q.indexOf('|'))===x.k).map(q=>q.slice(q.indexOf('|')+1))),{cands,comps}=araAday(rs[i],x.w,sn,known,ARA_BUT_Y);gc.push(cands);
-  comps.forEach((a,j)=>{const nm=gAsAd(M[x.k].m,x.k*50+j+1);names.push(nm);map[nm]={k:x.k,a:a.join()};
-   L.push('=:order','o:'+nm,'5:'+nm,'w:'+prm.W[x.k],'l:'+gLay(x.k),'a:'+c.a,'b:'+c.b,'g:'+c.g,'j:C','m:'+M[x.k].m);if(prm.fab)L.push('0:'+prm.fab);a.forEach((v,q)=>{if(v)L.push('q:'+v,'s:'+info.sizes[q])})})});
+  comps.forEach((a,j)=>{const nm=gAsAd(araMd(prm,x.k).ad,x.k*50+j+1);names.push(nm);map[nm]={k:x.k,a:a.join()};
+   L.push('=:order','o:'+nm,'5:'+nm,'w:'+prm.W[x.k],'l:'+gLay(x.k),'a:'+c.a,'b:'+c.b,'g:'+c.g,'j:C','m:'+araMd(prm,x.k).ad);if(prm.fab)L.push('0:'+prm.fab);a.forEach((v,q)=>{if(v)L.push('q:'+v,'s:'+info.sizes[q])})})});
  if(gAdCift(names))return hata('Gerber adları kısaltılınca çakıştı.');
- const ara=gAsImza(M,prm.W,prm.fab),cands=gc.flat();
+ const ara=gAsImza(M,prm.W,prm.fab,M.map((_,k)=>araMd(prm,k))),cands=gc.flat();
  if(!names.length){gJob={kind:'ara',faz:'deneme',base:'',map,names,cands,gc,R0,t:Date.now(),st:{asama:'bitti',pastallar:[]},ara,prm,olc,done:true};if(gAraBitir())show();araCiz();return}
  const base=araBase('ara');try{await kPut('gelen/'+base+'.txt',enc1254(L.join('\r\n')+'\r\n'))}catch(e){return hata('köprüye gönderilemedi: '+e.message)}
  gJob={kind:'ara',faz:'deneme',base,map,names,cands,gc,R0,t:Date.now(),st:{asama:'gonderildi'},ara,prm,olc};araKaydet();araCiz();gPoll();if(sols[cur])show()}
 function gAraRun(msg){return new Promise(res=>{const sv=()=>res(workerBody()(msg.n,msg.O,msg.PC,msg.T,msg.S,msg.tmax,msg.lock,msg.ban,msg.fix,msg.cap,msg.kmin,msg.plus,msg.lw));
  try{const w=new Worker(URL.createObjectURL(new Blob(['('+workerBody+')()'],{type:'text/javascript'})));w.onmessage=e=>{w.terminate();res(e.data)};w.onerror=()=>{w.terminate();setTimeout(sv,50)};w.postMessage(msg)}catch(e){setTimeout(sv,50)}})}
 /* deneme pastallarının hangi ayarlarla yapıldığı: üretim pastalı aynı ayarlarla isteniyorsa yeniden yerleştirilmez, deneme pastalı kopyalanır */
-function gAsImza(M,WS,fab){const c=gdb.cfg;return{alan:info.gAr,sz:info.sizes.join('|'),cfg:[c.a,c.b,c.g].join('|'),mods:M.map(({m},k)=>({m,w:WS[k],lay:gLay(k),fab:fab||''}))}}
+function gAsImza(M,WS,fab,MD){const c=gdb.cfg;return{alan:info.gAr,sz:info.sizes.join('|'),cfg:[c.a,c.b,c.g].join('|'),mods:M.map(({m},k)=>Object.assign({m,w:WS[k],lay:gLay(k),fab:fab||''},MD&&MD[k]&&MD[k].ad!==m?{md:MD[k].ad}:{}))}}
 function gAraMeas(){const R=gJob.R||{},M=gMods();meas=Object.fromEntries(Object.entries(meas).filter(([k])=>k[0]=='x'));
  Object.entries(R).forEach(([k,r])=>{const i=k.indexOf('|'),b=(M[+k.slice(0,i)]||M[0]).b,a=k.slice(i+1),pc=a.split(',').reduce((u,v)=>u+ +v,0);meas[b.id+'|'+a]={l:nl(r.boy_cm.toFixed(2)),b:String(Math.round(r.boy_cm/pc)),v:String(r.verim).replace('.',','),nm:r.ad}})}
 function gAraSec(i){if(!sols[i])return;cur=i;gAraMeas();gMsg=gJob.msgs?gJob.msgs[i]||'':'';show()}
@@ -1059,7 +1102,7 @@ async function gSend(v){if(!info.gAr){alert('Müşteri klasörünü listeden se�
  /* önceki gönderim durduysa (aynı ad var, iptal…) en verimli asorti denemeleri silinmedi: yeniden yerleştirmeden kopyalansın */
  if(!info.gAs&&gJob&&gJob.as&&['hata','iptal'].includes((gJob.st||{}).asama))info.gAs=gJob.as;
  const v0=info.gSeri||0,geri=()=>{info.gSeri=v0};if(v!=null)info.gSeri=v;
- const g=gBuild();if(!g)return geri();const d=await gDir();if(!d)return geri();
+ await gPrcHazir();const g=gBuild();if(!g)return geri();const d=await gDir();if(!d)return geri();
  const z=new Date(),pd=x=>String(x).padStart(2,'0'),base=(trn(info.art)||'siparis').replace(/[^A-Za-z0-9-]/g,'')+'_'+z.getFullYear()+pd(z.getMonth()+1)+pd(z.getDate())+'-'+pd(z.getHours())+pd(z.getMinutes())+pd(z.getSeconds());
  try{await kPut('gelen/'+base+'.txt',g.data)}catch(e){geri();alert('Köprüye gönderilemedi: '+e.message);return}
  gJob={base,map:g.map,names:g.names,kq:g.kq||[],seri:info.gSeri||0,as:info.gAs||null,t:Date.now(),st:{asama:'gonderildi'}};try{localStorage.setItem(JK,JSON.stringify(gJob))}catch(e){}
@@ -1138,8 +1181,8 @@ function estHtml(){if(!info||info.asz||!sols.length)return'';const E=sols.map(gE
 const b64e=str=>{const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)};
 const b64d=t=>new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0)));
 function getState(){exRd();xSync();const s=sols[cur];
- return{app:'asorti-araci',v:1,date:new Date().toISOString(),gA:info.gA||'',gU:info.gU||'',gW:info.gW||'',gW2:info.gW2||'',gFab:info.gFab||{},gWx:info.gWx||{},gY:info.gY||'',gY2:info.gY2||'',gAs:info.gAs||null,gSeri:info.gSeri||0,area:info.area||'',ord:Object.assign({},info.snap||{},{art:info.art||''}),
-  set:{P:$('P').value,T:$('T').value,Y:$('Y').value,L:$('L').value,K:$('K').value,S:$('S').checked,pc:[...document.querySelectorAll('.pc:checked')].map(x=>x.value)},
+ return{app:'asorti-araci',v:1,date:new Date().toISOString(),gA:info.gA||'',gU:info.gU||'',gW:info.gW||'',gW2:info.gW2||'',gFab:info.gFab||{},gWx:info.gWx||{},gY:info.gY||'',gY2:info.gY2||'',gAs:info.gAs||null,gSeri:info.gSeri||0,gHar:info.gHar||{},area:info.area||'',ord:Object.assign({},info.snap||{},{art:info.art||''}),
+  set:{P:$('P').value,T:$('T').value,Y:$('Y').value,L:$('L').value,K:$('K').value,S:$('S').checked,O1:$('O1').checked,pc:[...document.querySelectorAll('.pc:checked')].map(x=>x.value)},
   sol:s&&!info.asz?{pastals:s.pastals.map(p=>Object.assign({a:p.a.slice(),k:p.k.slice()},p.y?{y:1}:{})),over:s.over}:null,meas,extras,bgr,bgk:bkOn?bgk:null,pnB:info.panolu?pnB:null,pnK:info.panolu?pnK:null,
   xt:xt.map(x=>({id:x.id,kind:x.kind,base:x.base,mode:x.mode,fab:x.fab,side:x.side,P:x.P,T:x.T,Y:x.Y,one:x.one,kat:!!x.kat,N:x.N||'2',Lt:x.Lt||'',W:x.W||'',ust:!!x.ust,seri:x.seri||0,oto:!!x.oto,gY:x.gY||'',job:x.job||null,okuMsg:x.okuMsg||'',res:x.res?[x.res[x.cur]]:null,cur:0,names:x.names,need:x.need,tot:x.tot,timeout:x.timeout,err:x.res?'':x.err}))}}
 function stateParts(){const id='{'+'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16)).toUpperCase()+'}',d=((new Date().getFullYear()-1980)<<9)|((new Date().getMonth()+1)<<5)|new Date().getDate();
@@ -1158,9 +1201,9 @@ async function applyState(st){
   const o=st.ord||{};if(!o.sizes||!o.sizes.length||!o.rows||!o.rows.length)throw new Error('kayıt eksik');
   ord={art:o.art||'',sizes:o.sizes.slice(),rows:o.rows.map(r=>Object.assign({name:r.name,g:r.g||'',v:(r.v||[]).slice()},r.grup?{grup:r.grup}:{},r.top?{top:1}:{},r.y?{y:1}:{})),stage:2,ser:o.ser||null,takim:!!o.takim,yonlu:!!o.yonlu,cizgili:!!o.cizgili,panolu:!!o.panolu,made:false};
   $('nw').style.display='block';nwDraw();await mkBase(true);if(!info||!info.snap)return false;
-  const S=st.set||{};$('P').value=S.P==null?'':S.P;$('T').value=S.T==null?7:S.T;$('Y').value=S.Y==null?7:S.Y;$('K').value=S.K==null?3:S.K;$('L').value=S.L==null?'':S.L;$('S').checked=S.S!==false;
+  const S=st.set||{};$('O1').checked=!!S.O1;birTog();$('P').value=S.P==null?'':S.P;$('T').value=S.T==null?7:S.T;$('Y').value=S.Y==null?7:S.Y;$('K').value=S.K==null?3:S.K;$('L').value=S.L==null?'':S.L;$('S').checked=S.S!==false;
   document.querySelectorAll('.pc').forEach(x=>x.checked=(S.pc||[]).includes(x.value));
-  meas=st.meas||{};extras=st.extras||[];exDraw();info.gA=st.gA||'';info.gU=st.gU||'';ord.gA=info.gA;ord.gU=info.gU;info.gW=st.gW||'';info.gW2=st.gW2||'';info.gFab=st.gFab||{};info.gWx=st.gWx||{};info.gY=st.gY||'';info.gY2=st.gY2||'';info.gAs=st.gAs||null;info.gSeri=st.gSeri||0;info.area=st.area||'';showArt();
+  meas=st.meas||{};extras=st.extras||[];exDraw();info.gA=st.gA||'';info.gU=st.gU||'';ord.gA=info.gA;ord.gU=info.gU;info.gW=st.gW||'';info.gW2=st.gW2||'';info.gFab=st.gFab||{};info.gWx=st.gWx||{};info.gY=st.gY||'';info.gY2=st.gY2||'';info.gAs=st.gAs||null;info.gSeri=st.gSeri||0;info.gHar=st.gHar||{};info.area=st.area||'';showArt();
   xt=(st.xt||[]).map(x=>Object.assign({res:null,cur:0,sig:'',err:'',busy:false},x));xid=xt.reduce((a,x)=>Math.max(a,x.id||0),0);
   setTimeout(()=>xt.forEach(x=>{if(x.job&&!xBitti((x.job.st||{}).asama)&&Date.now()-x.job.t<6*3600e3)xPoll(x.id)}),600);
   if(info.cizgili){bgr=st.bgr&&st.bgr.length?st.bgr:[{s:[],b:''}];bkOn=!!(st.bgk&&st.bgk.length);bgk=bkOn?st.bgk:[{s:[],b:''}];bgDraw()}
@@ -1279,18 +1322,28 @@ $('rst').onclick=()=>{if(!confirm('Sayfa ilk açıldığı haline dönecek, gird
  window.sifirlaniyor=true;try{clearTimeout(gTimer);gJob=null;Object.values(xTim).forEach(clearTimeout)}catch(e){}
  try{if(SAYFA)localStorage.removeItem('asorti-sayfa-'+SAYFA);localStorage.removeItem(JK)}catch(e){}
  document.body.style.transition='opacity .2s';document.body.style.opacity='.45';document.body.style.pointerEvents='none';location.reload()};
-$('go').onclick=()=>{const tkE=setTk();if(tkE){$('act').innerHTML='';$('res').innerHTML='<div class="box e">'+esc(tkE)+'</div>';return}if(!(+$('P').value>=2)&&!fixMode){$('st').textContent=' Önce asorti sayısını yaz (örn. 4)';$('P').focus();return}$('st').textContent=' hesaplanıyor…';$('go').disabled=true;W&&W.terminate();
+$('go').onclick=()=>{const tkE=setTk();if(tkE){$('act').innerHTML='';$('res').innerHTML='<div class="box e">'+esc(tkE)+'</div>';return}const bir=$('O1').checked;if(!bir&&!fixMode&&+$('P').value>PMAX){$('st').textContent=' Asorti sayısı en fazla '+PMAX+' olabilir. Daha fazlası için Tek asortide bitir\'i seç.';$('P').focus();return}
+ if(!(+$('P').value>=2)&&!fixMode){$('st').textContent=' Önce asorti sayısını yaz (örn. 4)';$('P').focus();return}$('st').textContent=' hesaplanıyor…';$('go').disabled=true;W&&W.terminate();
  const fin=r=>{$('go').disabled=false;$('st').textContent='';
   if(!r.list.length&&lastFix&&sols[cur]){show();$('res').insertAdjacentHTML('afterbegin','<div class="box e" style="margin-bottom:10px">⚠ Bu asortilerle, ayarlardaki sınırlar içinde kat sayısı bulunamadı. Tablo olduğu gibi duruyor; aşağıdaki uyarılara bakıp asorti kutularını düzelt ve tekrar <b>Katları yeniden hesapla</b>ya bas ya da <b>Baştan hesapla</b>. İstersen max + değerini artırabilir ya da en az kat sınırını düşürebilirsin.</div>');return}
+  if(!r.list.length&&r.bir){$('act').innerHTML='';$('res').innerHTML='<div class="box e">'+(r.grp?'<b>'+r.grp+'</b>: ':'')+'Tek asortide bitmesi için asorti sayısı (en fazla parça) en az '+r.bir+' olmalı.</div>';return}
   if(!r.list.length){$('act').innerHTML='';$('res').innerHTML='<div class="box e">'+(r.grp?'<b>'+r.grp+'</b>: ':'')+(r.timeout?'Süre doldu, çözüm bulunamadı.':(lastFix?'Bu asortilerle sınırlar içinde kat sayısı bulunamadı (max + değerini artır ya da "Tüm renkler tüm pastalları kullansın" kutusunu kaldır).':'Bu sınırlarla çözüm bulunamadı.'))+' Asorti sayısını, max + değerini ya da toplam fazla kesim yüzdesini artırmayı dene'+((+$('K').value||0)>0?' ya da en az kat sınırını ('+$('K').value+') düşür':'')+'.</div>';return}
   gMsg='';if(info.tk)r.list.forEach(q=>q.pastals.forEach(p=>p.k=expandK(p.k)));sols=r.list;cur=0;info.timeout=r.timeout;show();$('res').scrollIntoView({behavior:'smooth',block:'nearest'})};
  const msg=({n:info.n,O:info.mi.map(g=>info.O[g]),PC:Array.from({length:Math.max(0,+$('P').value-1)},(_,i)=>i+2).filter(v=>!(document.querySelector('.pc[value="'+v+'"]')||{}).checked),T:+$('T').value,S:$('S').checked,tmax:40,kmin:+$('K').value||0,lock:fixMode?sols[cur].pastals.filter(p=>p.a.some(x=>x)).map(p=>p.a.slice()):lock.map(k=>k.split(',').map(Number)),ban:ban.map(k=>k.split(',').map(Number)),fix:fixMode,cap:Math.floor((+$('Y').value||0)/100*info.mtotal+1e-9)});lastFix=fixMode;fixMode=false;
+ /* tek asortide bitir: her grup tek pastal (fazla kesim sınırsız, en az fazla kesimli asorti); katlar yeniden hesaplanırken de sınırsız */
+ if(bir&&!lastFix){const one=O=>({x:1,n:info.n,O,P:+$('P').value,T:0,cap:0,S:$('S').checked,tmax:5,one:1,kmin:+$('K').value||0}),bk=r=>{r.bir=r.list.length?0:(r.minP||info.n);return r};
+  if(info.yon){Promise.all([info.yon.N,info.yon.Y].map(ci=>new Promise(ok=>runX(one(ci.map(g=>info.O[g])),r=>ok(bk(r)))))).then(rs=>{const r=yonBirles(rs),b=rs.find(q=>!q.list.length);if(b)r.bir=b.bir;fin(r)});return}
+  runX(one(msg.O),r=>fin(bk(r)));return}
+ if(bir){msg.T=Math.max(1,info.mtotal);msg.cap=1e9}
  if(info.yon){/* yönlü + yönsüz: iki grup aynı ayarlarla, ayrı asortiyle, aynı anda çözülür; fazla kesim sınırı her grubun kendi adedine göre */
   const Yp=+$('Y').value||0,eski=lastFix&&sols[cur]?sols[cur].pastals.filter(p=>p.a.some(x=>x)):[];
-  Promise.all([info.yon.N,info.yon.Y].map((ci,gi)=>gAraRun(Object.assign({},msg,{O:ci.map(g=>info.O[g]),lock:lastFix?eski.filter(p=>!!p.y===!!gi).map(p=>p.a.slice()):msg.lock,cap:Math.floor(Yp/100*ci.reduce((t,g)=>t+info.O[g].reduce((a,b)=>a+b,0),0)+1e-9)})))).then(rs=>fin(yonBirles(rs)));return}
+  Promise.all([info.yon.N,info.yon.Y].map((ci,gi)=>gAraRun(Object.assign({},msg,{O:ci.map(g=>info.O[g]),lock:lastFix?eski.filter(p=>!!p.y===!!gi).map(p=>p.a.slice()):msg.lock,cap:bir?1e9:Math.floor(Yp/100*ci.reduce((t,g)=>t+info.O[g].reduce((a,b)=>a+b,0),0)+1e-9)})))).then(rs=>fin(yonBirles(rs)));return}
  const sv=()=>fin(workerBody()(msg.n,msg.O,msg.PC,msg.T,msg.S,msg.tmax,msg.lock,msg.ban,msg.fix,msg.cap,msg.kmin)),fb=()=>{$('st').textContent=' hesaplanıyor (sayfa bir süre donabilir)…';setTimeout(sv,50)};
  try{W=new Worker(URL.createObjectURL(new Blob(['('+workerBody+')()'],{type:'text/javascript'})));W.onmessage=e=>fin(e.data);W.onerror=()=>{W.terminate();fb()};W.postMessage(msg)}catch(x){fb()}};
 let lock=[],ban=[],meas={},fixMode=false,lastFix=false,xt=[],xid=0;
+/* asorti sayısı büyüyünce çözücü dakikalarca çalışıp bilgisayarı yoruyor (60'ta belleği dolduruyor): tek pastal için Tek asortide bitir */
+const PMAX=8;
+function birTog(){const b=$('O1').checked;['T','Y'].forEach(i=>{const e=$(i);if(e)e.disabled=b});document.querySelectorAll('.pc').forEach(x=>x.disabled=b);const a=$('araB');if(a)a.disabled=b}
 function setTk(){const G=info.G,all=[...Array(G).keys()];info.tk=null;info.yon=null;info.mi=all;info.mtotal=info.total;
  if(info.yonlu&&!info.asz){const N=[],Y=[];(info.yn||[]).forEach((y,g)=>(y?Y:N).push(g));if(!N.length||!Y.length)return 'Yönlü + yönsüz işte hem yönlü hem yönsüz en az bir renk olmalı';info.yon={N,Y};return null}
  if(!info.takim)return null;const A=[],B=[];info.grp.forEach((g,i)=>(g=='ÜST'?B:A).push(i));
@@ -1626,7 +1679,7 @@ async function mkBase(fromLoad){rd();if(gJob&&['bitti','hata','iptal'].includes(
   sh.pre=sh.pre.replace(/<cols>[\s\S]*?<\/cols>/,'<cols>'+cw(1,1,65.42578125)+cw(2,n+1,21.7109375)+cw(n+2,n+1+Rn,33.7109375)+cw(n+2+Rn,n+2+Rn,21.7109375)+cw(n+3+Rn,n+3+Rn,32.7109375)+'</cols>');
   ents.find(x=>x.name=='xl/worksheets/sheet1.xml').text=sh.toString();
   ents=await readZip(await(await writeZip(ents)).arrayBuffer());
-  fname=o.art||'';fh=null;skipEx=true;$('fn').textContent='✔ Tablo hazırlandı';$('msg').textContent='';const sSeri=!fromLoad&&info&&info.gSeri&&trn(info.art)===trn(o.art)?info.gSeri:0;pDZ=DZ;await parse();if(sSeri)info.gSeri=sSeri;info.snap=JSON.parse(JSON.stringify({sizes:sz,rows:R,ser:o.ser,takim:!!o.takim,yonlu:!!o.yonlu,cizgili:!!o.cizgili,panolu:!!o.panolu}));info.takim=!!o.takim;info.yonlu=!!o.yonlu&&!o.takim;info.cizgili=!!o.cizgili;info.panolu=!o.cizgili&&!!o.panolu;info.asz=info.cizgili||info.panolu;if(o.takim){info.gA=o.gA||'';info.gU=o.gU||''}info.grp=info.colors.map(nm=>{const r=R.find(q=>q.name===nm||q.name.replace(/[-–]?\s*TOPLAM\s*/i,'').trim()===nm);return o.takim&&r?(r.g=='ÜST'?'ÜST':'ALT'):''});info.yn=info.colors.map(nm=>{const r=R.find(q=>q.name===nm||grpAd(q.name)===nm);return !!(r&&r.y)});setTk();xt=[];sols=[];cur=0;xDraw();$('stx').style.display='none';$('st3').style.display='none';infoHtml();ord.made=true;if(!ord.art)ord.art=info.art||'';showArt();nwDraw();
+  fname=o.art||'';fh=null;skipEx=true;$('fn').textContent='✔ Tablo hazırlandı';$('msg').textContent='';const ayni=!fromLoad&&info&&trn(info.art)===trn(o.art),sSeri=ayni&&info.gSeri?info.gSeri:0,sHar=ayni&&info.gHar?info.gHar:null;pDZ=DZ;await parse();if(sSeri)info.gSeri=sSeri;if(sHar)info.gHar=sHar;info.snap=JSON.parse(JSON.stringify({sizes:sz,rows:R,ser:o.ser,takim:!!o.takim,yonlu:!!o.yonlu,cizgili:!!o.cizgili,panolu:!!o.panolu}));info.takim=!!o.takim;info.yonlu=!!o.yonlu&&!o.takim;info.cizgili=!!o.cizgili;info.panolu=!o.cizgili&&!!o.panolu;info.asz=info.cizgili||info.panolu;if(o.takim){info.gA=o.gA||'';info.gU=o.gU||''}info.grp=info.colors.map(nm=>{const r=R.find(q=>q.name===nm||q.name.replace(/[-–]?\s*TOPLAM\s*/i,'').trim()===nm);return o.takim&&r?(r.g=='ÜST'?'ÜST':'ALT'):''});info.yn=info.colors.map(nm=>{const r=R.find(q=>q.name===nm||grpAd(q.name)===nm);return !!(r&&r.y)});setTk();xt=[];sols=[];cur=0;xDraw();$('stx').style.display='none';$('st3').style.display='none';infoHtml();ord.made=true;if(!ord.art)ord.art=info.art||'';showArt();nwDraw();
   let wb=await txt(ents.find(x=>x.name=='xl/workbook.xml'));
   info.colors.forEach((c,g)=>{if(g>6)return;const nm=(g+1)+'. '+c.replace(/[\[\]:*?\/\\"]/g,'-').slice(0,26);wb=wb.split('name="'+(g+1)+'. RENK"').join('name="'+esc(nm)+'"').split("'"+(g+1)+". RENK'!").join("'"+nm.replace(/'/g,"''")+"'!")});
   ents.find(x=>x.name=='xl/workbook.xml').text=wb;ents=await readZip(await(await writeZip(ents)).arrayBuffer());info.cp=info.colors.map((_,g)=>g<7?info.paths[g+1]:null);$('stb').style.display='none';$('stp').style.display='none';if(info.asz){$('st2').style.display='none';$('res').innerHTML='';if(info.cizgili){setupCz();if(prevCz){bgr=prevCz.bgr;bgk=prevCz.bgk;bkOn=prevCz.bkOn;bgDraw()}}else{setupPn();if(prevPn){pnB=prevPn.pnB;pnK=prevPn.pnK;pnDraw()}}$(info.cizgili?'stb':'stp').scrollIntoView({behavior:'smooth',block:'nearest'})}else{$('act').innerHTML='';$('st2').style.display='block';$('st2').scrollIntoView({behavior:'smooth',block:'nearest'})}
