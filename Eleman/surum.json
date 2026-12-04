@@ -1,8 +1,8 @@
 {
- "surum": "3.9.1",
+ "surum": "3.9.2",
  "tarih": "2026-12-04",
  "notlar": [
-  "Asorti · Gerber bölümünde ana asortinin kumaşı seçilebilir: varsayılan K; yalnız hızar ya da kontrast asortisi gerektiğinde H, C… seçilir. O kumaşın parçaları pastala girer, pastal adları MODEL-URT1-H gibi olur",
-  "Eleman · ⚙ menüsünde Güncellemeleri denetle ile Önceki sürüme dön ayrı satırlarda ve düğme oldu (birine basarken ötekine basılmasın)"
+  "Asorti · Gerber bölümündeki tablolar düzenlendi: \"Gerber tabloları\" (serim limiti, yazdırım, blok bafır, çıt) artık her işte ayrı ve Gerber'deki listeden seçiliyor; bir işte değiştirmek ötekileri etkilemez. Klasörde olmayan tablo kırmızı görünür",
+  "Eleman · yeni asortilerin varsayılan tabloları ⚙ → Gerber sipariş tabloları'nda. Blok bafırın varsayılanı yeniden BAFIR-005. Kumaş tipi buradan kalktı, Kumaş satırından seçiliyor"
  ]
 }

@@ -251,6 +251,7 @@ namespace AsortiAraci
                         return;
                     case "pastal": Pastal(ctx); return;
                     case "model": Model(ctx); return;
+                    case "gerber-tablo": GerberTablo(ctx); return;
                     case "gerber/tara": GerberTara(ctx, m); return;
                     case "gerber/uygula":
                         if (m != "POST") break;
@@ -481,6 +482,15 @@ namespace AsortiAraci
             catch (Exception ex) { JsonYanit(ctx, Json.H("var", false, "mesaj", ex.Message)); }
         }
 
+        // Gerber sipariş tabloları (serim limiti, yazdırım, blok bafır): bir müşteri klasörünün, alan boşsa hepsinin
+        void GerberTablo(HttpListenerContext ctx)
+        {
+            string al = Sorgu(ctx, "alan");
+            if (al.Length > 0 && (!Regex.IsMatch(al, "^[^\\\\/:*?\"<>|]+$") || al.Contains(".."))) { JsonYanit(ctx, Json.H("var", false, "mesaj", "gecersiz ad")); return; }
+            try { JsonYanit(ctx, GerberModel.Tablolar(Path.Combine(A.Depo, "storage"), al)); }
+            catch (Exception ex) { JsonYanit(ctx, Json.H("var", false, "mesaj", ex.Message)); }
+        }
+
         // ---------- Gerber / OTOPASTAL'ı otomatik bulma (sistem\tara.ps1 ayrı süreçte arar) ----------
         Process taramaP, taramaIlkP;
         DateTime taramaBas;
@@ -692,6 +702,34 @@ namespace AsortiAraci
             }
             if (L.Count == 0) return Json.H("var", false, "mesaj", "modelde parca bulunamadi");
             return Json.H("var", true, "ad", ad, "parcalar", L);
+        }
+
+        // klasördeki tablo listeleri: lay.ctl (serim limiti), annot.ctl (yazdırım), block.ctl (blok bafır); kayıt 64 bayt, silinmemiş
+        // ve +20'de üç küçük harf (son kayıt boş işarettir)
+        public static OrderedDictionary Tablolar(string storage, string alan)
+        {
+            if (!Directory.Exists(storage)) return Json.H("var", false, "mesaj", "Gerber klasoru yok");
+            string[] dirs = alan.Length > 0 ? new string[] { Path.Combine(storage, alan) } : Directory.GetDirectories(storage);
+            OrderedDictionary o = Json.H("var", true);
+            foreach (string t in new string[] { "lay", "annot", "block" })
+            {
+                SortedSet<string> s = new SortedSet<string>(StringComparer.Ordinal);
+                foreach (string d in dirs)
+                {
+                    string ctl = Path.Combine(Path.Combine(d, "data"), t + ".ctl");
+                    if (!File.Exists(ctl)) continue;
+                    byte[] c;
+                    try { c = Dosya.PaylasimliOku(ctl); } catch { continue; }
+                    for (int i = 0; i + 64 <= c.Length; i += 64)
+                    {
+                        if (c[i + 25] != 0 || !Regex.IsMatch(Encoding.ASCII.GetString(c, i + 20, 3), "^[a-z]{3}$")) continue;
+                        string n = Encoding.GetEncoding(1254).GetString(c, i, 20).Split('\0')[0].Trim().ToUpperInvariant();
+                        if (n.Length > 0) s.Add(n);
+                    }
+                }
+                o[t] = new List<object>(s);
+            }
+            return o;
         }
 
         // sayfa model adını İ'siz yazar (İPEK -> IPEK): karşılaştırmada ikisi aynı sayılır

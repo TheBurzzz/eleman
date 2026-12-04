@@ -862,6 +862,23 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     ⚙ ekran görüntüsü; 3.9.0 denemeleri (parça seçimi, tek asorti, çakışma, kopya, Excel 3.6.1 ile aynı, yönlü, takım) eskisi gibi.
     `kontrol.py` tamam.
 
+- 2026-12-04 (Asorti sohbeti): **Eleman 3.9.2**, Gerber sipariş tabloları iş başına (kullanıcı: "burası kullanılıyor mu? bafırı bir önceki
+  asortide silmiştim, şimdi tekrar silik geliyor; düzen çekelim ya da başka bir şey yapalım"; seçimi: her işte ayrı).
+  - Eskiden Gerber bölümünde satır içi "tablolar" (`gdb.cfg` ln, ly, a, b, g, f) bütün işlerde ortaktı. Şimdi sayfada "Gerber tabloları"
+    (kapalı gelir, `gTabUI`, `#gTabK`): serim limiti yönsüz / yönlü, yazdırım, blok bafır (Yok seçeneği), çıt; seçim yalnız o işe
+    (`info.gTab`, kayıtta `gTab`, model aynıysa yeniden hazırlamada korunur). Seçilmeyen alan ⚙'teki varsayılandan (`gTb(k)`):
+    `gLay`, bütün sipariş satırları (ana, ölçüm, deneme, yönlü deneme, ek tablo) ve kopya imzası `gTb` ile. Kumaş tipi alanı kalktı
+    (Kumaş satırı; `cfg.f` yalnız model bilgisi yokken).
+  - Seçenekler uygulamanın `/gerber-tablo?alan=` ucundan (Sunucu.cs `GerberModel.Tablolar`: lay.ctl, annot.ctl, block.ctl; 64 baytlık
+    kayıt, silinmemiş ve +20'de üç küçük harf, son boş kayıt atlanır; alan yoksa bütün klasörlerin birleşimi). Klasörde olmayan değer
+    kırmızı "· bu klasörde yok". Liste yoksa (eski uygulama) elle yazılır. Çıt tabloları klasörde değil (P-NOTCH varsayılan): elle.
+  - ⚙ (kabuk_yap.py) "Gerber sipariş tabloları" (`#gtB`, `gtGoster`): varsayılanlar aynı localStorage kaydında (`asorti-gerber-v1` cfg),
+    açık sayfalar `storage` olayıyla alır. Geçiş (`cfgS`=2, sayfada da ⚙'te de): bafır boşsa BAFIR-005 (kullanıcının siparişlerinin
+    neredeyse hepsi BAFIR-005, YAZ-DKSLI, TEK-FARKLIYON-NES / TEK-AYNIYON-NES; arada BAFIR-03 / 05).
+  - Denendi (sahte köprü + kullanıcının gerçek tablo dosyaları mono ile): geçiş, kapalı / açık görünüm, bu işte bafır Yok → `b:` boş,
+    ⚙'te yazdırım değişince açık sayfaya gelir (işin kendi seçimi kalır), olmayan tablo kırmızı, kayıt / açma / yeniden hazırlama,
+    ek tablo işin seçimiyle, yeni iş varsayılanlarla; açık / koyu ekran görüntüleri; 3.9.1 denemeleri eskisi gibi. `kontrol.py` tamam.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve

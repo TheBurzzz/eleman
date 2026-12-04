@@ -289,6 +289,7 @@ html[data-theme=dark] .kart{border-color:rgba(255,255,255,.12);background:linear
 .anaAlt{margin-top:auto;padding-top:40px;text-align:center;font-size:12px;color:var(--mut);letter-spacing:.2px}
 .anaAlt b{font-weight:600;color:var(--ink)}
 .anaAlt span:not(:empty)::before{content:' · '}
+#gtB .gts:first-child{margin-top:0}.gts{flex-direction:column;align-items:stretch;gap:5px}.gts select{flex:none;min-width:0}.gts input{flex:none;min-width:0;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--on);color:var(--ink);font:inherit;font-size:12.5px;padding:0 8px}
 .sur{padding:2px 12px}.srs{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;font-size:13px;color:var(--ink)}.srs button{height:28px;padding:0 14px;border:0;border-radius:8px;background:var(--on);box-shadow:0 1px 2px rgba(0,0,0,.12);cursor:pointer;font-size:12.5px;color:var(--ink);white-space:nowrap}.srs button:hover{background:var(--accs);color:var(--acc)}.srs button:disabled{opacity:.5;cursor:default}.srs[hidden]{display:none}.srg{border-top:1px solid var(--line)}.srg span{color:var(--mut)}.srg button{color:#d70015}.srg button:hover{background:rgba(215,0,21,.09);color:#d70015}html[data-theme=dark] .srg button,html[data-theme=dark] .srg button:hover{color:#ff6961}html[data-theme=dark] .srg button:hover{background:rgba(255,105,97,.14)}
 </style><link rel="stylesheet" href="sistem/eleman_cam.css"></head><body>
 <svg id="ikonlar" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -332,6 +333,8 @@ html[data-theme=dark] .kart{border-color:rgba(255,255,255,.12);background:linear
   <div class="blok"><div id="gbOzet">Yükleniyor…</div><div class="not" id="gbAlt" style="margin-top:3px"></div>
    <div class="satir dug"><button type="button" id="gbBul" title="AccuMark'ı, müşteri klasörlerini ve OTOPASTAL'ı bu bilgisayarda ve ağda arar; ayarlara dokunmaz">Otomatik bul</button><button type="button" id="gbUy" style="display:none">Bulunanları kullan</button></div>
    <div id="gbNot"></div></div>
+  <h4>Gerber sipariş tabloları</h4>
+  <div class="blok" id="gtB"></div>
   </div>
   <div class="mOlcu"><h4>Ölçü Tablosu</h4>
   <div class="blok"><div class="not">Müşteriler ve şablonlar, kayıt klasörleri, tarayıcı, ortak hafıza.</div>
@@ -552,7 +555,7 @@ document.addEventListener('load',e=>{if(e.target.tagName==='IFRAME')temaYolla(e.
 if(G0.konum)KONUM=G0.konum;
 uygula();setInterval(uygula,60000);
 if(G0.tema==='oto'||G0.gece==='oto')konumBul();
-function menu(on){$('menu').classList.toggle('on',on);$('ayar').classList.toggle('acik',on);if(on){exGoster();gbGoster()}}
+function menu(on){$('menu').classList.toggle('on',on);$('ayar').classList.toggle('acik',on);if(on){exGoster();gbGoster();gtGoster()}}
 /* Excel kayıt klasörü (sunucu kullanici.json'da tutar; sayfalara da haber verilir) */
 function exYaz(j){const e=$('exYol');if(!j||!j.klasor){e.textContent='Seçilmedi (ilk kaydette sorulur)';e.className='yol bos';$('exAc').disabled=true;return}
  e.textContent=j.klasor+(j.var?'':'  (klasör bulunamadı)');e.className='yol';e.title=j.klasor;$('exAc').disabled=!j.var}
@@ -895,6 +898,23 @@ function acilisOyna(){const ov=$('acilis');if(!ov||acilisBasladi)return;acilisBa
   kare1(s,1-yumu(.7,.93,p),yumu(0,.45,p),Math.sin(Math.PI*Math.min(1,p/.4))*.9,1-yumu(.6,.76,p));
   if(p<1)requestAnimationFrame(adim);else bitir()};
  requestAnimationFrame(adim)}
+
+/* ---------- ⚙ Gerber sipariş tabloları: yeni asortilerin varsayılanları (Asorti sayfasının localStorage kaydı, cfg) ---------- */
+const GT_K='asorti-gerber-v1',GT_V={a:'YAZ-DKSLI',b:'BAFIR-005',g:'P-NOTCH',ly:'TEK-AYNIYON-NES',ln:'TEK-FARKLIYON-NES'},
+ GT=[['ln','Serim limiti · yönsüz','lay'],['ly','Serim limiti · yönlü','lay'],['a','Yazdırım','annot'],['b','Blok bafır','block'],['g','Çıt','']],
+ gtEsc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+let gtL=null;
+function gtOku(){let d={};try{d=JSON.parse(localStorage.getItem(GT_K)||'{}')||{}}catch(e){}d.cfg=Object.assign({},GT_V,d.cfg||{});
+ if(!d.cfgS){if(!d.cfg.b)d.cfg.b='BAFIR-005';d.cfgS=2;try{localStorage.setItem(GT_K,JSON.stringify(d))}catch(e){}}return d}
+function gtYaz(k,v){const d=gtOku();d.cfg[k]=v;try{localStorage.setItem(GT_K,JSON.stringify(d))}catch(e){}}
+async function gtGoster(){const B=$('gtB');if(!B)return;
+ if(!gtL){try{const j=await (await fetch('/gerber-tablo',{cache:'no-store'})).json();gtL=j&&j.var?j:{}}catch(e){gtL={}}}
+ const c=gtOku().cfg;
+ B.innerHTML=GT.map(([k,t,L])=>{const v=c[k]||'',ls=gtL[L]||[];let h;
+  if(ls.length){const o=(k=='b'?['']:[]).concat(ls);if(v&&!ls.includes(v))o.push(v);h='<select data-k="'+k+'">'+o.map(x=>'<option value="'+gtEsc(x)+'"'+(x===v?' selected':'')+'>'+(x?gtEsc(x):'Yok')+'</option>').join('')+'</select>'}
+  else h='<input data-k="'+k+'" value="'+gtEsc(v)+'" spellcheck="false">';
+  return '<div class="satir gts"><span>'+t+'</span>'+h+'</div>'}).join('');
+ B.querySelectorAll('[data-k]').forEach(e=>e.onchange=()=>gtYaz(e.dataset.k,e.value.trim().toLocaleUpperCase('tr')))}
 
 /* ---------- önceki sürüme dönüş (⚙): son güncellemeden önceki sürüm kurulumdaki yedekte durur ---------- */
 async function oncekiYaz(){const b=$('geriDon'),sat=$('geriSat');if(!b||!sat)return;
