@@ -898,6 +898,16 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     yazısı için 1 okunamadı satırı (eskisi gibi). INSKAI ekran görüntüsü, sentetik kağıtlar (klasik, sağda çok beden, solda dar tablo ±
     sağda sayılı notlar, solda çok beden), Lykka size set comment taramaları: eskisiyle aynı (yalnız kemer boyu 175). `kontrol.py` tamam.
 
+- 2026-12-04 akşam: **README tanıtım videosu yenilendi** (yalnız README; program ve sürüm aynı, 3.9.3). Kullanıcı: "videoyu
+  revize et … yeni ses ve müzik ile olacak ama müziği çok azcık arttırabilirsin … ilk kez videosunu hazırlamışız gibi anlat".
+  4:24, Emel (edge-tts) + aynı asansör müziği; müzik konuşurken anlatımın 16 dB, aralarda 11 dB altında (önceki 18/13).
+  Ekranlar 3.9.3'ten, yalnız demo verisi: LUNA modeli, DEMO klasörü, uydurma müşteriler (Avelin, Fjeldmo, Merova, Ostrand) ve
+  uydurma ölçü kağıdı. Sıra: ana sayfa, menü; Asorti (sipariş, iş türleri, kurallar, hesap, sıradaki çözüm, Gerber'e gönder,
+  parça seçimi, Gerber tabloları, en verimli asorti, aynı adla sipariş, ek tablolar, Excel, sekmeler); Ölçü (müşteri, tarama,
+  renkler, kağıt yanda, öğrenme, şablona göre sırala, önizleme, ortak hafıza); ayarlar (görünüm, gece ışığı, Gerber bağlantısı,
+  sürüm). Yeni adres `https://github.com/user-attachments/assets/582f4711-…` (eskisi e848875c). Kurallar aynı: adres tek
+  başına bir satırda, `<video>` etiketi yok, mp4 depoya konmaz (aktarım için açılan `gecici-video` dalı silindi).
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve
