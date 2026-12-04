@@ -879,6 +879,25 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     ⚙'te yazdırım değişince açık sayfaya gelir (işin kendi seçimi kalır), olmayan tablo kırmızı, kayıt / açma / yeniden hazırlama,
     ek tablo işin seçimiyle, yeni iş varsayılanlarla; açık / koyu ekran görüntüleri; 3.9.1 denemeleri eskisi gibi. `kontrol.py` tamam.
 
+- 2026-12-04 (Ölçü sohbeti): **Eleman 3.9.3**, sol yarıdaki tablo da okunuyor (kullanıcı: JARA kağıdının ekran görüntüsü, "0 satır
+  okundu", "bunu niye okuyamadı"; Lykka designsheet: dar tablo, adlar + M, Türkçesi sağda el yazısıyla).
+  - Neden: `analyse()` M sütununu yalnız sağ yarıdaki sayılarda arıyordu (`(x0+x1)/2>W*.5`); bu kağıtta M sütunu sayfanın ortasına
+    (≈0,49 W) düştü → "Ölçü sütunu bulunamadı". Kağıt ters taranmıştı ama yön doğru bulunmuştu, sorun o değil.
+  - Şimdi önce eskisi gibi sağ yarı (`s1`); sonra W*.2'nin sağındaki sayılar sağ kenarına göre sütunlara ayrılır (`sutunlar`), sütunun
+    gücü = solunda ≥3 harfli kelime olan sayı adedi (`adli`). Sağ yarıda sütun yoksa ya da soldaki çok daha güçlüyse
+    (p ≥ max(2·p1, p1+4)) o alınır: güçlü sütunların hepsi (çok bedende ortadaki seçilsin), sütunun en uzun kesintisiz parçası
+    (başlıkta aynı hizaya düşen "95 %" gibi sayılar katılmasın). Sağ yarıda sütunu olan kağıtlarda bu kısım hiç değişmedi.
+  - Sayılar: `cleanNum` artık `alt` da veriyor (5'le biten 3 haneli sayının kendisi; 200'ü aşan ya da 1/4/7 ile başlayan sayının sağdaki
+    1-2 hanesi). `plausAlt`: sayı TYP aralığına uymuyorsa (ve /10'u x,5 değilse) ilk uyan öbür okunuş, yine sarı (`mChk`). Kemer boyu
+    175 (TYP 165-190) 17,5 oluyordu; tikle yapışan "+0,5 6" → "1736" → 3,6 oluyordu, şimdi 6. Kağıt dışı denemede (1-200 arası sayılar,
+    önüne 1/4/7 eklenmiş halleri, 15 ölçü) değişen her sonuç eskiden de aralık dışıydı.
+  - M hücresinde rakam yok ama yazı varsa ("pls adjust": sütunun içinde ≥4 harf, biri ≥3 harfli kelime) `yazi`: `refineNums` o hücreyi
+    okumuyor (rakam modunda "2" uyduruyordu), kutu boş ve sarı kalıyor.
+  - Taranan resim saklanmıyor (`olcu_tarama_*.jpg` gönderilince siliniyor, 0 satırda taslak da yok); denemeler ekran görüntüsündeki
+    kağıttan (3 kat büyütülmüş, düz ve ters): 26 satırın hepsi doğru (hip width boş: kağıtta "pls adjust", el yazısıyla 55), altta el
+    yazısı için 1 okunamadı satırı (eskisi gibi). INSKAI ekran görüntüsü, sentetik kağıtlar (klasik, sağda çok beden, solda dar tablo ±
+    sağda sayılı notlar, solda çok beden), Lykka size set comment taramaları: eskisiyle aynı (yalnız kemer boyu 175). `kontrol.py` tamam.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve

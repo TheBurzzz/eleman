@@ -541,6 +541,13 @@ function glossHint(en){const w=normEn(en).replace(/[()]/g," ").split(/\s+/).filt
 const TYP=new Map(Object.entries(TYP0||{}).map(([k,v])=>[normEn(k),v]));
 /* geçmiş tablolarındaki aralığa göre ölçü makul mü? 395 gibi virgülü kaçmış değerleri 39,5 yap */
 function plaus(en,v){if(typeof v!=="number")return {v,ok:true};const t=TYP.get(normEn(en));if(!t)return {v,ok:true};const [lo,hi]=t;const inR=x=>x>=lo*.6&&x<=hi*1.5;if(inR(v))return {v,ok:true};if(inR(v/10))return {v:Math.round(v)/10,ok:false};return {v,ok:false}}
+/* okunan sayı bu ölçüye uymuyorsa kağıttaki yazının öbür okunuşları denenir (cleanNum alt): "175" kemer boyu 17,5'e çevrilmesin;
+   önündeki tik rakam okunduysa ("1736", "119") sağdaki parça. Virgülü kaçmış gibi duran x,5 (105 -> 10,5) önce gelir. */
+function plausAlt(en,num,alt){
+  const v0=parseVal(num),p=plaus(en,v0);if(p.ok||!alt||!alt.length||typeof v0!=="number")return p;
+  if(p.v!==v0&&Number.isInteger(p.v*2))return p;
+  for(const a of alt){const q=plaus(en,parseVal(a));if(q.ok)return {v:q.v,ok:false}}
+  return p}
 /* ---------------- öğrenen hafıza: her kayıtta kendiliğinden güncellenir ---------------- */
 const MEM_KEY="ota_hafiza";
 function memNorm(m){m=m||{};m.names=m.names||{};m.tr=m.tr||{};m.qual=m.qual||{};m.fibers=m.fibers||[];m.typ=m.typ||{};m.extra=m.extra||{};m.ignore=m.ignore||[];m.uyg=m.uyg||[];m.kay=m.kay||{};m.kim=m.kim||{};m.hv=m.hv||[];m.havuz=m.havuz||0;m.donem=m.donem||0;m.saves=m.saves||0;return m}
@@ -1209,8 +1216,25 @@ const BASLIK=/^(code|point of measurements?|description|measurements?|pom|messpu
 function basliksiz(en){const k=String(en).replace(BASLIK,"").replace(/^[\s:|\-–—]+/,"").trim();return k.replace(/[^A-Za-z]/g,"").length>=6&&lookup0(k).status==="ok"?k:""}
 function analyse(words,W,H){
   const {lines,mh}=groupLines(words);
-  // M sütunu: sağ yarıdaki rakamların toplandığı dikey şerit
-  const numW=words.filter(w=>(w.x0+w.x1)/2>W*.5&&w.y0>H*.12&&/\d/.test(w.t)&&/^[^A-Za-z]{0,2}\d[\d.,\/+]*$/.test(w.t.replace(/[oO]/g,"0"))&&!/\d{4}/.test(w.t));
+  // M sütunu: rakamların toplandığı dikey şerit. Çoğu kağıtta sağ yarıda; ama tablo sayfanın sol yarısında kalabilir (Lykka
+  // designsheet: tablo dar, sağında el yazısı notlar; M sütunu sayfanın tam ortasına düşüyor, "Ölçü sütunu bulunamadı" deniyordu).
+  // Önce sağ yarıya bakılır (eskisi gibi); orada sütun yoksa ya da daha solda, satırların adlarıyla aynı hizada çok daha güçlü bir
+  // rakam sütunu varsa o alınır.
+  const sayiMi=w=>/\d/.test(w.t)&&/^[^A-Za-z]{0,2}\d[\d.,\/+]*$/.test(w.t.replace(/[oO]/g,"0"))&&!/\d{4}/.test(w.t);
+  const ADLI=new Map(),adli=w=>{if(!ADLI.has(w)){const yc=(w.y0+w.y1)/2;ADLI.set(w,lines.some(l=>Math.abs(l.yc-yc)<mh*.6&&l.ws.some(v=>v.x1<w.x0-mh*.5&&(v.t.match(/[A-Za-z]/g)||[]).length>=3)))}return ADLI.get(w)};
+  // aynı hizadaki (sağ kenarı aynı) sayılar bir sütun; gücü = solunda ölçü adı olan sayı adedi
+  const sutunlar=c=>{const t=Math.max(W*.03,mh*2),g=[];for(const w of c.slice().sort((a,b)=>a.x1-b.x1)){const s=g.find(s=>Math.abs(s.x1-w.x1)<t);if(s){s.ws.push(w);s.x1=s.ws.reduce((a,v)=>a+v.x1,0)/s.ws.length}else g.push({x1:w.x1,ws:[w]})}
+    for(const s of g)s.p=s.ws.filter(adli).length;return g.sort((a,b)=>b.p-a.p)};
+  let numW=words.filter(w=>(w.x0+w.x1)/2>W*.5&&w.y0>H*.12&&sayiMi(w));
+  {const s1=numW.length>=3?sutunlar(numW)[0]:null,g2=sutunlar(words.filter(w=>(w.x0+w.x1)/2>W*.2&&w.y0>H*.12&&sayiMi(w))),s2=g2[0];
+    // birkaç beden sütunu varsa hepsi alınır (ortadaki seçilsin diye, sağ yarıdaki gibi); zayıf sütunlar (el yazısı notlar) alınmaz
+    if(s2&&s2.p>=3&&(!s1||s2.p>=Math.max(s1.p*2,s1.p+4))){
+      const sec=g2.filter(s=>s.p>=Math.max(3,s2.p*.6)).flatMap(s=>s.ws),yc=w=>(w.y0+w.y1)/2;
+      // sütunun kesintisiz en uzun parçası: üstteki başlıkta aynı hizaya düşen sayı ("95 % viscose") tabloya katılmasın
+      const ys=sec.map(yc).sort((a,b)=>a-b),ar=ys.slice(1).map((y,i)=>y-ys[i]).filter(d=>d>mh*.6).sort((a,b)=>a-b);
+      const sinir=Math.max(mh*6,(ar.length?ar[Math.floor(ar.length/2)]:mh*2)*4);let par=[],uzun=[];
+      for(const y of ys){if(par.length&&y-par[par.length-1]>sinir){if(par.length>uzun.length)uzun=par;par=[]}par.push(y)}if(par.length>uzun.length)uzun=par;
+      numW=sec.filter(w=>yc(w)>=uzun[0]&&yc(w)<=uzun[uzun.length-1])}}
   if(numW.length<3) return {info:headerInfo(words,lines,mh,W,H*.3),rows:[],msg:"Ölçü sütunu bulunamadı"};
   const xs=numW.map(w=>w.x1).sort((a,b)=>a-b);const xr=xs[Math.floor(xs.length/2)];
   const colW=numW.filter(w=>Math.abs(w.x1-xr)<W*.06);
@@ -1249,9 +1273,9 @@ function analyse(words,W,H){
   const rows=[];
   for(const {l,nums,left:left0,ekte} of raw){
     const left=left0.filter(w=>leftX==null||w.x1>leftX-mh*.8);
-    let num="",sure=true;
+    let num="",sure=true,alt=null;
     const cand=nums.map(w=>({w,t:/^[lI|!\]\[]$/.test(w.t)?"1":w.t.replace(/[oO]/g,"0").replace(/^[lI|]([.,]\d)$/,"1$1")})).filter(o=>/\d/.test(o.t)).sort((a,b)=>Math.abs(a.w.x1-xr)-Math.abs(b.w.x1-xr));
-    if(cand.length){const r=cleanNum(cand[0].t);num=r.v;sure=r.sure&&cand[0].w.c>=75&&Math.abs(cand[0].w.x1-xr)<=mh*1.5;
+    if(cand.length){const r=cleanNum(cand[0].t);num=r.v;alt=r.alt;sure=r.sure&&cand[0].w.c>=75&&Math.abs(cand[0].w.x1-xr)<=mh*1.5;
       if(ekte&&/[A-Za-z]/.test(cand[0].w.t)){num="";sure=false}}   // ek bölgede harfli okunan sayı ("A1"): hücre yalnız rakamla yeniden okunsun
     let enW,trW;
     if(trX!=null){enW=left.filter(w=>w.x0<trX);trW=left.filter(w=>w.x0>=trX)}
@@ -1265,7 +1289,11 @@ function analyse(words,W,H){
     if(letters<3&&!num)continue;
     if(ekte&&(letters<6||lookup0(en).status!=="ok"))continue;   // başlığın altındaki ek bölge: yalnız bilinen ölçü adı
     if(BASLIK.test(en)&&!num){const kalan=basliksiz(en);if(kalan)en=kalan;else continue}
-    rows.push({en,tr:/[A-Za-zÇĞİÖŞÜçğıöşü]{3}/.test(tr)?tr:"",num,sure,y0:l.y0,y1:l.y1,yc:l.yc,hasLetters:letters>=3});
+    // ölçü yerine yazı ("pls adjust", "tbd"): hücre rakam diye yeniden okunmaz (yoksa "2" gibi uydurma sayı çıkıyordu), boş ve işaretli kalır
+    const ic=nums.filter(w=>(w.x0+w.x1)/2>mx-tol*.6);
+    const yazi=!cand.length&&ic.map(w=>w.t.replace(/[^A-Za-z]/g,"")).join("").length>=4&&ic.some(w=>/^[^A-Za-z0-9]*[A-Za-z]{3,}[^A-Za-z0-9]*$/.test(w.t));
+    if(yazi)sure=false;
+    rows.push({en,tr:/[A-Za-zÇĞİÖŞÜçğıöşü]{3}/.test(tr)?tr:"",num,alt,sure,yazi,y0:l.y0,y1:l.y1,yc:l.yc,hasLetters:letters>=3});
   }
   for(let i=rows.length-1;i>=0;i--)if(!rows[i].en)rows.splice(i,1);
   let lastNum=-1;rows.forEach((r,i)=>{if(r.num)lastNum=i});
@@ -1296,15 +1324,19 @@ function cleanNum(t){
   const plus=t.match(/^(\d{1,3})\+(\d{1,3})$/);if(plus)return {v:t,sure};
   let m=t.match(/(\d+)(?:[.,](\d+))?$/);if(!m)return {v:"",sure:false};
   if(m[0]!==t)sure=false;
-  let ip=m[1],dp=m[2]||"";
+  let ip=m[1],dp=m[2]||"";const ham=ip,alt=[];
   if(dp.length>2||(dp.length===2&&!/[25]$/.test(dp))){dp=dp[0];sure=false}
   if(!dp&&ip.length>=3){
     if(+ip>200||(ip.length===3&&ip.endsWith("5")&&+ip>=100&&+ip<=995&&!/^1[0-5]\d$/.test(ip))){
-      if(ip.length===3&&ip.endsWith("5")){dp="5";ip=ip.slice(0,2)}
+      if(ip.length===3&&ip.endsWith("5")){dp="5";ip=ip.slice(0,2);alt.push(ham)}
       else{while(ip.length>2&&+ip>200)ip=ip.slice(1)}
       sure=false}
   }
-  return {v:dp?ip+","+dp:ip,sure};
+  // öbür okunuşlar (plausAlt): sayının önüne yapışan tik 1, 4, 7 gibi okunabilir ("✓19" -> "119"); 200'ü aşan sayıda önü zaten
+  // fazlalık ("x0,5 6" -> "1736"). Sağdaki kısa parçalar da aday olur.
+  const v=dp?ip+","+dp:ip;
+  if(+ham>200||/^[147]\d/.test(ham))for(let k=Math.min(ham.length-1,2);k>=1;k--){const a=ham.slice(-k).replace(/^0+(?=\d)/,"")+(m[2]?","+dp:"");if(a!==v&&!alt.includes(a))alt.push(a)}
+  return {v,sure,alt};
 }
 /* tabloda mürekkep (baskı ya da el yazısı) olan ama hiçbir satıra denk gelmeyen şeritler: okunamayan satırlar */
 function inkBands(src,res){
@@ -1377,7 +1409,7 @@ async function detectSize(w,clean,res){
 }
 /* ölçüsü okunamayan satırlarda yalnızca M hücresini rakam modunda yeniden oku */
 async function refineNums(w,clean,res){
-  if(!res.M)return;const miss=res.rows.filter(r=>!r.num);if(!miss.length)return;
+  if(!res.M)return;const miss=res.rows.filter(r=>!r.num&&!r.yazi);if(!miss.length)return;
   setProg(.95,"Eksik ölçüler yeniden okunuyor…");
   await w.setParameters({tessedit_pageseg_mode:"7",tessedit_char_whitelist:"0123456789,./"});
   try{for(const r of miss){
@@ -1389,7 +1421,7 @@ async function refineNums(w,clean,res){
     if(!/\d/.test(t)){await w.setParameters({tessedit_pageseg_mode:"8"});({data}=await w.recognize(c));t=(data.text||"").replace(/\s+/g,"");
       if(!/\d/.test(t)){await w.setParameters({tessedit_pageseg_mode:"10"});({data}=await w.recognize(c));t=(data.text||"").replace(/\s+/g,"")}
       await w.setParameters({tessedit_pageseg_mode:"7"})}
-    const m=t.match(/\d+(?:[.,]\d+)?(?:\/\d+(?:[.,]\d+)?)?/);if(m){const cn=cleanNum(m[0]);r.num=cn.v;r.sure=false}
+    const m=t.match(/\d+(?:[.,]\d+)?(?:\/\d+(?:[.,]\d+)?)?/);if(m){const cn=cleanNum(m[0]);r.num=cn.v;r.alt=cn.alt;r.sure=false}
   }}finally{await w.setParameters({tessedit_pageseg_mode:"11",tessedit_char_whitelist:""})}
 }
 function headerInfo(words,lines,mh,W,limitY){
@@ -1503,7 +1535,7 @@ async function sayfaOku(w,canvas,base){
       // anlamsız okunan (çoğunlukla el yazısı) satır: atma, okunamadı diye göster
       if(!r.num&&lk.status==="new"&&(r.en.match(/[A-Za-z]/g)||[]).length<8){JUNK.push({y0:r.y0,y1:r.y1,yc:r.yc,pi:i});return null}
       let tr=lk.tr||(r.tr?up(r.tr):"");
-      const en=lk.en||up(r.en);const pv=plaus(en,parseVal(r.num));
+      const en=lk.en||up(r.en);const pv=plausAlt(en,r.num,r.alt);
       return newRow({en,tr,trOto:!!lk.tr,m:pv.v,mOku:pv.v,mImg:sayiCrop(src,r.y0,r.y1,res.M),mChk:!r.sure||!pv.ok,ipucu:lk.ipucu||"",grp:lk.grp||"",after:lk.after||"",status:lk.status,orig:r.en,origTr:r.tr,hw:(!r.tr)?hiCrop(src,r.y0,r.y1,Math.min(src.width,xr)):null,yer:yer(r.y0,r.y1),snip:cropSnip(src,r.y0,r.y1,Math.min(src.width,xr)),paperIdx:base+i})});
     // hiçbir satıra denk gelmeyen yazılar (elle eklenmiş satırlar vb.)
     for(let i=rows.length-1;i>=0;i--)if(!rows[i])rows.splice(i,1);

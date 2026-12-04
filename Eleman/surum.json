@@ -1,8 +1,9 @@
 {
- "surum": "3.9.2",
+ "surum": "3.9.3",
  "tarih": "2026-12-04",
  "notlar": [
-  "Asorti · Gerber bölümündeki tablolar düzenlendi: \"Gerber tabloları\" (serim limiti, yazdırım, blok bafır, çıt) artık her işte ayrı ve Gerber'deki listeden seçiliyor; bir işte değiştirmek ötekileri etkilemez. Klasörde olmayan tablo kırmızı görünür",
-  "Eleman · yeni asortilerin varsayılan tabloları ⚙ → Gerber sipariş tabloları'nda. Blok bafırın varsayılanı yeniden BAFIR-005. Kumaş tipi buradan kalktı, Kumaş satırından seçiliyor"
+  "Ölçü Tablosu · tablosu sayfanın sol yarısında kalan kağıtlar da okunuyor (Lykka designsheet gibi: dar tablo, Türkçesi sağda el yazısıyla). Program ölçü sütununu yalnız sayfanın sağ yarısında arıyordu, bulamayınca \"0 satır okundu\" diyordu",
+  "Ölçü Tablosu · okunan sayı o ölçüye uymuyorsa kağıttaki öbür okunuşuna bakılıyor: kemer boyu 175 artık 17,5 olmuyor; sayının önündeki işaret rakam sanılınca (\"+0,5 6\" → 1736) 6 alınıyor. Bu sayılar yine sarı, kontrol et",
+  "Ölçü Tablosu · ölçü yerine yazı yazılmışsa (\"pls adjust\") kutu boş ve sarı kalıyor; önceden yerine uydurma bir sayı yazılıyordu"
  ]
 }
