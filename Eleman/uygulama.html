@@ -289,7 +289,7 @@ html[data-theme=dark] .kart{border-color:rgba(255,255,255,.12);background:linear
 .anaAlt{margin-top:auto;padding-top:40px;text-align:center;font-size:12px;color:var(--mut);letter-spacing:.2px}
 .anaAlt b{font-weight:600;color:var(--ink)}
 .anaAlt span:not(:empty)::before{content:' · '}
-#geriDon{display:block;margin:0 2px 0 auto;border:0;background:transparent;color:var(--mut);font-size:12px;cursor:pointer;padding:2px}#geriDon:hover{color:var(--acc)}#geriDon[hidden]{display:none}
+.sur{padding:2px 12px}.srs{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;font-size:13px;color:var(--ink)}.srs button{height:28px;padding:0 14px;border:0;border-radius:8px;background:var(--on);box-shadow:0 1px 2px rgba(0,0,0,.12);cursor:pointer;font-size:12.5px;color:var(--ink);white-space:nowrap}.srs button:hover{background:var(--accs);color:var(--acc)}.srs button:disabled{opacity:.5;cursor:default}.srs[hidden]{display:none}.srg{border-top:1px solid var(--line)}.srg span{color:var(--mut)}.srg button{color:#d70015}.srg button:hover{background:rgba(215,0,21,.09);color:#d70015}html[data-theme=dark] .srg button,html[data-theme=dark] .srg button:hover{color:#ff6961}html[data-theme=dark] .srg button:hover{background:rgba(255,105,97,.14)}
 </style><link rel="stylesheet" href="sistem/eleman_cam.css"></head><body>
 <svg id="ikonlar" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
  <linearGradient id="lgA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5AACFF"/><stop offset="1" stop-color="#0068DA"/></linearGradient>
@@ -336,7 +336,8 @@ html[data-theme=dark] .kart{border-color:rgba(255,255,255,.12);background:linear
   <div class="mOlcu"><h4>Ölçü Tablosu</h4>
   <div class="blok"><div class="not">Müşteriler ve şablonlar, kayıt klasörleri, tarayıcı, ortak hafıza.</div>
    <div class="satir dug"><button type="button" id="olAyar">Ölçü Tablosu ayarları…</button></div></div></div>
-  <div class="alt"><span id="surum"></span><button id="denetle" type="button">Güncellemeleri denetle</button></div><button id="geriDon" type="button" hidden>Önceki sürüme dön</button>
+  <h4>Sürüm</h4>
+  <div class="blok sur"><div class="srs"><span id="surum"></span><button id="denetle" type="button">Güncellemeleri denetle</button></div><div class="srs srg" id="geriSat" hidden><span id="geriAd"></span><button id="geriDon" type="button">Geri dön</button></div></div>
  </div>
 </div>
 <main id="ana" aria-label="Ana sayfa"><div class="anaIc">
@@ -896,8 +897,8 @@ function acilisOyna(){const ov=$('acilis');if(!ov||acilisBasladi)return;acilisBa
  requestAnimationFrame(adim)}
 
 /* ---------- önceki sürüme dönüş (⚙): son güncellemeden önceki sürüm kurulumdaki yedekte durur ---------- */
-async function oncekiYaz(){const b=$('geriDon');if(!b)return;
- try{const j=await (await fetch('/onceki-surum',{cache:'no-store'})).json();if(j&&j.var){b.dataset.surum=j.surum;b.title='Eleman v'+j.surum+(j.tarih?' · '+j.tarih:'');b.hidden=false}else b.hidden=true}catch(e){b.hidden=true}}
+async function oncekiYaz(){const b=$('geriDon'),sat=$('geriSat');if(!b||!sat)return;
+ try{const j=await (await fetch('/onceki-surum',{cache:'no-store'})).json();if(j&&j.var){b.dataset.surum=j.surum;$('geriAd').textContent='Önceki sürüm v'+j.surum;sat.title=j.tarih?'Eleman v'+j.surum+' · '+j.tarih:'';sat.hidden=false}else sat.hidden=true}catch(e){sat.hidden=true}}
 $('geriDon').onclick=async()=>{const b=$('geriDon'),hedef=b.dataset.surum;if(!hedef||guncelleniyor)return;
  if(Object.values(info).some(d=>d.busy)){alert('Gerber\'e gönderilen pastallar var. Onlar bitince dön.');return}
  if(Object.values(infoO).some(d=>d.busy)){alert('Ölçü Tablosu bir kağıt okuyor ya da kaydediyor. Bitince dön.');return}

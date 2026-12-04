@@ -1,9 +1,8 @@
 {
- "surum": "3.9.0",
+ "surum": "3.9.1",
  "tarih": "2026-12-04",
  "notlar": [
-  "Asorti · Ayarlar'a \"Tek asortide bitir\" eklendi: bütün bedenler tek pastalda biter (asorti sayısına ör. 60 yazılabilir). Max + ve fazla kesim % o zaman kullanılmaz",
-  "Asorti · Gerber bölümünde modeldeki ana kumaş parçaları görünür, hepsi seçili gelir. Tikini kaldırdığın parça pastala girmez, OTOPASTAL'a da gitmez (Gerber'de bu iş için MODEL-Pxxx adlı ayrı bir model oluşur, asıl modele dokunulmaz). En verimli asortiyi bul da aynı seçimle çalışır",
-  "Asorti · Tek asortide bitir seçili değilken asorti sayısı en fazla 8 olabilir (büyük sayıda hesaplama bilgisayarı donduruyordu)"
+  "Asorti · Gerber bölümünde ana asortinin kumaşı seçilebilir: varsayılan K; yalnız hızar ya da kontrast asortisi gerektiğinde H, C… seçilir. O kumaşın parçaları pastala girer, pastal adları MODEL-URT1-H gibi olur",
+  "Eleman · ⚙ menüsünde Güncellemeleri denetle ile Önceki sürüme dön ayrı satırlarda ve düğme oldu (birine basarken ötekine basılmasın)"
  ]
 }

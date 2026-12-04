@@ -842,6 +842,26 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     yeniden hazırlama, yönlü + yönsüz tek asorti, ek tablo sınırı, En verimli (ölçüm + deneme MODEL-Pxxx-ASnn, üretim kopyası), /model
     yokken. 3.8.10 denemeleri (çakışma, kopya, Excel 3.6.1 ile aynı, yönlü, takım, toplama) eskisi gibi. `kontrol.py` tamam.
 
+- 2026-12-04 (Asorti sohbeti): **Eleman 3.9.1**, ana asortinin kumaşı seçilebilir; ⚙ sürüm bölümü.
+  - Kullanıcı: bazen yalnız hızar ya da kontrast asortisi gerekiyor ama önce hep K asortisini oluşturmak zorundayım; varsayılan K olsun,
+    bazen yalnız H parçalarının asortisini yapabileyim.
+  - Gerber bölümündeki "Modelde" satırı (yalnız bilgi) "Kumaş" seçimi oldu (`gFabUI`, tek seçim `.fb.fbs`): modeldeki harfler, S (işaret
+    kalıbı) seçilmez; "→ ek asorti tablosundan" yazısı kalktı. `info.gKum` (kayıtta `gKum`, model aynıysa yeniden hazırlamada korunur),
+    `gKum()` geçersizse varsayılan (modelin K'sı ya da Ayarlar'daki kumaş tipi). `araFab()` = `gKum()`: sipariş `0:`, deneme ve ölçüm
+    pastalları, kopya imzası, ölçüm önbelleği anahtarı, parça hapları seçilen kumaşla. Kumaş ve parça satırları En verimli panelinde de
+    (`.gprc` data-y g/a, ayrı radio adları).
+  - Adlar: K dışı harf seçilince `gKumEk()`: MODEL-URT1-H, yönlüde URT-1-H, yeni adda URT1-H-2 (K pastallarıyla karışmasın; depolarda
+    URTn-K, URTn-E gibi adlar var). Kuyruk (`qApply`) yalnız bu işin harfini alır (K işinde URT1-H atlanır, H işinde URT1); rapor
+    (`rApply`) yönlü bloğunda URT-1-H'yi tanır.
+  - ⚙ (kabuk_yap.py): "Güncellemeleri denetle" `.alt` satırında yazı-düğmesiydi, "Önceki sürüme dön" hemen altında küçük yazı
+    (kullanıcı: birine basarken ötekine basılabiliyor, abartısız düzenle). Şimdi "Sürüm" başlıklı kart (`.sur`, `.srs`): 1. satır
+    "Eleman vX" + Güncellemeleri denetle düğmesi; çizgiyle ayrılmış 2. satır (`#geriSat`, yalnız yedekte eski sürüm varsa)
+    "Önceki sürüm vY" + kırmızı "Geri dön" düğmesi; onay sorusu aynı.
+  - Denendi (sahte köprü, açık / koyu): K → H seçimi (parçalar HIZAR), gönderim 0:H URT1-H/URT2-H, tek asorti H, kuyrukta URT1-H alınır
+    URT1 atlanır, kayıt / açma / yeniden hazırlama, K'ya dönüş 0:K URT1, En verimli H ile (denemeler 0:H, üretim kopyası URT1-H=ASnn);
+    ⚙ ekran görüntüsü; 3.9.0 denemeleri (parça seçimi, tek asorti, çakışma, kopya, Excel 3.6.1 ile aynı, yönlü, takım) eskisi gibi.
+    `kontrol.py` tamam.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve
