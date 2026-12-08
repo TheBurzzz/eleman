@@ -1019,6 +1019,22 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     6+6+5 (15 çözümün hiçbirinde işaretli sayı yok); yeniden çizim, kayıt / açma; hepsi işaretli ve P=4'te 1-4 uyarısı; tek asortide kapalı;
     yeni tabloda boş. t49, t53 eskisi gibi. `kontrol.py` tamam.
 
+- 2026-12-08 akşam (Eleman sohbeti): **Eleman 3.10.3**, Güncelle'ye basınca "Gerber'e gönderilen pastallar var. Onlar bitince güncelle."
+  (kullanıcı: "BÖYLE DİYOR", ekran görüntüsü). Sebep: 16:48'deki üretim işi (bütün pastallar denemelerden kopyalandı) bitmişti ama köprü
+  durum dosyasını "sirada"dan sonra hiç yazamadı ("durum dosyasi yazilamadi (2 sn boyunca kullanimdaydi)" üç kez) ve iş dosyasını
+  isleniyor\'dan bitti\'ye taşıyamadı: ikisi de o sırada başka bir programda açıktı (yer değiştirme / taşıma olmuyor). Sayfa işi sürüyor
+  sandı (`busy`), uygulamanın `SurenIs`'i de isleniyor\'daki dosyayı süren iş saydı. Bu hata yalnız bugün 9 kez görülmüş (13:39, 13:57,
+  13:58, 16:48), daha önce hiç yok.
+  - Kullanıcının bilgisayarında elle düzeltildi: sonuc\…json köprünün yazacağı son durumla (bitti, üç pastal kopyalandı, boy / verim
+    günlükten), iş dosyası bitti\'ye taşındı; sayfa birkaç saniyede "bitti"yi okudu.
+  - Köprü: `DosyaYaz` yer değiştirme yarı süre olmazsa dosyanın içine doğrudan yazar (FileShare ReadWrite|Delete; BOM'lu). Yine
+    yazılamazsa durum `bekleyenDurum`'a girer, ana döngü (`BekleyenleriYaz`) her turda yeniden dener (daha yeni durum yazılınca eskisi
+    düşer). `IsKapat` ve açılıştaki yarım iş taşıması taşıyamazsa `tasinacak`'a koyar, ana döngü yeniden dener (açılışta artık hata
+    fırlatmaz).
+  - Denendi (pwsh 7.4; `/tmp/pwsh/t/test_yaz.ps1` 10/10): ilk yazma, yer değiştirme + BOM, klasör yokken bekleme ve sonra yazma, yeni
+    durumun eskisini silmesi, yerinde yazma (kısa metin, Türkçe), taşınamayan dosyanın sonra taşınması; `test_kopru.ps1` 14/14; bütün .ps1
+    sözdizimi temiz. (Linux'ta yer değiştirme kilitle engellenemediği için yerinde yazmaya geçiş ayrıca denendi.) `kontrol.py` tamam.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve

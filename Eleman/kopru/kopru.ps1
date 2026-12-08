@@ -51,25 +51,53 @@ function Yerel([scriptblock]$b) { $ErrorActionPreference = 'Continue'; Push-Loca
 function Log($s) { $l = (Get-Date -Format 'HH:mm:ss') + ' ' + $s; Add-Content -Path $LOGF -Value $l -Encoding UTF8; if (-not $script:icte) { Write-Host $l } }
 
 # dosyayi once gecici dosyaya yazar, sonra tek hamlede yerine koyar. Sayfa durumu okurken (ya da Windows dosyaya bakarken)
-# dogrudan yazmak "dosya baska bir islem tarafindan kullaniliyor" hatasi verip isi yarida birakiyordu; sayfa da yarim dosya gormez
-function DosyaYaz($yol, $metin) {
+# dogrudan yazmak "dosya baska bir islem tarafindan kullaniliyor" hatasi verip isi yarida birakiyordu; sayfa da yarim dosya gormez.
+# Baska bir program dosyayi silinmesine izin vermeden acik tutuyorsa yerine koyma hic olmaz (8 Aralik 2026: is bitti ama durum
+# "sirada"da kaldi, sayfa isi suruyor sandi, guncelleme yapilamadi): yarim sureden sonra dosyanin icine dogrudan yazilir.
+function DosyaYaz($yol, $metin, $deneme = 40) {
   $tmp = $yol + '.' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.tmp'
   $u8 = New-Object System.Text.UTF8Encoding $true
   # yedek dosya adi: gercek null ($null PowerShell'de bos metne donusur ve Replace hata verir)
-  for ($i = 0; $i -lt 40; $i++) {
+  for ($i = 0; $i -lt $deneme; $i++) {
     try {
       [IO.File]::WriteAllText($tmp, $metin, $u8)
       if ([IO.File]::Exists($yol)) { [IO.File]::Replace($tmp, $yol, [System.Management.Automation.Language.NullString]::Value) } else { [IO.File]::Move($tmp, $yol) }
       return $true
-    } catch { Start-Sleep -Milliseconds 50 }
+    } catch {
+      if ($i -ge [math]::Floor($deneme / 2) -and [IO.File]::Exists($yol)) {
+        try {
+          $b = [byte[]]($u8.GetPreamble() + $u8.GetBytes($metin))
+          $fs = New-Object IO.FileStream($yol, [IO.FileMode]::Open, [IO.FileAccess]::Write, ([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
+          try { $fs.SetLength(0); $fs.Write($b, 0, $b.Length) } finally { $fs.Close() }
+          try { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } } catch {}
+          return $true
+        } catch {}
+      }
+      Start-Sleep -Milliseconds 50
+    }
   }
   try { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } } catch {}
   return $false
 }
+# yazilamayan durumlar ve tasinamayan is dosyalari (o an baska programda acikti): ana dongu her turda yeniden dener
+$script:bekleyenDurum = @{}; $script:tasinacak = @{}
 function Durum($base, $h) {
   $h.zaman = (Get-Date -Format 's')
-  if (-not (DosyaYaz (Join-Path $K "sonuc\$base.json") ($h | ConvertTo-Json -Depth 5))) { Log "$base : durum dosyasi yazilamadi (2 sn boyunca kullanimdaydi)" }
+  $metin = $h | ConvertTo-Json -Depth 5
+  if (DosyaYaz (Join-Path $K "sonuc\$base.json") $metin) { $script:bekleyenDurum.Remove($base) }
+  else { $script:bekleyenDurum[$base] = $metin; Log "$base : durum dosyasi yazilamadi (2 sn boyunca kullanimdaydi), yeniden denenecek" }
   if ($script:icte) { try { $script:Uyg.IsDegisti($base) } catch {} }   # sayfa beklemeden yenilesin, pastallar hazirsa bildirim ciksin
+}
+function BekleyenleriYaz {
+  foreach ($b in @($script:bekleyenDurum.Keys)) {
+    if (DosyaYaz (Join-Path $K "sonuc\$b.json") $script:bekleyenDurum[$b] 6) {
+      $script:bekleyenDurum.Remove($b); Log "$b : durum dosyasi yazildi"
+      if ($script:icte) { try { $script:Uyg.IsDegisti($b) } catch {} }
+    }
+  }
+  foreach ($s in @($script:tasinacak.Keys)) {
+    try { if (Test-Path -LiteralPath $s) { Move-Item -Force -LiteralPath $s $script:tasinacak[$s] }; $script:tasinacak.Remove($s) } catch {}
+  }
 }
 
 # AccuMark .ctl dosyasindaki isimler (64 baytlik kayitlar)
@@ -284,7 +312,9 @@ function SiradakileriYaz {
   }
 }
 function IsKapat($j) {
-  try { if (Test-Path $j.work) { Move-Item -Force $j.work (Join-Path $K "bitti\$($j.dosya)") } } catch {}
+  $hedef = Join-Path $K "bitti\$($j.dosya)"
+  try { if (Test-Path -LiteralPath $j.work) { Move-Item -Force -LiteralPath $j.work $hedef } }
+  catch { $script:tasinacak[$j.work] = $hedef; Log "$($j.base) : is dosyasi bitti klasorune tasinamadi (kullanimdaydi), yeniden denenecek" }
   $script:isBitti = Get-Date; IptalTemizle $j.base
   if ($script:isler.Contains($j.base)) { $script:isler.Remove($j.base) }
 }
@@ -679,13 +709,14 @@ Get-ChildItem -Path (Join-Path $K 'isleniyor') -Filter *.txt -ErrorAction Silent
       $res.asama = 'hata'; $res.mesaj = 'Program bu is bitmeden kapatildi. Tekrar gonder (gerekirse "var olanin uzerine yaz" ile).'; Durum $base $res; Log "$base : yarim kalmisti, hata olarak isaretlendi"
     }
   } catch { Log ("$base surdurulemedi: " + $_.Exception.Message) }
-  if (-not $devam) { Move-Item -Force $f.FullName (Join-Path $K "bitti\$($f.Name)"); IptalTemizle $base }
+  if (-not $devam) { $hedef = Join-Path $K "bitti\$($f.Name)"; try { Move-Item -Force -LiteralPath $f.FullName $hedef } catch { $script:tasinacak[$f.FullName] = $hedef }; IptalTemizle $base }
 }
 
 $alanT = [datetime]::MinValue
 try {
   while ($true) {
     if (((Get-Date) - $alanT).TotalMinutes -ge 2) { try { Alanlar } catch { Log ('klasor listesi yazilamadi: ' + $_.Exception.Message) }; $alanT = Get-Date }
+    try { BekleyenleriYaz } catch {}
     try { SiradakileriYaz } catch {}
     try { SahipsizIptaller } catch { Log ('durdurma istegi islenemedi: ' + $_.Exception.Message) }
     # yeni isler: suren bir isle cakismiyorsa hemen baslar (cakisiyorsa "sirada" bekler)

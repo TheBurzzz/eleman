@@ -1,7 +1,8 @@
 {
- "surum": "3.10.2",
+ "surum": "3.10.3",
  "tarih": "2026-12-08",
  "notlar": [
+  "Asorti · Gerber işi bittiği hâlde \"sürüyor\" görünüp güncellemeyi engelleyebiliyordu (iş dosyası o an başka bir programda açıktı); artık iş durumu her hâlükârda yazılıyor",
   "Asorti · Ek asorti tablolarında da istenmeyen asorti sayıları var (1'li–8'li): işaretlenen sayıda parçalı pastal kullanılmaz"
  ]
 }
