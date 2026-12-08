@@ -951,6 +951,33 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     Excel'den okunuşu değişmedi (genel "AD: değer"; adlara özel işlem yok).
   - Denendi (`/home/claude/test_aa/t_ek.py` 4/4): düğme sırası, başlık, dört satır sırayla (değerler CM'li), ekran görüntüsü. `kontrol.py` tamam.
 
+- 2026-12-08 akşamüstü (Eleman sohbeti, kullanıcının isteğiyle AA'da): **Eleman 3.10.0**, hızar yerleşim önizlemesi. Kullanıcı: "bütün
+  müşterilere yaptığım hızar pastallarını iyice incele … tek tuşla hızar pastallarını otomatik yerleştirme fikri var ama otopastal bunu
+  yapamaz … kesimcinin kolay kesmesi için biz bu şekilde yerleştiriyoruz"; sonra "eklemeye başla", yönsüz için "En verimli" ve "programın
+  yönüne sadık" iki seçenek, "yakaların tam oturması lazım, görüntü olarak düzenli görünmesi lazım".
+  - İnceleme (yalnız okuma): 132 müşteri klasöründe 3.127 hızar pastalı (2024'ten beri ~700, çoğu kullanıcının bilgisayarından, `ILK`).
+    Kurallar (kullanıcı doğruladı): her ek-tablo asortisi pastalda bir bölüm, aralarına enine çizgi; bölümde enine sıralar, aynı beden
+    bir arada, büyükten küçüğe; takımın bütün parçaları aynı yöne (yönlüde hepsi aynı yön, yönsüzde Gerber 1 takım düz 1 takım dönük
+    verir, kullanıcı verim için nadiren takım takım çevirir); sırada önce büyük parçalar takım takım, sonra küçükler (ayak gibi);
+    parçalar arası 1 mm (Gerber tamponu 0,5+0,5).
+  - Gerber dosyaları (çözüldü): `mark???.mar` kaydında bölüm 21 = 96 baytlık yerleşim kayıtları (tip, takım, X/Y merkez, yarı en/boy
+    inç, bayraklar: 0x0080 sağ-sol ayna, 0x2000 Gerber'in yönsüz dönüş önerisi, alt 3 bit uygulanan yön 0/4=180°/7=ayna/3=ikisi);
+    bölüm 13/14 = parça tipleri (ad, beden: tek bayt <65 ise sayı beden, alan in² @56, çevre @64) ve sıkıştırılmış dış çizgi (ilk nokta
+    mutlak, sonrakiler fark, 1/10000 inç; işlem baytı: bit7 2 bayt ek, bit4=0 önek baytı (önek &15==9 ise iki int32 özel kayıt, nokta
+    sayılmaz), bit6-5 boy: 00 int8, 01 12 bit (yüksek dörtlükler önde), 10 int16, 11 20 bit (yüksek dörtlükler sonda)). Kullanıcının
+    çizdiği enine çizgiler `mext???.mex` bölüm 28'de (94 baytlık kayıt, 4 nokta int32, 1/10000 inç). Yerleşmemiş ve yerleşmiş
+    sürüm arasında yalnız `.mar` bölüm 1 (durum, boy, verim, sayaçlar) ve bölüm 21 değişir; `.mex` temel bölümleri aynı kalır.
+  - Sunucu: `/pastal-veri?alan=&ad=` (yalnız okur, `PastalKaydi` ortak; `/pastal` da onu kullanıyor) pastal kaydını base64 + dosyadaki
+    yeriyle verir. AA: `hz*` işlevleri (çözücü, yerleşim, çizim); ek tabloda OTOPASTAL'a gitmeyen işlerde "Yerleşim önizlemesi" düğmesi,
+    iş "Gerber'de oluşturuldu" olunca kendiliğinden açılır; yönsüzde En verimli / Gerber'in yönü (`localStorage eleman-hz-yon`).
+    Bölümler tablonun asortilerinden (`hzBolumler`, takımlar bedenle eşlenir; uymazsa bölümsüz + uyarı).
+  - Kullanıcının 7 pastalıyla deneme (aynı bölümler, aynı en): MALIND 98,5/103,2 cm, KATRINA 110,6/117,4, ANDYRIE 163,4/166,3,
+    JULICKA 114,4/115,2, MENNIKA eşit, LEONA 237,5/233,9, KIM-JACKET 310,2/286,9 (karışık parçalı işlerde program geride).
+  - Denendi: `/home/claude/test_aa/t_hizar.py` 12/12 (gerçek MALIND-URT-H kaydı), eski denemeler 17/17, 11/11, 4/4; C# mono ile derlendi
+    (yalnız ortamda olmayan PowerShell kitaplığı hataları, değişiklikten önce de aynı). `kontrol.py` tamam.
+  - Sıradaki: Gerber'e yazma (önce ayrı deneme klasöründe, kullanıcının izniyle; şimdiye kadar Gerber yalnız okundu); karışık parçalı
+    işler (KIM-JACKET gibi: dikdörtgenleri sütun yapma).
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve

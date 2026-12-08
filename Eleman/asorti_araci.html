@@ -626,7 +626,7 @@ function xGerberUI(x){const j=x.job,busy=j&&!xBitti((j.st||{}).asama),q='xt.find
  else h+='<span class="m">Yönsüz</span>';
  h+='<label class="m" title="Klasörde aynı isimde pastal varsa üzerine yazar"><input type="checkbox" '+(x.ust?'checked ':'')+'onchange="'+q+'.ust=this.checked"> var olanın üzerine yaz</label>';
  h+='<button type="button" class="pri" '+(busy?'disabled ':'')+'onclick="xSend('+x.id+')">'+(busy?(oto?'Gönderildi…':'Oluşturuluyor…'):(oto?'Gerber\'e ve OTOPASTAL\'a gönder':'Gerber\'de pastalını oluştur'))+'</button>';
- h+='<button type="button" '+(busy?'disabled ':'')+'onclick="xOku('+x.id+')" title="Pastalı Gerber\'de yerleştirip kaydettikten sonra bas: boy ve verim tabloya yazılır">Gerber\'den boy ve verimi al</button></div><div id="xg'+x.id+'">'+xJobHtml(x)+'</div><div id="xo'+x.id+'">'+(x.okuMsg||'')+'</div></div>';return h}
+ h+='<button type="button" '+(busy?'disabled ':'')+'onclick="xOku('+x.id+')" title="Pastalı Gerber\'de yerleştirip kaydettikten sonra bas: boy ve verim tabloya yazılır">Gerber\'den boy ve verimi al</button>'+(oto?'':'<button type="button" '+(busy?'disabled ':'')+'onclick="hzGoster('+x.id+')" title="Gerber\'de oluşturulan boş pastalı okur, parçaları senin usulünle dizip gösterir (Gerber\'e bir şey yazmaz)">Yerleşim önizlemesi</button>')+'</div><div id="xg'+x.id+'">'+xJobHtml(x)+'</div><div id="xo'+x.id+'">'+(x.okuMsg||'')+'</div><div id="xhz'+x.id+'">'+(oto?'':hzHtml(x))+'</div></div>';return h}
 const xYon=x=>x.kind=='tela'?'n':(x.gY||gYon(gMods().length>1&&x.side==='ÜST'?1:0));
 function xAd(x,v){const Lt=String(XL[x.kind]||x.Lt||'').toUpperCase(),M=gMods(),mm=M.length>1?(M.find(q=>q.b.id==(x.side=='ALT'?'a':'u'))||M[0]).m:M[0].m;return{Lt,nm:gAd(mm,'',Lt,false,v==null?x.seri:v),mm}}
 async function xOku(id){xSync();const x=xt.find(q=>q.id==id);if(!x||!x.res||!x.res.length)return;if(!KHTTP){alert('Bunun için programı masaüstündeki "Asorti Araci" simgesinden aç.');return}
@@ -639,6 +639,166 @@ async function xOku(id){xSync();const x=xt.find(q=>q.id==id);if(!x||!x.res||!x.r
  const r=x.res[x.cur],pc=r.pastals.reduce((u,p)=>u+p.a.reduce((a,v)=>a+v,0),0),mk='x'+x.id+'|t',o=meas[mk]=meas[mk]||{};
  o.l=nl(j.boy_cm.toFixed(2));o.b=String(Math.round(j.boy_cm/pc));o.v=String(j.verim.toFixed(2)).replace('.',',');o.nm=nm;
  x.okuMsg='<div class="m" style="margin-top:6px;color:#18794e">✔ '+esc(nm)+' · boy '+esc(o.l)+' · verim %'+esc(o.v)+' · en '+String(j.en_cm).replace('.',',')+' cm → tabloya yazıldı</div>';xDraw()}
+/* HZ-BAS: Hızar yerleşim önizlemesi. Gerber'in açtığı boş pastalı okur (parça şekilleri, takımlar), parçaları kullanıcının usulüyle dizer:
+   bölümler = tablonun asortileri (aralarına enine çizgi), bölümün içinde enine sıralar (sıraların arası düz kesilir), aynı beden bir arada,
+   büyükten küçüğe, takımın parçaları hep birlikte döner, parçalar arası 1 mm (Gerber'in tamponu). Gerber'e hiçbir şey yazmaz. */
+const HZ={DY:0.05,G:0.1,K:0.05};
+const hzSx=(v,b)=>v&(1<<(b-1))?v-(1<<b):v;
+function hzKutu(P){let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;for(const[x,y]of P){if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>d)d=y}return[a,b,c,d]}
+function hzAlan(P){let s=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];s+=p[0]*q[1]-q[0]*p[1]}return Math.abs(s)/2}
+function hzMerkez(P){const k=hzKutu(P),cx=(k[0]+k[2])/2,cy=(k[1]+k[3])/2;return P.map(([x,y])=>[x-cx,y-cy])}
+const hzDon=P=>P.map(([x,y])=>[-x,-y]),hzAyna=P=>P.map(([x,y])=>[x,-y]);
+function hzBno(b){b=String(b).toUpperCase();const S=['XXS','XS','S','M','L','XL','XXL','2XL','3XL','4XL','5XL','6XL'],i=S.indexOf(b);if(i>=0)return i;const n=parseFloat(b.replace(',','.'));return isNaN(n)?50:100+n}
+/* parçanın dış çizgisi: ilk nokta mutlak, sonrakiler fark (1/10000 inç); işlem baytının bitleri alan boyunu söyler */
+function hzSekil(u8,dv,r0,r1){const npt=dv.getInt16(r0+48,true),nob=dv.getInt16(r0+50,true),P=[];let i=r0+88+4*nob,n=0,X=0,Y=0;
+ try{while(i<r1&&n<npt){const op=u8[i],sz=(op>>5)&3;let j=i+1,dx=0,dy=0,oz=false;
+   const xy=()=>{if(sz==2){dx=dv.getInt16(j,true);dy=dv.getInt16(j+2,true);j+=4}
+    else if(sz==1){const b=u8[j];dx=hzSx(((b>>4)<<8)|u8[j+1],12);dy=hzSx(((b&15)<<8)|u8[j+2],12);j+=3}
+    else if(sz==3){const h=u8[j+4];dx=hzSx(((h>>4)<<16)|u8[j]|(u8[j+1]<<8),20);dy=hzSx(((h&15)<<16)|u8[j+2]|(u8[j+3]<<8),20);j+=5}
+    else{dx=hzSx(u8[j],8);dy=hzSx(u8[j+1],8);j+=2}};
+   if(!(op&16)){const p=u8[j++];if((p&15)==9){dx=dv.getInt32(j,true);dy=dv.getInt32(j+4,true);j+=8;oz=true}else xy()}else xy();
+   if(op&128)j+=2;
+   if(!n){X=dx;Y=dy;P.push([X,Y])}else if(!oz){X+=dx;Y+=dy;P.push([X,Y])}n++;i=j}}catch(e){return null}
+ return P.length>2?P.map(([x,y])=>[x*2.54e-4,y*2.54e-4]):null}
+/* pastal kaydı (sunucunun /pastal-veri yanıtı): en, boy, verim, parça tipleri (ad, beden, şekil), takımlar */
+function hzCoz(b64,ofs){const s=atob(b64),u8=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u8[i]=s.charCodeAt(i);
+ const dv=new DataView(u8.buffer),T=[];for(let i=0;i<40&&4*i+4<=u8.length;i++){const v=dv.getInt32(4*i,true)-ofs;if(v>0&&v<u8.length)T.push([v,i])}
+ T.sort((a,b)=>a[0]-b[0]);const B={};T.forEach(([o,i],k)=>B[i]=[o,k+1<T.length?T[k+1][0]:u8.length]);
+ const f=o=>dv.getFloat64(o,true),td=new TextDecoder('windows-1254'),str=(o,n)=>{let e=o;while(e<o+n&&u8[e])e++;return td.decode(u8.subarray(o,e)).trim()};
+ const b1=B[1]?B[1][0]:160,m={en:f(b1+98)*2.54,boy:f(b1+114)*2.54,verim:f(b1+148),tip:[],yer:[]};
+ if(B[13]&&B[14]){const ix=[];for(let o=B[13][0];o+4<=B[13][1];o+=4)ix.push(dv.getUint32(o,true));
+  ix.forEach((o,k)=>{const r0=B[14][0]+o,r1=k+1<ix.length?B[14][0]+ix[k+1]:B[14][1];if(r1-r0<90||r1>u8.length){m.tip.push(null);return}
+   const c=u8[r0+72],bd=c&&c<65&&!u8[r0+73]?String(c):str(r0+72,8),alan=f(r0+56)*6.4516;let P=hzSekil(u8,dv,r0,r1);
+   if(P&&!(Math.abs(hzAlan(P)-alan)<=alan*1e-3))P=null;
+   m.tip.push({ad:str(r0,21),bd,alan,P})})}
+ if(B[21])for(let o=B[21][0];o+96<=B[21][1];o+=96)m.yer.push({t:dv.getInt16(o,true),b:dv.getInt16(o+4,true),x:f(o+6)*2.54,hx:f(o+22)*2.54,hy:f(o+30)*2.54,fl:dv.getUint16(o+38,true)});
+ return m}
+/* takımlar: bir takım = bir giysinin hızar parçaları. Ayna (sağ-sol çift) Gerber'den gelir; 0x2000 = Gerber'in verdiği 180° dönüş */
+function hzTakimlar(m){const M=new Map();let sekilsiz=0;
+ m.yer.forEach(p=>{const t=m.tip[p.t];if(!t)return;if(!M.has(p.b))M.set(p.b,{b:p.b,bd:t.bd,P:[],tip:[],don:!!(p.fl&0x2000)});const o=M.get(p.b);
+  let P=t.P;if(!P){sekilsiz++;const a=Math.max(p.hx,.5),b=Math.max(p.hy,.5);P=[[-a,-b],[a,-b],[a,b],[-a,b]]}
+  P=hzMerkez(P);if(p.fl&0x80)P=hzAyna(P);o.P.push(P);o.tip.push(t.ad);if(p.fl&0x2000)o.don=true});
+ const L=[...M.values()].sort((a,b)=>a.b-b.b);L.sekilsiz=sekilsiz;return L}
+/* tablonun asortileri -> bölümler: her asortinin bedenleri kadar takım, Gerber'deki sırayla */
+function hzBolumler(L,XP,sizes){const kul=new Set(),B=[];
+ for(const p of XP){const T=[];p.a.forEach((v,i)=>{let n=v;for(const t of L){if(!n)break;if(!kul.has(t)&&String(t.bd).toUpperCase()==String(sizes[i]).toUpperCase()){kul.add(t);T.push(t);n--}}if(n)T.eksik=true});
+  if(T.eksik)return null;if(T.length)B.push(T)}
+ const kal=L.filter(t=>!kul.has(t));if(kal.length)return null;return B}
+/* bir sıra (bant): kumaş enine dizilen parçaların sağ kenarı (sag), 0,05 cm adımlarla */
+function hzProf(P,dx,dy,y0,n){const D=HZ.DY,L=new Float64Array(n).fill(Infinity),R=new Float64Array(n).fill(-Infinity);
+ for(let k=0;k<P.length;k++){const a=P[k],b=P[(k+1)%P.length],y1=a[1]+dy,y2=b[1]+dy;if(y1==y2)continue;
+  const lo=Math.min(y1,y2),hi=Math.max(y1,y2),x1=a[0]+dx,x2=b[0]+dx,s=Math.max(0,Math.ceil((lo-y0)/D-.5)),e=Math.min(n-1,Math.ceil((hi-y0)/D-.5)-1);
+  for(let i=s;i<=e;i++){const x=x1+(y0+(i+.5)*D-y1)*(x2-x1)/(y2-y1);if(x<L[i])L[i]=x;if(x>R[i])R[i]=x}}return[L,R]}
+const hzSira=(y0,h,x0)=>{const n=Math.ceil(h/HZ.DY)+1;return{y0,n,sag:new Float64Array(n).fill(-1e9),son:x0}};
+function hzKoy(S,P,xmin){const k=hzKutu(P),dy=S.y0-k[1],[L]=hzProf(P,0,dy,S.y0,S.n);let v=-1e9;
+ for(let i=0;i<S.n;i++)if(L[i]<Infinity){const w=S.sag[i]-L[i];if(w>v)v=w}
+ const dx=Math.max(v,xmin-k[0]),[,R]=hzProf(P,dx,dy,S.y0,S.n),m=Math.round(HZ.G/HZ.DY),sag=S.sag.slice();
+ for(let i=0;i<S.n;i++)if(R[i]>-Infinity)for(let j=Math.max(0,i-m);j<=Math.min(S.n-1,i+m);j++){const d=(j-i)*HZ.DY,w=R[i]+Math.sqrt(Math.max(0,HZ.G*HZ.G-d*d));if(w>sag[j])sag[j]=w}
+ return{dx,dy,sag,son:Math.max(S.son,k[2]+dx)}}
+const hzYuk=P=>{const k=hzKutu(P);return k[3]-k[1]},hzGen=P=>{const k=hzKutu(P);return k[2]-k[0]};
+/* parça sınıfları: biçimi benzeyen tipler (alt-üst yaka gibi) aynı sınıf; 0 = en büyük */
+function hzSiniflar(T){const tip=new Map(),med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
+ T.forEach(t=>t.P.forEach((p,i)=>{const k=t.tip[i],b=hzKutu(p);if(!tip.has(k))tip.set(k,[]);tip.get(k).push([b[2]-b[0],b[3]-b[1]])}));
+ const L=[...tip.entries()].map(([k,v])=>({k,w:med(v.map(q=>q[0])),h:med(v.map(q=>q[1]))})).sort((a,b)=>b.w*b.h-a.w*a.h),S=[],sin={};
+ L.forEach(o=>{let c=S.findIndex(r=>Math.abs(r.h-o.h)<=.15*Math.max(r.h,o.h)&&Math.abs(r.w-o.w)<=.35*Math.max(r.w,o.w));if(c<0){S.push(o);c=S.length-1}sin[o.k]=c});
+ return sin}
+/* A) enine sıralar: takımın aynı sınıftaki parçaları birlikte, sonucu en kısa olan sıraya; sırada önce büyük parçalar (takım takım,
+   büyük bedenden küçüğe), sonra küçükler; artan ene küçük parçalar için ayrı sıralar. Takımın bütün parçaları aynı yöne bakar. */
+function hzSiraDuzen(T,en,x0,secenek){const sin=hzSiniflar(T),hM=Math.max(...T.flatMap(t=>t.P.map(hzYuk))),H=hM+HZ.G,W=en-2*HZ.K+HZ.G,R=Math.max(1,Math.floor(W/H)),rows=[];
+ for(let k=0;k<R;k++)rows.push({y0:HZ.K+k*H,h:hM,it:[],son:x0,yer:[]});
+ const sh={};T.forEach(t=>t.P.forEach((p,i)=>{const c=sin[t.tip[i]];sh[c]=Math.max(sh[c]||0,hzYuk(p))}));
+ let y=HZ.K+R*H;for(;;){const fit=Object.values(sh).filter(h=>y+h<=en-HZ.K+1e-9);if(!fit.length)break;const h=Math.max(...fit);rows.push({y0:y,h,it:[],son:x0,yer:[]});y+=h+HZ.G}
+ /* sıranın içinde: önce büyük parçalar (alanı birbirine yakın tipler, örn. alt-üst yaka, takım takım), sonra küçükler (ayak gibi) */
+ const ta=new Map();T.forEach(t=>t.P.forEach((p,i)=>{const k=t.tip[i];if(!ta.has(k))ta.set(k,[]);ta.get(k).push(hzAlan(p))}));
+ const tr={},TA=[...ta.entries()].map(([k,v])=>[k,v.sort((x,y)=>x-y)[v.length>>1]]).sort((a,b)=>b[1]-a[1]);let r0=-1,a0=0;
+ TA.forEach(([k,a])=>{if(r0<0||a<a0*.85){r0++;a0=a}tr[k]=r0});
+ const sira=(a,b)=>a.c-b.c||(a.d?1:0)-(b.d?1:0)||tr[a.tip]-tr[b.tip]||hzBno(b.t.bd)-hzBno(a.t.bd)||a.t.b-b.t.b||a.i-b.i;
+ const duzen=(row,items)=>{let S=hzSira(row.y0,row.h,x0);const yer=[];
+  for(const o of items.slice().sort(sira)){const P=o.d?hzDon(o.P):o.P,r=hzKoy(S,P,x0);S={y0:row.y0,n:S.n,sag:r.sag,son:r.son};yer.push({t:o.t,tip:o.tip,P,dx:r.dx,dy:r.dy,don:!!o.d})}
+  return{son:S.son,yer}};
+ const U=[];T.forEach(t=>{const g=new Map();t.P.forEach((p,i)=>{const c=sin[t.tip[i]];if(!g.has(c))g.set(c,[]);g.get(c).push({t,tip:t.tip[i],P:p,c,i})});g.forEach((v,c)=>U.push({t,c,v}))});
+ U.sort((a,b)=>a.c-b.c||hzBno(b.t.bd)-hzBno(a.t.bd)||a.t.b-b.t.b);
+ const yon=new Map();
+ for(const u of U){const hu=Math.max(...u.v.map(o=>hzYuk(o.P))),ds=yon.has(u.t)?[yon.get(u.t)]:secenek(u.t);let en_=null;
+  rows.forEach((row,k)=>{if(hu>row.h+1e-6)return;for(const d of ds){const items=row.it.concat(u.v.map(o=>Object.assign({},o,{d}))),r=duzen(row,items),sc=Math.round(r.son*100)+(d?30:0)+(row.it.some(o=>!!o.d!==!!d)?300:0);
+   if(!en_||sc<en_.sc)en_={sc,k,d,items,r}}});
+  if(!en_)return null;const row=rows[en_.k];row.it=en_.items;row.son=en_.r.son;row.yer=en_.r.yer;yon.set(u.t,en_.d)}
+ /* iyileştirme: en uzun sıradan bir parça grubunu (takımın aynı tip parçaları ya da bütün takım) başka sıraya taşı, en uzun sıra kısalıyorsa */
+ for(let tur=0;tur<60;tur++){const ends=rows.map(r=>r.son),mx=Math.max(...ends),km=ends.indexOf(mx),src=rows[km],gr=new Map();
+  src.it.forEach(o=>{for(const key of[o.t.b+'|'+tr[o.tip],'T'+o.t.b]){if(!gr.has(key))gr.set(key,[]);gr.get(key).push(o)}});
+  let en_=null;
+  for(const g of gr.values()){const kal=src.it.filter(o=>!g.includes(o)),r1=duzen(src,kal),hu=Math.max(...g.map(o=>hzYuk(o.P)));
+   rows.forEach((row,k)=>{if(k===km||hu>row.h+1e-6)return;const r2=duzen(row,row.it.concat(g));
+    const v=Math.max(r1.son,r2.son,...rows.filter((_,j)=>j!==k&&j!==km).map(x=>x.son));
+    if(v<mx-.05&&(!en_||v<en_.v-1e-9))en_={v,k,g,kal,r1,r2}})}
+  if(!en_)break;src.it=en_.kal;src.son=en_.r1.son;src.yer=en_.r1.yer;const d=rows[en_.k];d.it=d.it.concat(en_.g);d.son=en_.r2.son;d.yer=en_.r2.yer}
+ return{yer:rows.flatMap(r=>r.yer),son:Math.max(...rows.map(r=>r.son))}}
+function*hzBolumle(L){if(!L.length){yield[];return}const[a,...r]=L;for(const p of hzBolumle(r)){for(let i=0;i<p.length;i++)yield[...p.slice(0,i),[a,...p[i]],...p.slice(i+1)];yield[[a],...p]}}
+/* B) aynı tip parçalar kendi bantlarında; bantlar enine üst üste, sığmayanlar yanda yeni blok */
+function hzTipBant(T,en,x0,don){const tip=new Map();
+ T.forEach(t=>{const d=don(t);t.P.forEach((p,i)=>{const k=t.tip[i];if(!tip.has(k))tip.set(k,[]);tip.get(k).push({t,tip:k,P:d?hzDon(p):p,don:d})})});
+ const K=[...tip.keys()];if(K.length>7)return null;K.forEach(k=>tip.get(k).sort((a,b)=>hzBno(b.t.bd)-hzBno(a.t.bd)||a.t.b-b.t.b));
+ const h={},adim={},W=en-2*HZ.K+HZ.G;
+ K.forEach(k=>{const v=tip.get(k);h[k]=Math.max(...v.map(o=>hzYuk(o.P)))+HZ.G;const m=Math.min(v.length,6);let S=hzSira(0,h[k]-HZ.G,0);
+  for(let i=0;i<m;i++){const r=hzKoy(S,v[i].P,0);S={y0:0,n:S.n,sag:r.sag,son:r.son}}adim[k]=S.son/m});
+ const blok=tl=>{let kal=W-tl.reduce((a,k)=>a+h[k],0);if(kal<0)return null;const n={};tl.forEach(k=>n[k]=1);
+  for(;;){let mk=null,mv=-1;tl.forEach(k=>{const v=Math.ceil(tip.get(k).length/n[k])*adim[k];if(v>mv){mv=v;mk=k}});
+   if(h[mk]<=kal&&n[mk]<tip.get(mk).length){n[mk]++;kal-=h[mk]}else return{L:mv,n}}};
+ let en_=null;for(const bl of hzBolumle(K)){let top=0,N={},ok=true;for(const tl of bl){const r=blok(tl);if(!r){ok=false;break}top+=r.L;Object.assign(N,r.n)}if(ok&&(!en_||top<en_.top))en_={top,bl,N}}
+ if(!en_)return null;const yer=[];let xb=x0;
+ en_.bl.slice().sort((a,b)=>Math.max(...b.map(k=>h[k]))-Math.max(...a.map(k=>h[k]))).forEach(tl=>{let y=HZ.K,son=xb;
+  tl.slice().sort((a,b)=>h[b]-h[a]).forEach(k=>{const v=tip.get(k),m=en_.N[k];let i0=0;
+   for(let c=0;c<m;c++){const cnt=Math.floor(v.length/m)+(c<v.length%m?1:0);if(!cnt)continue;let S=hzSira(y,h[k]-HZ.G,xb);
+    for(const o of v.slice(i0,i0+cnt)){const r=hzKoy(S,o.P,xb);S={y0:y,n:S.n,sag:r.sag,son:r.son};yer.push({t:o.t,tip:o.tip,P:o.P,dx:r.dx,dy:r.dy,don:o.don})}
+    i0+=cnt;son=Math.max(son,S.son);y+=h[k]}});xb=son+HZ.G});
+ return{yer,son:xb-HZ.G}}
+/* bir bölüm: yönlüde takımlar dönmez; yönsüzde "en verimli" (takım takım iki yön de denenir) ya da Gerber'in verdiği yön */
+function hzBolum(T,en,x0,yonsuz,gerberYon){T=T.slice().sort((a,b)=>hzBno(b.bd)-hzBno(a.bd)||a.b-b.b);
+ const sec=!yonsuz?()=>[0]:gerberYon?t=>[t.don?1:0]:()=>[0,1],a=hzSiraDuzen(T,en,x0,sec);
+ let b=hzTipBant(T,en,x0,yonsuz&&gerberYon?t=>t.don:()=>false);
+ if(yonsuz&&!gerberYon){const b2=hzTipBant(T,en,x0,t=>t.don);if(b2&&(!b||b2.son<b.son))b=b2}
+ if(!a)return b;return b&&b.son-x0<(a.son-x0)*.98?b:a}
+function hzYerlestir(m,B,yonsuz,gerberYon){let x0=HZ.K;const yer=[],cz=[];
+ for(const T of B){const r=hzBolum(T,m.en,x0,yonsuz,gerberYon);yer.push(...r.yer);cz.push(r.son+HZ.K);x0=r.son+HZ.G}
+ const boy=cz.pop()||0,alan=yer.reduce((a,o)=>a+hzAlan(o.P),0);return{yer,cizgi:cz,boy,verim:boy>0?alan/(boy*m.en)*100:0}}
+/* HZ-SON */
+/* ---- hızar yerleşim önizlemesi: ek tablonun Gerber'deki boş pastalı okunur, parçalar programın yerleşimiyle çizilir ---- */
+const hzGerberYon=()=>{try{return localStorage.getItem('eleman-hz-yon')==='g'}catch(e){return false}};
+const HZR=['#5b8bc0','#ef9a4a','#6bb36a','#e26c6a','#6fbdb6','#e9c64a','#b48ac0','#f2a3ae','#a7846b','#8fc0be','#d1a9c9','#9ccf8a'];
+async function hzGoster(id){const x=xt.find(q=>q.id==id);if(!x||!x.res||!x.res.length)return;
+ if(!KHTTP){alert('Bunun için programı masaüstündeki "Eleman" simgesinden aç.');return}
+ if(!info.gAr){alert('Önce yukarıdaki Gerber bölümünden müşteri klasörünü seç.');const e=$('gAr');if(e)e.focus();return}
+ const {nm}=xAd(x);x.hz={nm,yuk:true};hzYaz(x);let j;
+ try{j=await (await fetch('/pastal-veri?alan='+encodeURIComponent(info.gAr)+'&ad='+encodeURIComponent(nm),{cache:'no-store'})).json()}catch(err){x.hz={nm,hata:'Okunamadı: '+err.message};hzYaz(x);return}
+ if(!j.var){x.hz={nm,hata:/yok$/.test(j.mesaj||'')?nm+' Gerber\'de yok: önce "Gerber\'de pastalını oluştur"a bas.':nm+': '+(j.mesaj||'okunamadı')};hzYaz(x);return}
+ try{const m=hzCoz(j.veri,j.ofs),L=hzTakimlar(m);if(!L.length)throw new Error('pastalda parça yok');
+  const XP=x.res[x.cur].pastals.filter(p=>p.a.some(v=>v)),B=hzBolumler(L,XP,info.sizes);x.hz={nm,m,L,B:B||[L],uyusmadi:!B,sig:JSON.stringify(XP.map(p=>p.a))};hzHesap(x)}
+ catch(err){x.hz={nm,hata:nm+' okunamadı ('+err.message+')'}}hzYaz(x)}
+function hzHesap(x){const h=x.hz,ys=xYon(x)!='y';h.yonsuz=ys;h.gy=ys&&hzGerberYon();h.r=hzYerlestir(h.m,h.B,ys,h.gy)}
+function hzYonAyar(id,g){try{localStorage.setItem('eleman-hz-yon',g?'g':'v')}catch(e){}xt.forEach(x=>{if(x.hz&&x.hz.r){hzHesap(x);hzYaz(x)}})}
+function hzYaz(x){const e=$('xhz'+x.id);if(e)e.innerHTML=hzHtml(x)}
+function hzHtml(x){const h=x.hz;if(!h)return'';const kutu=c=>'<div style="margin-top:10px">'+c+'</div>';
+ if(h.yuk)return kutu('<span class="m">'+esc(h.nm)+' okunuyor…</span>');if(h.hata)return kutu('<span class="e">'+esc(h.hata)+'</span>');
+ const r=h.r,m=h.m,f=v=>String(v.toFixed(1)).replace('.',','),eski=x.res&&x.res.length&&h.sig!==JSON.stringify(x.res[x.cur].pastals.filter(p=>p.a.some(v=>v)).map(p=>p.a));
+ let s='<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center"><b title="Parçaları program dizdi; Gerber\'e bir şey yazılmadı">Önerilen yerleşim</b><span>boy <b>'+f(r.boy)+' cm</b> · verim <b>%'+f(r.verim)+'</b></span>';
+ if(m.boy>0.5)s+='<span class="m" title="Gerber\'de kayıtlı yerleşim">Gerber\'deki: boy '+f(m.boy)+' cm · verim %'+f(m.verim)+'</span>';
+ if(h.yonsuz)s+='<div class="seg" role="radiogroup" aria-label="Takımların yönü"><button type="button" role="radio" aria-checked="'+!h.gy+'" class="'+(h.gy?'':'on')+'" style="margin:0" onclick="hzYonAyar('+x.id+',0)" title="Program her takımı en kısa çıkan yöne koyar (takımın parçaları hep birlikte döner)">En verimli</button><button type="button" role="radio" aria-checked="'+h.gy+'" class="'+(h.gy?'on':'')+'" style="margin:0" onclick="hzYonAyar('+x.id+',1)" title="Takımlar Gerber\'in verdiği yönde kalır: 1 takım düz, 1 takım dönük">Gerber\'in yönü</button></div>';
+ s+='<button type="button" class="sm" style="width:auto;margin:0" onclick="hzGoster('+x.id+')" title="Gerber\'deki pastalı yeniden oku">Yenile</button></div>';
+ if(h.uyusmadi)s+='<div class="e">⚠ Gerber\'deki pastalın bedenleri tablodaki asortilerle uyuşmuyor; bölümler ayrılmadan dizildi.</div>';
+ if(eski)s+='<div class="e">⚠ Asortiler değişti: pastalı Gerber\'de yeniden oluşturup Yenile\'ye bas.</div>';
+ if(h.L.sekilsiz)s+='<div class="e">⚠ '+h.L.sekilsiz+' parçanın şekli okunamadı, dikdörtgen olarak dizildi.</div>';
+ return kutu(s+hzSvg(m,r,x.id))}
+function hzSvg(m,r,id){const en=m.en,B=r.boy,W=v=>v.toFixed(2),sira=[];r.yer.forEach(o=>{if(!sira.includes(o.t.bd))sira.push(o.t.bd)});
+ const nk=P=>P.map(([px,py])=>W(px)+','+W(en-py)).join(' ');let g='',t='',h='';
+ r.yer.forEach(o=>{const P=o.P.map(([px,py])=>[px+o.dx,py+o.dy]),k=hzKutu(P),c=HZR[sira.indexOf(o.t.bd)%HZR.length];
+  g+='<polygon points="'+nk(P)+'" fill="'+c+'" fill-opacity=".8" stroke="#2b3440" stroke-width=".18"><title>'+esc(o.tip+' · '+o.t.bd+(o.don?' · 180° dönük':''))+'</title></polygon>';
+  if(o.don)h+='<polygon points="'+nk(P)+'" fill="url(#hzT'+id+')" stroke="none" pointer-events="none"/>';
+  const w=k[2]-k[0],hh=k[3]-k[1];if(w>2.4&&hh>5){const cx=P.reduce((a,p)=>a+p[0],0)/P.length,cy=P.reduce((a,p)=>a+p[1],0)/P.length;
+   t+='<text x="'+W(cx)+'" y="'+W(en-cy)+'" font-size="'+Math.min(2.6,w*.55).toFixed(2)+'" text-anchor="middle" dominant-baseline="middle" font-weight="600" fill="#1d232b" pointer-events="none">'+esc(o.t.bd)+'</text>'}});
+ const cz=r.cizgi.map(v=>'<line x1="'+W(v)+'" x2="'+W(v)+'" y1="0" y2="'+W(en)+'" stroke="#d62728" stroke-width=".35" stroke-dasharray="1.6 1"/>').join('');
+ return '<div style="overflow-x:auto;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:#fbfbf8;padding:6px"><svg viewBox="-1 -1 '+W(B+2)+' '+W(en+2)+'" style="display:block;width:100%;min-width:'+Math.round(Math.min(1400,B*3))+'px;height:auto;max-height:520px" role="img" aria-label="Önerilen hızar yerleşimi">'+
+  '<defs><pattern id="hzT'+id+'" patternUnits="userSpaceOnUse" width="1.1" height="1.1" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="1.1" stroke="#1d232b" stroke-width=".22" stroke-opacity=".45"/></pattern></defs>'+
+  '<rect x="0" y="0" width="'+W(B)+'" height="'+W(en)+'" fill="#fff" stroke="#2b3440" stroke-width=".3"/>'+g+h+cz+t+'</svg></div>'}
 function xOtoYaz(x){const j=x.job,r=((j.st||{}).pastallar||[]).find(q=>String(q.ad).toUpperCase()==String(j.nm).toUpperCase());j.yazildi=true;if(!r||!r.tamam||!(r.boy_cm>0)||!x.res||!x.res.length)return;
  const rs=x.res[x.cur],pc=rs.pastals.reduce((u,p)=>u+p.a.reduce((a,v)=>a+v,0),0),mk='x'+x.id+'|t',o=meas[mk]=meas[mk]||{};
  o.l=nl(Number(r.boy_cm).toFixed(2));o.b=String(Math.round(r.boy_cm/pc));o.v=String(Number(r.verim).toFixed(2)).replace('.',',');o.nm=j.nm;
@@ -669,7 +829,7 @@ async function xPoll(id){clearTimeout(xTim[id]);const x=xt.find(q=>q.id==id);if(
  try{const t=await kGet('sonuc/'+x.job.base+'.json');if(t)x.job.st=JSON.parse(t.replace(/^\uFEFF/,''))}catch(e){}
  const a=(x.job.st||{}).asama;clearTimeout(xTim[id]);if(xBitti(a)){if(x.job.oto&&!x.job.bildirildi){x.job.bildirildi=true;const nm=x.job.nm,r=((x.job.st||{}).pastallar||[]).find(q=>String(q.ad).toUpperCase()==String(nm).toUpperCase());
   if(a=='bitti'){xOtoYaz(x);if(SAYFA)uygBildir(r&&r.tamam?{tur:'gerber',baslik:(x.base||'Ek')+' pastalı hazır',metin:nm+' · BİRİM ve PASTAL BOYU tabloya yazıldı'}:{tur:'hata',baslik:'OTOPASTAL yerleştiremedi',metin:nm})}
-  else if(a=='hata'&&SAYFA)uygBildir({tur:'hata',baslik:'Gerber işi durdu',metin:nm+' · '+String((x.job.st||{}).mesaj||'').slice(0,120)})}xDraw();return}const e=$('xg'+id);if(e)e.innerHTML=xJobHtml(x);xTim[id]=setTimeout(()=>xPoll(id),3000)}
+  else if(a=='hata'&&SAYFA)uygBildir({tur:'hata',baslik:'Gerber işi durdu',metin:nm+' · '+String((x.job.st||{}).mesaj||'').slice(0,120)})}xDraw();if(a=='bitti'&&!x.job.oto&&!x.job.hzOto){x.job.hzOto=true;hzGoster(id)}return}const e=$('xg'+id);if(e)e.innerHTML=xJobHtml(x);xTim[id]=setTimeout(()=>xPoll(id),3000)}
 function kRef(){if(!info)return;const c=$('chk');if(c&&sols[cur]&&sols[cur].pastals.length)c.innerHTML=chk(sols[cur]);xSync();xDraw()}
 function xWarn(){const w=xt.filter(x=>!x.res).map(x=>(x.base||'EK')+' ASORTİSİ');let h=w.length?'<br><span class="e">⚠ Hesaplanmadığı için Excel\'e yazılmadı: '+esc(w.join(', '))+'</span>':'';
  if(info.cizgili)[[bgr,'Beden','BEDEN BİRİMLERİ']].concat(bkOn?[[bgk,'Kol','KOL BİRİMLERİ']]:[]).forEach(([L,ad,tb])=>{const gr=L.filter(g=>g.s.length),bi=bkOn?tb+' tablosunda birimi':'Birimi';

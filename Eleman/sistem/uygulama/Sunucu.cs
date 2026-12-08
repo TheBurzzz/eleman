@@ -250,6 +250,7 @@ namespace AsortiAraci
                         JsonYanit(ctx, ExcelAc(ctx));
                         return;
                     case "pastal": Pastal(ctx); return;
+                    case "pastal-veri": PastalVeri(ctx); return;
                     case "model": Model(ctx); return;
                     case "gerber-tablo": GerberTablo(ctx); return;
                     case "gerber/tara": GerberTara(ctx, m); return;
@@ -450,9 +451,38 @@ namespace AsortiAraci
 
         OrderedDictionary PastalBilgi(string alan, string ad)
         {
+            long o; string mesaj;
+            byte[] s = PastalKaydi(alan, ad, out o, out mesaj);
+            if (s == null) return Json.H("var", false, "mesaj", mesaj);
+            double en = BitConverter.ToDouble(s, 258) * 2.54, boy = BitConverter.ToDouble(s, 274) * 2.54, ver = BitConverter.ToDouble(s, 308);
+            if (double.IsNaN(boy) || boy < 0 || boy > 100000 || double.IsNaN(ver) || ver < 0 || ver > 100) return Json.H("var", false, "mesaj", "pastal kaydi tanınmadı");
+            return Json.H("var", true, "ad", ad.ToUpperInvariant(), "en_cm", Math.Round(en, 2), "boy_cm", Math.Round(boy, 2), "verim", Math.Round(ver, 2));
+        }
+
+        // Hızar yerleşim önizlemesi: pastalın ham kaydı (parça şekilleri, takımlar) sayfaya verilir, sayfa kendisi çözer.
+        // Yalnız okunur; Gerber'e hiçbir şey yazılmaz.
+        void PastalVeri(HttpListenerContext ctx)
+        {
+            string al = Sorgu(ctx, "alan"), pa = Sorgu(ctx, "ad");
+            if (!Regex.IsMatch(al, "^[^\\\\/:*?\"<>|]+$") || al.Contains("..") || !Regex.IsMatch(pa, "^[^\\\\/:*?\"<>|]+$")) { JsonYanit(ctx, Json.H("var", false, "mesaj", "gecersiz ad")); return; }
+            try
+            {
+                long o; string mesaj;
+                byte[] s = PastalKaydi(al, pa, out o, out mesaj);
+                if (s == null) { JsonYanit(ctx, Json.H("var", false, "mesaj", mesaj)); return; }
+                JsonYanit(ctx, Json.H("var", true, "ad", pa.ToUpperInvariant(), "ofs", o, "veri", Convert.ToBase64String(s)));
+            }
+            catch (Exception ex) { JsonYanit(ctx, Json.H("var", false, "mesaj", ex.Message)); }
+        }
+
+        // depolama alanındaki mark.ctl -> mark???.mar: pastalın kaydı (bayt dizisi) ve kaydın dosyadaki yeri
+        // (kaydın içindeki bölüm adresleri dosya başına göre yazılı olduğu için yeri de gerekir)
+        byte[] PastalKaydi(string alan, string ad, out long ofs, out string mesaj)
+        {
+            ofs = 0; mesaj = "";
             string dd = Path.Combine(Path.Combine(Path.Combine(A.Depo, "storage"), alan), "data");
             string ctl = Path.Combine(dd, "mark.ctl");
-            if (!File.Exists(ctl)) return Json.H("var", false, "mesaj", alan + " klasoru bulunamadi");
+            if (!File.Exists(ctl)) { mesaj = alan + " klasoru bulunamadi"; return null; }
             byte[] c = Dosya.PaylasimliOku(ctl);
             Encoding lat = Encoding.GetEncoding(28591);
             ad = ad.ToUpperInvariant();
@@ -464,13 +494,15 @@ namespace AsortiAraci
                 string n = lat.GetString(c, i, 20).Split('\0')[0].Trim();
                 if (n.ToUpperInvariant() == ad) { ek = lat.GetString(c, i + 20, 3); slot = c[i + 23]; }
             }
-            if (ek == null) return Json.H("var", false, "mesaj", ad + " pastali " + alan + " klasorunde yok");
+            if (ek == null) { mesaj = ad + " pastali " + alan + " klasorunde yok"; return null; }
             byte[] mm = Dosya.PaylasimliOku(Path.Combine(dd, "mark" + ek + ".mar"));
+            if (16 + 64 * slot + 8 > mm.Length) { mesaj = "pastal kaydi okunamadi"; return null; }
             long o = BitConverter.ToUInt32(mm, 16 + 64 * slot), u = BitConverter.ToUInt32(mm, 20 + 64 * slot);
-            if (o + 316 > mm.Length || u < 316) return Json.H("var", false, "mesaj", "pastal kaydi okunamadi");
-            double en = BitConverter.ToDouble(mm, (int)o + 258) * 2.54, boy = BitConverter.ToDouble(mm, (int)o + 274) * 2.54, ver = BitConverter.ToDouble(mm, (int)o + 308);
-            if (double.IsNaN(boy) || boy < 0 || boy > 100000 || double.IsNaN(ver) || ver < 0 || ver > 100) return Json.H("var", false, "mesaj", "pastal kaydi tanınmadı");
-            return Json.H("var", true, "ad", ad, "en_cm", Math.Round(en, 2), "boy_cm", Math.Round(boy, 2), "verim", Math.Round(ver, 2));
+            if (o + u > mm.Length || u < 316) { mesaj = "pastal kaydi okunamadi"; return null; }
+            byte[] s = new byte[u];
+            Array.Copy(mm, o, s, 0, u);
+            ofs = o;
+            return s;
         }
 
         // ---------- Gerber modelinin parçaları (Asorti Aracı'nda parça seçimi için) ----------

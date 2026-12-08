@@ -1,7 +1,9 @@
 {
- "surum": "3.9.6",
+ "surum": "3.10.0",
  "tarih": "2026-12-08",
  "notlar": [
-  "Asorti · Ek satırlarda BİYE, KONTRAST BİYE ve TELALI BİYE düğmeleri (bu sırayla); HIZAR düğmesi kalktı, + Başka satır yine var"
+  "Asorti · Hızar ve kendin yerleştirdiğin ek tablolarda yeni \"Yerleşim önizlemesi\": Gerber'de boş pastal oluşunca parçaları senin usulünle dizip gösterir (asortiler arasında çizgi, enine sıralar, takım takım, büyük bedenden küçüğe); boy ve verimi yazar. Gerber'e bir şey yazmaz",
+  "Asorti · Yönsüz işlerde iki seçenek: En verimli ya da Gerber'in yönü",
+  "Asorti · Ek satırlarda BİYE, KONTRAST BİYE ve TELALI BİYE düğmeleri (3.9.6)"
  ]
 }
