@@ -908,6 +908,28 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   sürüm). Yeni adres `https://github.com/user-attachments/assets/582f4711-…` (eskisi e848875c). Kurallar aynı: adres tek
   başına bir satırda, `<video>` etiketi yok, mp4 depoya konmaz (aktarım için açılan `gecici-video` dalı silindi).
 
+- 2026-12-08 (Eleman sohbeti, kullanıcının isteğiyle AA'da): **Eleman 3.9.4**, tireyle biten Gerber modelleri (kullanıcı: "MALIND
+  modeli hem sorgen30'da hem lykka30'da var; MALINDUSA gibi benzer adlar olduğu için karışmasın diye MALIND- yapıyoruz ama Eleman
+  MALIND- yazmadıkça SORGEN30'daki kalıpları görmüyor, başka müşterideki MALIND'i görüyor; MALIND- yazınca da sipariş dosyalarını
+  MALIND-- yaptı").
+  - Kullanıcının bilgisayarında (alanlar.json, 166 klasör): 136 model tireyle bitiyor; 45 adın tireli ve tiresiz hali farklı
+    klasörlerde (MALIND-: SORGEN26-30, LYKKA-24…29; MALIND: LYKKA-30, LYKKA-21…23, SORGEN24). 5 klasörde ikisi birden var
+    (FATOS: SILA / SILA-, KARISIK: SENSA-1 / SENSA-1-, PROMISSS, ETAM--ES, ETAMESKI): orada yazılanın kendisi alınır.
+  - Sayfa: `gModsYaz()` (eski `gMods`, yazılan adlar); `gMods()` = `gGerAd`: seçilen klasörde yazılan ad yoksa kökü aynı olan ad
+    (`gKok` = sondaki tireler atılmış; önce KÖK-, sonra KÖK) → `m:`, `c:`, `/model?ad=`, kumaş tipleri, parça hapları, `gdb` kayıtları
+    klasördeki asıl adla. `gArHas` kökle karşılaştırır (★ listesi, "model yok" uyarısı); varsayılan klasör eskisi gibi eşleşen klasörlerin
+    en son kullanılanı (bugün SORGEN30). Ad farklıysa listede ve notta gösterilir (`gArAdi`): "★ bu model burada (MALIND-)",
+    "✔ model bu klasörde (MALIND-)".
+  - Adlar kökle: `gAd` MALIND-URT1 (yeni ad MALIND-URT-1, H işi MALIND-URT2-H), `gAsAd` MALIND-AS01, `gMdl` MALIND-Pxxx (`c:` yine asıl
+    model MALIND-), `gPrcKisa` (MALIND-ARKA → ARKA). Aynı klasördeki SILA ile SILA- artık aynı adları alır (SILA-URT1): çakışırsa 3.8.9'un
+    "zaten var" düğmeleri. Rapor okuma (`rApply`) model adını kökle eşler; kuyruk (`qApply`) zaten önek + ayraç atıyordu.
+  - Köprü (kopru.ps1): deneme temizliğinde önek kökten, desen `-+AS\d+` (MALIND-AS01 ve 3.9.4 öncesinin MALIND--AS01'i).
+  - Kullanıcının 8 Aralık 12:55'te gönderdiği MALIND--URT1…4 sipariş ve pastalları SORGEN30'da duruyor (Yapılmamış); program silmez.
+  - Denendi (sahte sunucu + gerçek sayfa, Chrome; `/home/claude/test_aa/t_tire.py` 17/17): MALIND → SORGEN30, m:MALIND-, MALIND-URT1/2,
+    parçalar MALIND-'den kısa adla, kumaş K/H, parça seçimi MALIND-P4N2 (c:MALIND-), deneme ve yeni adlar; LYKKA-30 seçilince m:MALIND;
+    rapor (model_names MALIND-) MALIND işine yazılıyor; MALIND- yazınca tek tire; ABC / ABC- aynı klasörde → yazılan; MALINDE eskisi
+    gibi; 20 harf kısaltma. Köprü deseni pwsh ile (MALINDUSA-AS01, MALIND-URT1 silinmez; bütün .ps1 sözdizimi temiz). `kontrol.py` tamam.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve

@@ -785,7 +785,7 @@ async function rApply(files){const H=[],MM=[];let unk=0;
  /* bu işin pastallarını bedenlerine göre doldur */
  const B=mainBlocks(),P=sols[cur].pastals,mods=info.yon?{n:gM(info.art),y:gM(info.art)}:B.length>1?{a:gM(info.gA||info.art),u:gM(info.gU||info.art)}:{[B[0].id]:gM(info.art)};
  const XK2={h:'hizar',hzr:'hizar',hizar:'hizar',a:'astar',ast:'astar',r:'ribana',rib:'ribana',t:'tela'};
- H.forEach(h=>{const mdl=gM(h.model_names);let bl=B.find(b=>mods[b.id]===mdl);if(!bl||!(gnum(h.length)>0))return;
+ H.forEach(h=>{const mdl=gM(h.model_names);let bl=B.find(b=>gKok(mods[b.id])===gKok(mdl));if(!bl||!(gnum(h.length)>0))return;
   const rest=trn(h.name).slice(trn(h.model_names).length).replace(/^[-_ .]+/,'');if(info.yon)bl=B.find(b=>b.id==(/^(?:uretim|urt|ur|u)-\d+(?:-[a-z])?(?:-\d+)?$/.test(rest)?'y':'n'));if(/^(brm|birim|bırım|birm|num|numune)/.test(rest))return;
   const a=Array(info.n).fill(0),bad=[];String(h.placed_size_qty||'').split(',').forEach(z=>{const m=z.trim().match(/^(.+)\((\d+)\)$/);if(!m)return;const i=info.sizes.indexOf(m[1].toLocaleUpperCase('tr'));i<0?bad.push(m[1]):a[i]+=+m[2]});
   const fmt=x=>x.toFixed(2).replace('.',','),ek=(rest.match(/^(?:urt[-_ ]?|(?:ur|u)[-_ ])?(h|hzr|hizar|a|ast|r|rib|t)(?:-\d+)?$/)||[])[1];
@@ -814,14 +814,20 @@ function gTabUI(){const a=info.gAr,T=a&&gTabL[a];if(a&&gAlan&&gAlan.some(x=>x.ad
   return '<label>'+t+h+'</label>'}).join('')+'</div></details>'}
 function gTabSec(k,v){info.gTab=Object.assign({},info.gTab,{[k]:v});gTabCiz()}
 function gTabCiz(){const e=$('gTabK');if(e&&info)e.innerHTML=gTabUI()}
-function gMods(){const B=mainBlocks();if(info.yon)return B.map(b=>({b,m:gM(info.art)}));return B.length>1?B.map(b=>({b,m:gM(b.id=='a'?(info.gA||info.art):(info.gU||info.art))})):[{b:B[0],m:gM(info.art)}]}
+function gModsYaz(){const B=mainBlocks();if(info.yon)return B.map(b=>({b,m:gM(info.art)}));return B.length>1?B.map(b=>({b,m:gM(b.id=='a'?(info.gA||info.art):(info.gU||info.art))})):[{b:B[0],m:gM(info.art)}]}
+/* Gerber'de model adı bazen tireyle biter (MALIND-: MALINDUSA gibi benzer adlarla karışmasın diye). MALIND ile MALIND- aynı model sayılır:
+   seçilen klasörde yazılan ad yoksa klasördeki adı kullanılır (sipariş, parçalar); pastal ve sipariş adlarında model ile ek arasında tek tire olur (MALIND-URT1) */
+const gKok=m=>String(m||'').replace(/-+$/,'');
+function gGerAd(m,ar){ar=ar||(info&&info.gAr);const a=gAlan&&ar?gAlan.find(x=>x.ad===ar):null;if(!a||!m||a.modeller.includes(m))return m;
+ const k=gKok(m),v=a.modeller.filter(x=>gKok(x)===k);return v.length?(v.includes(k+'-')?k+'-':v.includes(k)?k:v[0]):m}
+function gMods(){return gModsYaz().map(x=>({b:x.b,m:gGerAd(x.m)}))}
 /* Gerber (AccuMark) sipariş / pastal adı en fazla 20 harf. Sığmazsa kullanıcının elle yaptığı gibi URT → UR → U kısalır
    (MODEL-URT1 → MODEL-UR1 → MODEL-U1, MODEL-URT-C → MODEL-UR-C → MODEL-U-C); U ile de sığmazsa model adının sonu kısalır.
    Yönlü + yönsüz işte aynı model iki kez gider: yönsüz pastallar MODEL-URT1…, yönlüler MODEL-URT-1… (ay)
    Klasörde aynı adlı sipariş varsa yeni adla gönderilebilir (v: kaçıncı ad): URT1 → URT-1 → URT1-2 → URT1-3…;
    yönlü + yönsüz işte URT1 / URT-1 → URT1-2 / URT-1-2…; ek pastal URT-H → URT-H-2… */
 const GAD=20,gKes=(m,n)=>m.length<=n?m:m.slice(0,n).replace(/-+$/,'');
-function gAd(m,no,Lt,ay,v){v=v||0;let d=!!ay,s=0;if(v){if(no&&!(info&&info.yon)){if(v==1)d=true;else s=v}else s=v+1}
+function gAd(m,no,Lt,ay,v){m=gKok(m);v=v||0;let d=!!ay,s=0;if(v){if(no&&!(info&&info.yon)){if(v==1)d=true;else s=v}else s=v+1}
  const e=k=>'-'+k+(d?'-':'')+(no||'')+(Lt?'-'+Lt:'')+(s?'-'+s:'');for(const k of['URT','UR','U'])if(m.length+e(k).length<=GAD)return m+e(k);return gKes(m,GAD-e('U').length)+e('U')}
 /* bu işin ana pastallarının Gerber adları (v verilmezse son gönderilen adla) */
 function gAdlar(v){if(v==null)v=info.gSeri||0;const P=sols[cur].pastals.filter(p=>p.a.some(x=>x)),L=[];
@@ -829,7 +835,7 @@ function gAdlar(v){if(v==null)v=info.gSeri||0;const P=sols[cur].pastals.filter(p
 /* aynı adlı sipariş klasörde varsa: üzerine yaz ya da sıradaki adla gönder */
 function cakisBtn(ust,yeni,ad){return '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="sm" style="display:inline-block;width:auto;margin:0" onclick="'+ust+'">Üzerine yaz</button><button type="button" class="sm" style="display:inline-block;width:auto;margin:0"'+(ad.length>1?' title="'+esc(ad.join(', '))+'"':'')+' onclick="'+yeni+'">'+(ad.length?esc(ad[0])+(ad.length>1?'…':'')+' adıyla gönder':'Yeni adla gönder')+'</button></div>'}
 /* "en verimli asortiyi bul" denemeleri MODEL-AS01…; sığmazsa model adı kısalır (köprü eski denemeleri bu kısaltmayla da bulup siler) */
-const gAsAd=(m,i)=>{const s='-AS'+String(i).padStart(2,'0');return gKes(m,GAD-s.length)+s};
+const gAsAd=(m,i)=>{const s='-AS'+String(i).padStart(2,'0');return gKes(gKok(m),GAD-s.length)+s};
 const gAdCift=a=>{const d=a.find((x,i)=>a.indexOf(x)!=i);if(d)alert('Gerber adları en fazla 20 harf olabildiği için kısaltılınca iki pastalın adı aynı oluyor ('+d+'). Gerber\'de model adlarından birini kısaltıp tekrar dene.');return!!d};
 function gDefW(k){const M=gMods(),x=M[k||0];if(!x)return'';const v=k?info.gW2:info.gW;if(v)return v;const m=gdb.models[x.m];return m&&m.w?String(m.w).replace('.',','):''}
 /* kumaş yönü (yönlü / yönsüz) her model için ayrı: alt-üst takımda iki modelin kumaşı farklı olabilir; son seçilen modele göre hatırlanır */
@@ -876,7 +882,7 @@ async function gOrder(){await gPrcHazir();const g=gBuild();if(!g)return;const fn
 const FABN={K:'ana kumaş',H:'hızar',A:'astar',T:'tela',R:'ribana',C:'kontrast',S:'işaret kalıbı'};
 const FABX={H:'hizar',A:'astar',T:'tela',R:'ribana',C:'cep'};
 const fbAd=L=>FABN[L]?'<span>'+FABN[L]+'</span>':'';
-function gFabs(){if(!gAlan||!info.gAr)return null;const a=gAlan.find(x=>x.ad===info.gAr);if(!a||!a.mk)return null;const M=gArMods(),set=new Set();let any=false;
+function gFabs(){if(!gAlan||!info.gAr)return null;const a=gAlan.find(x=>x.ad===info.gAr);if(!a||!a.mk)return null;const M=gMods().map(x=>x.m),set=new Set();let any=false;
  a.mk.filter(m=>M.includes(m.ad)&&m.k).forEach(m=>{any=true;m.k.forEach(f=>set.add(f))});if(!any)return null;
  const main=set.has('K')?'K':set.has('_')?'':'K';const ex=[...set].filter(f=>f!=='K'&&f!=='_').sort();return{main,ex}}
 /* ana asortinin kumaş tipi: varsayılan K; bazen yalnız hızar ya da kontrast asortisi yapılır (H, C…). Seçilen harfin parçaları pastala
@@ -897,7 +903,7 @@ function gPrcAl(a,m,taze){const k=a+'|'+m;if(!taze&&gPrc[k])return Promise.resol
   if(!r.ok)o={err:''};else{const j=await r.json();o=j.var&&Array.isArray(j.parcalar)?{rows:j.parcalar}:{err:j.mesaj||'okunamadı'}}}catch(e){o={err:e.message}}
   delete gPrcBek[k];return gPrc[k]=o})()}
 const gPrcGir=(r,f)=>(r.i+r.x+r.y+r.r)>0&&(!f||String(r.f).toUpperCase()===f.toUpperCase());
-const gPrcKisa=(p,m)=>gM(p).startsWith(m+'-')&&p.length>m.length+1?p.slice(m.length+1):p;
+const gPrcKisa=(p,m)=>{const k=gKok(m)+'-';return gM(p).startsWith(k)&&p.length>k.length?p.slice(k.length):p};
 const gPrcEx=m=>((info.gHar||{})[m]||[]);
 function gPrcUI(){if(!KHTTP||!info||!info.gAr||!gAlan)return'';const A=gAlan.find(a=>a.ad===info.gAr);if(!A||!gArHas(A))return'';
  const M=[...new Set(gMods().map(x=>x.m))],f=araFab()||'';let h='';
@@ -918,7 +924,7 @@ function gMdl(k){const m=gMods()[k].m,ex=gPrcEx(m);if(!ex.length)return{ad:m,sec
  const R=o.rows.filter(r=>!ex.includes(String(r.ad).toUpperCase()));
  if(!R.some(r=>gPrcGir(r,araFab()||'')))return{err:m+': pastala girecek parça kalmadı, en az bir parçayı seç.'};
  const L=[];R.forEach(r=>{L.push('p:'+r.ad,'i:'+r.i,'x:'+r.x);if(r.y)L.push('y:'+r.y);if(r.r)L.push('r:'+r.r);if(r.h)L.push('h:'+(r.h==2?'A':'S'));if(r.d)L.push('d:'+r.d);if(!r.a)L.push('a:N');if(r.f)L.push('f:'+r.f)});
- const ad=gKes(m,GAD-5)+'-P'+fnv3(L.join('|'));return{ad,sec:['=:model','m:'+ad,'c:'+gKes(m,20)].concat(L)}}
+ const ad=gKes(gKok(m),GAD-5)+'-P'+fnv3(L.join('|'));return{ad,sec:['=:model','m:'+ad,'c:'+gKes(m,20)].concat(L)}}
 const gMdlYaz=(L,MD)=>MD.forEach(x=>{if(x&&x.sec&&x.sec.length&&!L.includes('m:'+x.ad))L.push(...x.sec)});
 
 /* ---- OTOPASTAL durumu: ayri (başka bilgisayar) | ayni (bu bilgisayar) | yok (sadece Gerber) | kapali (Gerber yok) ---- */
@@ -932,14 +938,16 @@ async function kPut(rel,data){if(!KHTTP)throw new Error('program uygulama pencer
 async function kDel(rel){if(!KHTTP)return false;try{return(await fetch('/kopru/'+rel,{method:'DELETE'})).ok}catch(e){return false}}
 /* müşteri klasörleri: köprünün yazdığı alanlar.json'dan */
 let gAlan=null;
-function gArMods(){return gMods().map(x=>x.m)}
-function gArHas(a){const M=gArMods();return a&&(a.modeller||[]).some(m=>M.includes(String(m).toUpperCase()))}
+function gArMods(){return gModsYaz().map(x=>x.m)}
+function gArHas(a){const K=gArMods().map(gKok);return!!a&&(a.modeller||[]).some(m=>K.includes(gKok(String(m).toUpperCase())))}
+/* klasördeki ad yazılandan farklıysa (MALIND yazıldı, klasörde MALIND-): " (MALIND-)" */
+function gArAdi(a){const Y=gArMods(),v=[...new Set(Y.map(m=>gGerAd(m,a.ad)))].filter(x=>!Y.includes(x));return v.length?' ('+v.join(' / ')+')':''}
 function gArDef(){if(info.gAr)return info.gAr;let v=info.area?String(info.area).toUpperCase():'';
  if(gAlan){const hit=gAlan.filter(gArHas);if(!v&&hit.length)v=hit[0].ad}if(v)info.gAr=v;return v}
 function gArOpts(){if(!gAlan)return'';const hit=gAlan.filter(gArHas),rest=gAlan.filter(a=>!gArHas(a)),d=x=>x.son?x.son.slice(8,10)+'.'+x.son.slice(5,7)+'.'+x.son.slice(0,4):'';
- return hit.map(a=>'<option value="'+esc(a.ad)+'">★ bu model burada · son iş '+d(a)+'</option>').join('')+rest.map(a=>'<option value="'+esc(a.ad)+'">son iş '+d(a)+'</option>').join('')}
+ return hit.map(a=>'<option value="'+esc(a.ad)+'">★ bu model burada'+esc(gArAdi(a))+' · son iş '+d(a)+'</option>').join('')+rest.map(a=>'<option value="'+esc(a.ad)+'">son iş '+d(a)+'</option>').join('')}
 function gArNotH(){if(!gAlan)return'';const v=info.gAr,a=gAlan.find(x=>x.ad===v);if(!v)return'';
- if(!a)return' <span class="e">Gerber\'de böyle bir klasör yok</span>';return gArHas(a)?' <span style="color:#18794e">✔ model bu klasörde</span>':' <span class="e">bu klasörde '+esc([...new Set(gArMods())].join(' / '))+' modeli yok</span>'}
+ if(!a)return' <span class="e">Gerber\'de böyle bir klasör yok</span>';return gArHas(a)?' <span style="color:#18794e">✔ model bu klasörde'+esc(gArAdi(a))+'</span>':' <span class="e">bu klasörde '+esc([...new Set(gArMods())].join(' / '))+' modeli yok</span>'}
 function gArNot(){const e=$('gArN');if(e)e.innerHTML=gArNotH()}
 async function gAlanYukle(){if(!KHTTP)return;try{
  const t=await kGet('alanlar.json');if(!t)return;const o=JSON.parse(t.replace(/^\uFEFF/,''));const n=!gAlan;gAlan=(o.alanlar||[]).map(a=>{const ms=[].concat(a.modeller||[]).map(m=>typeof m=='string'?{ad:m.toUpperCase(),k:null}:{ad:String(m.ad).toUpperCase(),k:m.kumas==null?null:String(m.kumas).split(',').filter(Boolean)});return{ad:String(a.ad).toUpperCase(),son:a.son||'',modeller:ms.map(m=>m.ad),mk:ms}});

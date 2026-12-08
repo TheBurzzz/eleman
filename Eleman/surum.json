@@ -1,9 +1,8 @@
 {
- "surum": "3.9.3",
- "tarih": "2026-12-04",
+ "surum": "3.9.4",
+ "tarih": "2026-12-08",
  "notlar": [
-  "Ölçü Tablosu · tablosu sayfanın sol yarısında kalan kağıtlar da okunuyor (Lykka designsheet gibi: dar tablo, Türkçesi sağda el yazısıyla). Program ölçü sütununu yalnız sayfanın sağ yarısında arıyordu, bulamayınca \"0 satır okundu\" diyordu",
-  "Ölçü Tablosu · okunan sayı o ölçüye uymuyorsa kağıttaki öbür okunuşuna bakılıyor: kemer boyu 175 artık 17,5 olmuyor; sayının önündeki işaret rakam sanılınca (\"+0,5 6\" → 1736) 6 alınıyor. Bu sayılar yine sarı, kontrol et",
-  "Ölçü Tablosu · ölçü yerine yazı yazılmışsa (\"pls adjust\") kutu boş ve sarı kalıyor; önceden yerine uydurma bir sayı yazılıyordu"
+  "Asorti · Gerber'de adı tireyle biten modeller (MALIND- gibi): model adını tiresiz yazınca da o model bulunur, müşteri klasörü listesinde ★ ile çıkar ve siparişe klasördeki adı (MALIND-) yazılır. Önceden yalnız tam aynı adlı modeli (başka müşterideki MALIND'i) görüyordu",
+  "Asorti · tireyle biten modelde pastal ve sipariş adları tek tireli: MALIND-URT1 (önceden MALIND--URT1). Deneme pastalları da MALIND-AS01; köprü eski MALIND--AS01 denemelerini de bulup siler"
  ]
 }
