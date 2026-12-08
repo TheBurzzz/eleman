@@ -1,7 +1,8 @@
 {
- "surum": "3.9.4",
+ "surum": "3.9.5",
  "tarih": "2026-12-08",
  "notlar": [
+  "Eleman · ⚙ menüsü sadeleşti: Excel kayıt klasörü, Gerber bağlantısı ve Gerber sipariş tabloları «Gelişmiş ayarlar»ın altında. Menü kapalı haliyle açılıyor, satıra basınca bölüm yumuşakça aşağı kayarak açılıyor",
   "Asorti · Gerber'de adı tireyle biten modeller (MALIND- gibi): model adını tiresiz yazınca da o model bulunur, müşteri klasörü listesinde ★ ile çıkar ve siparişe klasördeki adı (MALIND-) yazılır. Önceden yalnız tam aynı adlı modeli (başka müşterideki MALIND'i) görüyordu",
   "Asorti · tireyle biten modelde pastal ve sipariş adları tek tireli: MALIND-URT1 (önceden MALIND--URT1). Deneme pastalları da MALIND-AS01; köprü eski MALIND--AS01 denemelerini de bulup siler"
  ]

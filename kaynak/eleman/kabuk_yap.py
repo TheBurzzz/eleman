@@ -475,10 +475,26 @@ r("/* çalışma sayfaları ve ayarlar pencerenin yerel kaydında (localStorage)
   '/* çalışma sayfaları ve ayarlar pencerenin yerel kaydında (localStorage) durur; ayrıca diskte de yedeklenir (yerel_kayit.json).\n   Yerel kayıt boşsa ya da disk yedeği ondan yeniyse açılışta her şey disk yedeğinden geri gelir. Disk yedeği hemen yazılır; pencerenin\n   yerel kaydı diske birkaç saniye (çok yazılınca daha da) geç iner: program kapanırken bilgisayar kapanırsa ya da elektrik giderse eski\n   kalabilir. Hangisinin yeni olduğu yedek zamanından anlaşılır ("eleman-yedek-t": yedek yazılırken ikisine de yazılır). */\n(()=>{try{if(!/^https?:$/.test(location.protocol))return;\n const x=new XMLHttpRequest();x.open(\'GET\',\'/yerel-kayit\',false);x.send();if(x.status!==200)return;\n const d=JSON.parse(x.responseText||\'{}\'),bos=localStorage.getItem(\'asorti-sayfalar\')===null,yeni=(+d[\'eleman-yedek-t\']||0)>(+localStorage.getItem(\'eleman-yedek-t\')||0);\n if(!bos&&!yeni)return;\n for(const k in d)if((k.startsWith(\'asorti-\')||k.startsWith(\'eleman-\'))&&typeof d[k]===\'string\'&&(yeni||localStorage.getItem(k)===null))localStorage.setItem(k,d[k])}catch(e){}})();\nvar yedekT=0,yedekSon=\'\';\nfunction yedekVeri(){const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!==\'eleman-yedek-t\'&&(k.startsWith(\'asorti-\')||k.startsWith(\'eleman-\')))d[k]=localStorage.getItem(k)}return JSON.stringify(d)}\nfunction zamanli(v){const t=String(Date.now());try{localStorage.setItem(\'eleman-yedek-t\',t)}catch(e){}return v.slice(0,-1)+\',"eleman-yedek-t":"\'+t+\'"}\'}\nfunction yerelYedek(hemen){clearTimeout(yedekT);\n const yap=()=>{try{const v=yedekVeri();if(v===\'{}\'||v===yedekSon)return;yedekSon=v;fetch(\'/yerel-kayit\',{method:\'POST\',body:zamanli(v),keepalive:v.length<60000}).catch(()=>{yedekSon=\'\'})}catch(e){}};\n if(hemen)yap();else yedekT=setTimeout(yap,1500)}\n/* pencere kapanmadan hemen önce (uygulama penceresi çağırır): yedek beklemeden yazılsın */\nwindow.yedekAl=()=>{try{const v=yedekVeri();if(v===\'{}\')return false;const x=new XMLHttpRequest();x.open(\'POST\',\'/yerel-kayit\',false);x.send(zamanli(v));yedekSon=v;return x.status===200}catch(e){return false}};')
 # ⚙: Gerber sipariş tabloları (serim limiti, yazdırım, blok bafır, çıt): yeni asortilerin varsayılanları. Asorti sayfasında her iş
 # kendi seçimini yapar (eskiden sayfadaki "tablolar" satırı bütün işlerde ortaktı, birinde silinen bafır ötekinde de silik geliyordu).
-r('<div id="gbNot"></div></div>\n  </div>\n', '<div id="gbNot"></div></div>\n  <h4>Gerber sipariş tabloları</h4>\n  <div class="blok" id="gtB"></div>\n  </div>\n')
-r("if(on){exGoster();gbGoster()}", "if(on){exGoster();gbGoster();gtGoster()}")
+# Kullanıcı (3.9.5): "ayarlar bölümünü çok kalabalık yaptı, oyunlardaki gibi gelişmiş ayarlar olsun, her zaman ulaşmak isteyeceğim bölüm
+# değil"; ardından "gerber bağlantısı ve excel ayarı da ekstrada olsa iyi olur": Asorti'nin üç bölümü (Excel kayıt klasörü, Gerber
+# bağlantısı, Gerber sipariş tabloları) "Gelişmiş ayarlar" satırının altında; menü her açılışta kapalı gelir, satıra basınca açılır.
+r('  <div class="mAsorti">\n  <h4>Excel kayıt klasörü</h4>', '  <div class="mAsorti">\n'
+  '  <button type="button" class="gel" id="gelB" aria-expanded="false" aria-controls="gelK" title="Excel kayıt klasörü, Gerber bağlantısı, Gerber sipariş tabloları">Gelişmiş ayarlar'
+  '<svg class="gelOk" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 1.5L7 5l-3.5 3.5"/></svg></button>\n'
+  '  <div id="gelK" class="gelK" inert><div class="gelIc">\n  <h4>Excel kayıt klasörü</h4>')
+r('<div id="gbNot"></div></div>\n  </div>\n', '<div id="gbNot"></div></div>\n'
+  '  <h4>Gerber sipariş tabloları</h4>\n  <div class="blok" id="gtB"></div>\n  </div></div>\n  </div>\n')
+r("if(on){exGoster();gbGoster()}", "if(on){exGoster();gbGoster();gtGoster();gelAc(false,true)}")
 r("</style></head>", "#gtB .gts:first-child{margin-top:0}.gts{flex-direction:column;align-items:stretch;gap:5px}.gts select{flex:none;min-width:0}"
-  ".gts input{flex:none;min-width:0;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--on);color:var(--ink);font:inherit;font-size:12.5px;padding:0 8px}\n</style></head>")
+  ".gts input{flex:none;min-width:0;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--on);color:var(--ink);font:inherit;font-size:12.5px;padding:0 8px}"
+  ".gel{display:flex;align-items:center;justify-content:space-between;width:100%;height:40px;margin:0 0 12px;padding:0 12px;border:0;border-radius:12px;"
+  "background:var(--tabh);color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}.gel:hover{color:var(--acc)}"
+  ".gelOk{width:10px;height:10px;fill:none;stroke:var(--mut);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s ease}"
+  ".gel[aria-expanded=true] .gelOk{transform:rotate(90deg)}"
+  ".gelK{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .5s cubic-bezier(.4,0,.2,1),opacity .45s ease}"
+  ".gelK.ac{grid-template-rows:1fr;opacity:1}.gelIc{min-height:0;overflow:hidden;transform:translateY(-10px);transition:transform .5s cubic-bezier(.4,0,.2,1)}"
+  ".gelK.ac .gelIc{transform:none}.gelK.sabit,.gelK.sabit .gelIc,.gel.sabit .gelOk{transition:none!important}"
+  "@media (prefers-reduced-motion:reduce){.gelK,.gelIc,.gelOk{transition:none!important}}\n</style></head>")
 # ⚙: sürüm bölümü. Güncellemeleri denetle ile önceki sürüme dönüş ayrı satırlarda, araları çizgili, gerçek düğme (eskiden alt alta
 # iki küçük yazıydı, birine basarken ötekine basılabiliyordu). Dönüş satırı yalnız yedekte daha eski bir sürüm varsa görünür.
 r('<div class="alt"><span id="surum"></span><button id="denetle" type="button">Güncellemeleri denetle</button></div>',
@@ -549,6 +565,16 @@ async function gtGoster(){const B=$('gtB');if(!B)return;
   else h='<input data-k="'+k+'" value="'+gtEsc(v)+'" spellcheck="false">';
   return '<div class="satir gts"><span>'+t+'</span>'+h+'</div>'}).join('');
  B.querySelectorAll('[data-k]').forEach(e=>e.onchange=()=>gtYaz(e.dataset.k,e.value.trim().toLocaleUpperCase('tr')))}
+
+/* ---------- ⚙ Gelişmiş ayarlar: nadiren gereken bölümler kapalı durur (menü her açılışta kapalı gelir) ---------- */
+/* yumuşak açılır kapanır; açılınca bölüm menüde görünmüyorsa menü de yavaşça kayar (düğme üstte kalır). aninda: menü açılırken animasyonsuz kapat */
+function gelAc(ac,aninda){const b=$('gelB'),k=$('gelK'),m=$('menu');if(!b||!k)return;b.setAttribute('aria-expanded',ac?'true':'false');k.inert=!ac;
+ if(aninda){k.classList.add('sabit');b.classList.add('sabit');k.classList.toggle('ac',ac);void k.offsetHeight;k.classList.remove('sabit');b.classList.remove('sabit');return}
+ k.classList.toggle('ac',ac);if(!ac)return;
+ k.addEventListener('transitionend',function f(e){if(e.target!==k||e.propertyName!=='grid-template-rows')return;k.removeEventListener('transitionend',f);
+  if(!k.classList.contains('ac'))return;const r=k.getBoundingClientRect(),mr=m.getBoundingClientRect(),bt=b.getBoundingClientRect(),
+   ek=Math.min(r.bottom-mr.bottom+14,bt.top-mr.top-14);if(ek>0)m.scrollBy({top:ek,behavior:'smooth'})})}
+$('gelB').onclick=()=>gelAc($('gelB').getAttribute('aria-expanded')!=='true');
 
 /* ---------- önceki sürüme dönüş (⚙): son güncellemeden önceki sürüm kurulumdaki yedekte durur ---------- */
 async function oncekiYaz(){const b=$('geriDon'),sat=$('geriSat');if(!b||!sat)return;

@@ -930,6 +930,20 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     rapor (model_names MALIND-) MALIND işine yazılıyor; MALIND- yazınca tek tire; ABC / ABC- aynı klasörde → yazılan; MALINDE eskisi
     gibi; 20 harf kısaltma. Köprü deseni pwsh ile (MALINDUSA-AS01, MALIND-URT1 silinmez; bütün .ps1 sözdizimi temiz). `kontrol.py` tamam.
 
+- 2026-12-08 öğleden sonra (Eleman sohbeti): **Eleman 3.9.5**, ⚙'de "Gelişmiş ayarlar" (kullanıcı: "Gerber sipariş tabloları bölümü
+  ayarları çok kalabalık yaptı; oyunlardaki gibi gelişmiş ayarlar olsun, öyle açılsın, her zaman ulaşmak isteyeceğim bölüm değil";
+  sonra "gerber bağlantısı ve excel ayarı da ekstrada olsa iyi olur"; "hoş bir şekilde aşağı kayarak açılsın, sert bir açılış olmasın").
+  - kabuk_yap.py: `.mAsorti`'nin başında `#gelB` satırı "Gelişmiş ayarlar ›" (blok görünümünde, `title` içindekiler); altında
+    `#gelK.gelK` > `.gelIc`: Excel kayıt klasörü, Gerber bağlantısı, Gerber sipariş tabloları (`#gtB`). Ana sayfada ve Ölçü'de görünmez.
+  - Açılış: `hidden` değil, grid satırı 0fr → 1fr (.5s cubic-bezier(.4,0,.2,1)) + saydamlık + içerik 10 px aşağı kayar; ok .4s döner.
+    Kapalıyken `inert` (düğmelere sekmeyle de ulaşılmaz). Açılınca bölüm görünmüyorsa menü yavaşça kayar (düğme üstte kalır).
+    `gelAc(ac, aninda)`; `menu(on)`: `exGoster(); gbGoster(); gtGoster(); gelAc(false, true)` (menü her açılışta kapalı, animasyonsuz).
+    `prefers-reduced-motion`'da animasyon yok. Seçimler eskisi gibi (`asorti-gerber-v1` cfg, `/excel/klasor`, `/gerber/tara`).
+  - 3.9.5'in notlarına 3.9.4'ünkiler de kondu (kullanıcının bilgisayarı 3.9.3'teydi; güncelleme yalnız son sürümün notlarını gösterir).
+  - Denendi (sahte sunucu, gerçek kabuk, Chrome; `/home/claude/test_aa/t_gelismis.py` 11/11): ana sayfada yok; Asorti'de kapalı (0 px,
+    inert), açılış 60 ms arayla 0 → 16 → 120 → 327 → 441 → 529 → 567 → 594 → 604 px, kapanış tersi; tablo seçimi kaydı; menü yeniden
+    açılınca hemen kapalı; menü 1103 → 498 px; açık / koyu ekran görüntüleri. `kontrol.py` tamam.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve
