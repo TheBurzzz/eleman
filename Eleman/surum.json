@@ -1,11 +1,7 @@
 {
- "surum": "3.10.1",
+ "surum": "3.10.2",
  "tarih": "2026-12-08",
  "notlar": [
-  "Asorti · Siparişteki beden Gerber modelinde başka adla yazılıysa (3XL, X3L, XXXL gibi) siparişe modeldeki adı yazılır; modelde olmayan beden varsa göndermeden sorar",
-  "Asorti · Batch siparişi açamazsa (SİPARİŞ YÜKLENEMEDİ) 10 dakika beklemeden haber verir",
-  "Asorti · Hızar ve kendin yerleştirdiğin ek tablolarda yeni \"Yerleşim önizlemesi\": Gerber'de boş pastal oluşunca parçaları senin usulünle dizip gösterir (asortiler arasında çizgi, enine sıralar, takım takım, büyük bedenden küçüğe); boy ve verimi yazar. Gerber'e bir şey yazmaz",
-  "Asorti · Yönsüz işlerde iki seçenek: En verimli ya da Gerber'in yönü",
-  "Asorti · Ek satırlarda BİYE, KONTRAST BİYE ve TELALI BİYE düğmeleri (3.9.6)"
+  "Asorti · Ek asorti tablolarında da istenmeyen asorti sayıları var (1'li–8'li): işaretlenen sayıda parçalı pastal kullanılmaz"
  ]
 }

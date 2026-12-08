@@ -267,7 +267,7 @@ try{localStorage.removeItem('asorti-boy')}catch(e){}   // 3.5.0'da son kullanıl
   t=r=>{if(r.matches&&r.matches(S))k(r);if(r.querySelectorAll)r.querySelectorAll(S).forEach(k)};
  t(document);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)t(n)}))).observe(document.documentElement,{childList:true,subtree:true})})();
 function workerBody(){
- if(typeof WorkerGlobalScope!=='undefined')onmessage=e=>{const d=e.data;postMessage(d.x?solveX(d.n,d.O,d.P,d.T,d.cap,d.S,d.tmax,d.one,d.kmin):solve(d.n,d.O,d.PC,d.T,d.S,d.tmax,d.lock,d.ban,d.fix,d.cap,d.kmin,d.plus,d.lw))};
+ if(typeof WorkerGlobalScope!=='undefined')onmessage=e=>{const d=e.data;postMessage(d.x?solveX(d.n,d.O,d.P,d.T,d.cap,d.S,d.tmax,d.one,d.kmin,d.yok):solve(d.n,d.O,d.PC,d.T,d.S,d.tmax,d.lock,d.ban,d.fix,d.cap,d.kmin,d.plus,d.lw))};
  const pop=x=>{let c=0;while(x){x&=x-1;c++}return c};
  /* her pastalın tüm renklerinin toplam katı en az KM olsun: eksikse en az fazla kesimle bir rengin katını artır */
  const fixKat=(ks,cs,colF,m,KM)=>{const G=ks.length,mins=ks.map(()=>Array(m).fill(0));
@@ -357,7 +357,7 @@ function solveOne(n,O,P,strict,kmin){const KM=kmin>0?kmin+1:0;
       list.push({pastals:[{a,k:ks}],over:tot})}}
   list.sort((x,y)=>x.over-y.over);
   return{m:1,list:list.slice(0,15),timeout:false,minP:need.length}}
-function solveX(n,O,P,TOL,cap,strict,tmax,one,kmin){const KM=kmin>0?kmin+1:0;
+function solveX(n,O,P,TOL,cap,strict,tmax,one,kmin,yok){const KM=kmin>0?kmin+1:0,YOK=new Set(yok||[]);
   if(one)return solveOne(n,O,P,strict,kmin);
   const G=O.length,dl=Date.now()+tmax*1000,KEEP=15;let timeout=false,tick=0;
   const need=[];for(let i=0;i<n;i++)if(O.some(o=>o[i]>0))need.push(i);
@@ -402,7 +402,7 @@ function solveX(n,O,P,TOL,cap,strict,tmax,one,kmin){const KM=kmin>0?kmin+1:0;
           if(!ok)continue;const nv=v+os[q][1];if(nv>cap||nv>=nx[ns])continue;nx[ns]=nv;pr[ns]=s;pq[ns]=q}}
       par.push([pr,pq]);cur=nx}
     let bs=-1,bv=INF;
-    for(let s=0;s<S;s++){if(cur[s]>=bv)continue;let rem=s,ok=true;for(let j=0;j<m;j++){const x=rem%W;rem=(rem-x)/W;if(x<1){ok=false;break}}
+    for(let s=0;s<S;s++){if(cur[s]>=bv)continue;let rem=s,ok=true;for(let j=0;j<m;j++){const x=rem%W;rem=(rem-x)/W;if(x<1||YOK.has(x)){ok=false;break}}
       if(ok){bv=cur[s];bs=s}}
     if(bs<0)return null;
     const comps=ks.map(()=>Array(n).fill(0));let s=bs;
@@ -535,9 +535,9 @@ function pnDraw(){const c=$('pn');if(!c||!info)return;c.innerHTML='<div class="x
 /* ---- ek asorti tabloları (hızar / tela / kontrast) ---- */
 const XK={hizar:{base:'HIZAR',mode:'col'},tela:{base:'TELA',mode:'tot'},ribana:{base:'RİBANA',mode:'col'},astar:{base:'ASTAR',mode:'tot'},cep:{base:'KONTRAST',mode:'tot'},diger:{base:'',mode:'col'}};
 const XL={hizar:'H',astar:'A',tela:'T',ribana:'R',cep:'C'};
-function xAdd(k){xSync();const d=XK[k];xt.push({id:++xid,kind:k,base:d.base,mode:d.mode,fab:k=='tela'?'TELA':'',side:'ÜST',P:'',T:'',Y:'',one:false,kat:false,N:'2',oto:XOTO.includes(k)&&!!xOtoHat()[k],res:null,cur:0,sig:'',err:'',busy:false});xDraw();const e=$('xP'+xid);if(e)e.focus()}
+function xAdd(k){xSync();const d=XK[k];xt.push({id:++xid,kind:k,base:d.base,mode:d.mode,fab:k=='tela'?'TELA':'',side:'ÜST',P:'',T:'',Y:'',yok:[],one:false,kat:false,N:'2',oto:XOTO.includes(k)&&!!xOtoHat()[k],res:null,cur:0,sig:'',err:'',busy:false});xDraw();const e=$('xP'+xid);if(e)e.focus()}
 function xDel(id){xSync();xt=xt.filter(x=>x.id!=id);xDraw()}
-function xSync(){xt.forEach(x=>{const g=q=>$(q+x.id);if(!g('xN'))return;x.base=g('xN').value.trim().toLocaleUpperCase('tr');if(g('xF'))x.fab=g('xF').value.trim().toLocaleUpperCase('tr');if(g('xS'))x.side=g('xS').value;if(g('xM'))x.mode=g('xM').value;if(g('xP'))x.P=g('xP').value;if(g('xT'))x.T=g('xT').value;if(g('xY'))x.Y=g('xY').value;if(g('xO'))x.one=g('xO').checked;if(g('xNk'))x.N=g('xNk').value})}
+function xSync(){xt.forEach(x=>{const g=q=>$(q+x.id);if(!g('xN'))return;x.base=g('xN').value.trim().toLocaleUpperCase('tr');if(g('xF'))x.fab=g('xF').value.trim().toLocaleUpperCase('tr');if(g('xS'))x.side=g('xS').value;if(g('xM'))x.mode=g('xM').value;if(g('xP'))x.P=g('xP').value;if(g('xT'))x.T=g('xT').value;if(g('xY'))x.Y=g('xY').value;if(g('xO'))x.one=g('xO').checked;if(g('xNk'))x.N=g('xNk').value;const pc=document.querySelectorAll('#xc'+x.id+' .xpc');if(pc.length)x.yok=[...pc].filter(e=>e.checked).map(e=>+e.value)})}
 function xKatSec(id,v){xSync();const x=xt.find(q=>q.id==id);if(!x)return;x.kat=!!v;x.res=null;x.err='';if(x.kat)xKat(x);xDraw()}
 /* "ana asortinin katı": ana pastalların asortisi N ile çarpılır, kat sayısı N'e bölünüp yukarı yuvarlanır */
 function xKat(x){const s=sols[cur];if(!info||info.asz||!s)return false;const N=Math.round(+x.N);
@@ -554,7 +554,7 @@ function xNeed(x){const C=cutM();
  const ci=info.tk?(x.side=='ALT'?info.tk.A:info.tk.B):C.map((_,g)=>g);return{O:ci.map(g=>C[g]),names:ci.map(g=>info.colors[g])}}
 const xSig=x=>x.mode+JSON.stringify(xNeed(x).O);
 function xStale(){xt.forEach(x=>{if(x.res&&xSig(x)!==x.sig){if(x.kat&&xKat(x))return;x.res=null;x.err='Ana asorti değiştiği için bu tablo sıfırlandı, tekrar hesapla.'}})}
-function runX(msg,cb){const fb=()=>setTimeout(()=>cb(workerBody().x(msg.n,msg.O,msg.P,msg.T,msg.cap,msg.S,msg.tmax,msg.one,msg.kmin)),50);
+function runX(msg,cb){const fb=()=>setTimeout(()=>cb(workerBody().x(msg.n,msg.O,msg.P,msg.T,msg.cap,msg.S,msg.tmax,msg.one,msg.kmin,msg.yok)),50);
  try{const w=new Worker(URL.createObjectURL(new Blob(['('+workerBody+')()'],{type:'text/javascript'})));w.onmessage=e=>{w.terminate();cb(e.data)};w.onerror=()=>{w.terminate();fb()};w.postMessage(msg)}catch(e){fb()}}
 function xCalc(id){xSync();const x=xt.find(q=>q.id==id);if(!x||!sols[cur])return;
  if(x.kat){if(x.mode=='tot'&&!x.fab&&x.kind!='tela'){x.err='Önce kumaş adını / rengini yaz (örn. EKRU)';xDraw();return}xKat(x);xDraw();return}
@@ -562,9 +562,10 @@ function xCalc(id){xSync();const x=xt.find(q=>q.id==id);if(!x||!sols[cur])return
  if(x.mode=='tot'&&!x.fab){x.err='Önce kumaş adını / rengini yaz (örn. EKRU)';xDraw();return}
  if(x.one){if(!(P>=1)){x.err='Tek asortide bitirmek için asorti sayısını (pastaldaki en fazla parça) yaz';xDraw();return}T=1e9;Y=1e9}
  else if(!(P>=1)||isNaN(T)||isNaN(Y)||T<0||Y<0){x.err='Asorti sayısını, max + değerini ve toplam fazla kesim %’sini yaz';xDraw();return}
+ const yok=x.one?[]:(x.yok||[]).filter(v=>v<=P);if(yok.length>=Math.floor(P)){x.err='İşaretli istenmeyen asorti sayıları yüzünden denenecek asorti kalmadı.';xDraw();return}
  const nd=xNeed(x),tot=nd.O.flat().reduce((a,b)=>a+b,0),cap=x.one?1e9:Math.floor(Y/100*tot+1e-9);x.busy=true;x.err='';xDraw();
- runX({x:1,n:info.n,O:nd.O,P,T,cap,S:$('S').checked,tmax:30,one:x.one?1:0,kmin:+$('K').value||0},r=>{x.busy=false;x.names=nd.names;x.need=nd.O;x.tot=tot;x.sig=x.mode+JSON.stringify(nd.O);
-  if(!r.list.length){x.res=null;x.err=x.one?'Tek asortide bitmesi için asorti sayısı (en fazla parça) en az '+(r.minP||info.n)+' olmalı.':(r.timeout?'Süre doldu, çözüm bulunamadı.':'Bu sınırlarla çözüm bulunamadı.')+' Asorti sayısını, max + değerini ya da toplam fazla kesim yüzdesini artırmayı dene'+((+$('K').value||0)>0?' ya da en az kat sınırını ('+$('K').value+') düşür':'')+'.'}
+ runX({x:1,n:info.n,O:nd.O,P,T,cap,S:$('S').checked,tmax:30,one:x.one?1:0,kmin:+$('K').value||0,yok},r=>{x.busy=false;x.names=nd.names;x.need=nd.O;x.tot=tot;x.sig=x.mode+JSON.stringify(nd.O);
+  if(!r.list.length){x.res=null;x.err=x.one?'Tek asortide bitmesi için asorti sayısı (en fazla parça) en az '+(r.minP||info.n)+' olmalı.':(r.timeout?'Süre doldu, çözüm bulunamadı.':'Bu sınırlarla çözüm bulunamadı.')+' Asorti sayısını, max + değerini ya da toplam fazla kesim yüzdesini artırmayı dene'+((+$('K').value||0)>0?' ya da en az kat sınırını ('+$('K').value+') düşür':'')+(yok.length?' ya da istenmeyen asorti sayılarını azalt':'')+'.'}
   else{x.res=r.list;x.cur=0;x.timeout=r.timeout;x.err=''}xDraw()})}
 function xNext(id){xSync();const x=xt.find(q=>q.id==id);x.cur=(x.cur+1)%x.res.length;xDraw()}
 /* ek tabloda asorti elle değişince fazla kesim yeniden; Gerber'den gelen boy artık bu asortinin değil */
@@ -587,6 +588,10 @@ function gCizUI(){if(OTO==='kapali')return'<div class="m" style="margin:0 0 8px"
  return '<div class="gpb" style="margin:0 0 10px"><b>Gerber</b><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center"><label class="m">Müşteri klasörü <input id="gAr" list="gArL" style="width:150px" value="'+esc(gArDef())+'" placeholder="listeden seç" autocomplete="off" onclick="if(!gAlan)gAlanYukle()" oninput="this.value=this.value.toLocaleUpperCase(\'tr\');info.gAr=this.value.trim();gArNot()"></label><datalist id="gArL">'+gArOpts()+'</datalist><span id="gArN" class="m">'+gArNotH()+'</span></div></div>'}
 function gCizCiz(){const z=$('xgz');if(!z)return;const ist=!!(info&&info.asz&&xt.length),i=$('gAr');
  if(!ist){if(z.firstChild)z.innerHTML='';return}if(!i||!z.contains(i)||z.dataset.oto!==OTO){z.dataset.oto=OTO;z.innerHTML=gCizUI()}}
+/* ek tablolarda istenmeyen asorti sayıları (ana asortidekiyle aynı; ek tabloda 1'den en fazla asorti sayısına kadar). Tek asortide bitir'de kullanılmaz */
+const pcAd=v=>v+"'"+(['','li','li','lü','lü','li','lı','li','li'][v]||'li');
+function xPcUI(x){const Y=x.yok||[];return '<div'+(x.one?' style="opacity:.4"':'')+'><span class="t">İstenmeyen asorti sayıları <i style="font-style:normal;color:#9aa3ae">· işaretli olanlar kullanılmaz</i></span><div class="seg">'+
+ Array.from({length:PMAX},(_,i)=>i+1).map(v=>'<label class="tg" title="'+pcAd(v)+' pastallar kullanılmasın"><input type="checkbox" class="xpc" value="'+v+'"'+(Y.includes(v)?' checked':'')+(x.one?' disabled':'')+' onchange="xSync()"><span>'+pcAd(v)+'</span></label>').join('')+'</div></div>'}
 function xDraw(){gCizCiz();const c=$('xt');if(!c)return;if(!info||!sols[cur]){c.innerHTML='';return}
  c.innerHTML=xt.map(x=>{const nd=xNeed(x),sz=info.sizes;
   let h='<div class="xc" id="xc'+x.id+'"><h3><span class="tag">'+(x.mode=='tot'?'TEK KUMAŞ · TOPLAM ADET':'RENK BAZINDA')+'</span><input id="xN'+x.id+'" value="'+esc(x.base)+'" placeholder="Tablo adı" onchange="this.value=this.value.toLocaleUpperCase(\'tr\')"> ASORTİSİ<button class="sm" style="width:auto;margin-left:auto" onclick="xDel('+x.id+')">× Kaldır</button></h3><div class="row">';
@@ -596,7 +601,7 @@ function xDraw(){gCizCiz();const c=$('xt');if(!c)return;if(!info||!sols[cur]){c.
   const XLt=XL[x.kind];if(XLt)h+='<div><span class="t">Kumaş eni ('+XLt+')</span><input id="xW'+x.id+'" style="width:70px" value="'+esc((info.gWx||{})[XLt]||'')+'" placeholder="cm" oninput="(info.gWx=info.gWx||{})[\''+XLt+'\']=this.value.trim()"> <span class="m">cm</span></div>';
   if(!info.asz)h+='<div><span class="t">Asorti</span><div class="seg"><button type="button" class="'+(x.kat?'':'on')+'" onclick="xKatSec('+x.id+',0)">Kendi asortisi</button><button type="button" class="'+(x.kat?'on':'')+'" onclick="xKatSec('+x.id+',1)" title="Ana asortinin aynısını ya da 2, 3… katını alır; kat sayıları o oranda düşer">Ana asortinin katı</button></div></div>';
   if(x.kat&&!info.asz)h+='<div><span class="t">Kaç katı?</span><input type="number" id="xNk'+x.id+'" min="1" max="20" style="width:70px" value="'+esc(x.N||'2')+'" onchange="xCalc('+x.id+')"> <span class="m">× ana asorti</span></div><div><button class="pri" onclick="xCalc('+x.id+')">Uygula</button></div></div>';
-  else h+='<div><span class="t">Asorti sayısı (en fazla parça)'+''+'</span><input type="number" id="xP'+x.id+'" min="1" style="width:90px" value="'+esc(x.P)+'"></div><div'+(x.one?' style="opacity:.4"':'')+'><span class="t">Max + (bir bedende)</span><input type="number" id="xT'+x.id+'" min="0" style="width:90px"'+(x.one?' disabled':'')+' value="'+esc(x.T)+'"></div><div'+(x.one?' style="opacity:.4"':'')+'><span class="t">Toplam fazla kesim en fazla %</span><input type="number" id="xY'+x.id+'" min="0" step="0.5" style="width:90px"'+(x.one?' disabled':'')+' value="'+esc(x.Y)+'"></div><div class="chips"><label title="Tek pastalda biter; artı adetler önemli değil, fazla kesimi ve katı araç kendisi bulur"><input type="checkbox" id="xO'+x.id+'" '+(x.one?'checked ':'')+'onchange="xOne('+x.id+')">Tek asortide bitir</label></div><div><button class="pri" '+(x.busy?'disabled ':'')+'onclick="xCalc('+x.id+')">'+(x.busy?'Hesaplanıyor…':'Hesapla')+'</button></div></div>';
+  else h+='<div><span class="t">Asorti sayısı (en fazla parça)'+''+'</span><input type="number" id="xP'+x.id+'" min="1" style="width:90px" value="'+esc(x.P)+'"></div><div'+(x.one?' style="opacity:.4"':'')+'><span class="t">Max + (bir bedende)</span><input type="number" id="xT'+x.id+'" min="0" style="width:90px"'+(x.one?' disabled':'')+' value="'+esc(x.T)+'"></div><div'+(x.one?' style="opacity:.4"':'')+'><span class="t">Toplam fazla kesim en fazla %</span><input type="number" id="xY'+x.id+'" min="0" step="0.5" style="width:90px"'+(x.one?' disabled':'')+' value="'+esc(x.Y)+'"></div>'+xPcUI(x)+'<div class="chips"><label title="Tek pastalda biter; artı adetler önemli değil, fazla kesimi ve katı araç kendisi bulur"><input type="checkbox" id="xO'+x.id+'" '+(x.one?'checked ':'')+'onchange="xOne('+x.id+')">Tek asortide bitir</label></div><div><button class="pri" '+(x.busy?'disabled ':'')+'onclick="xCalc('+x.id+')">'+(x.busy?'Hesaplanıyor…':'Hesapla')+'</button></div></div>';
   if(x.err)h+='<div class="e" style="margin-top:8px">'+esc(x.err)+'</div>';
   h+='<div style="overflow-x:auto"><table style="margin:10px 0"><tr><th>'+(info.asz?'İHTİYAÇ (sipariş adetleri)':'İHTİYAÇ (ana asortinin çıkan adetleri)')+'</th>'+sz.map(v=>'<th>'+esc(v)+'</th>').join('')+'</tr>'+nd.O.map((o,g)=>'<tr><td class="red">'+esc(nd.names[g])+'</td>'+o.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table></div>';
   if(x.res){const r=x.res[x.cur],names=x.mode=='tot'?[x.fab||'']:x.names;
@@ -1400,7 +1405,7 @@ function getState(){exRd();xSync();const s=sols[cur];
  return{app:'asorti-araci',v:1,date:new Date().toISOString(),gA:info.gA||'',gU:info.gU||'',gW:info.gW||'',gW2:info.gW2||'',gFab:info.gFab||{},gWx:info.gWx||{},gY:info.gY||'',gY2:info.gY2||'',gAs:info.gAs||null,gSeri:info.gSeri||0,gHar:info.gHar||{},gKum:info.gKum||'',gTab:info.gTab||{},area:info.area||'',ord:Object.assign({},info.snap||{},{art:info.art||''}),
   set:{P:$('P').value,T:$('T').value,Y:$('Y').value,L:$('L').value,K:$('K').value,S:$('S').checked,O1:$('O1').checked,pc:[...document.querySelectorAll('.pc:checked')].map(x=>x.value)},
   sol:s&&!info.asz?{pastals:s.pastals.map(p=>Object.assign({a:p.a.slice(),k:p.k.slice()},p.y?{y:1}:{})),over:s.over}:null,meas,extras,bgr,bgk:bkOn?bgk:null,pnB:info.panolu?pnB:null,pnK:info.panolu?pnK:null,
-  xt:xt.map(x=>({id:x.id,kind:x.kind,base:x.base,mode:x.mode,fab:x.fab,side:x.side,P:x.P,T:x.T,Y:x.Y,one:x.one,kat:!!x.kat,N:x.N||'2',Lt:x.Lt||'',W:x.W||'',ust:!!x.ust,seri:x.seri||0,oto:!!x.oto,gY:x.gY||'',job:x.job||null,okuMsg:x.okuMsg||'',res:x.res?[x.res[x.cur]]:null,cur:0,names:x.names,need:x.need,tot:x.tot,timeout:x.timeout,err:x.res?'':x.err}))}}
+  xt:xt.map(x=>({id:x.id,kind:x.kind,base:x.base,mode:x.mode,fab:x.fab,side:x.side,P:x.P,T:x.T,Y:x.Y,yok:x.yok||[],one:x.one,kat:!!x.kat,N:x.N||'2',Lt:x.Lt||'',W:x.W||'',ust:!!x.ust,seri:x.seri||0,oto:!!x.oto,gY:x.gY||'',job:x.job||null,okuMsg:x.okuMsg||'',res:x.res?[x.res[x.cur]]:null,cur:0,names:x.names,need:x.need,tot:x.tot,timeout:x.timeout,err:x.res?'':x.err}))}}
 function stateParts(){const id='{'+'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16)).toUpperCase()+'}',d=((new Date().getFullYear()-1980)<<9)|((new Date().getMonth()+1)<<5)|new Date().getDate();
  const E=(name,text)=>({name,text,flags:0,method:8,time:0,date:d});
  return[E('customXml/item1.xml','<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<asortiAraci xmlns="urn:asorti-araci" v="1">'+b64e(JSON.stringify(getState()))+'</asortiAraci>'),

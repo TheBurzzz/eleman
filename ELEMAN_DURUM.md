@@ -1006,6 +1006,19 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     denendi. `kontrol.py` tamam.
   - Kullanıcının 8 Aralık 15:17'de gönderdiği ölçüm siparişi (MODEL-AS00) klasörde duruyor; yeniden gönderince üzerine yazılır.
 
+- 2026-12-08 akşam (Eleman sohbeti): **Eleman 3.10.2**, ek asorti tablolarında istenmeyen asorti sayıları (kullanıcı: "ek asorti
+  tablolarına da istenmeyen asorti sayıları eklensin ama tabi daha yüksek rakamlar da olsun"). Kullanıcı 3.10.1'e güncelleyip en verimli
+  asortiyi, üretimi (deneme kopyası) ve hızar tablosunu X3L'li modelle sorunsuz çalıştırmıştı.
+  - Her ek tablonun kartında (kendi asortisi) "İstenmeyen asorti sayıları" 1'li … 8'li (`PMAX`), ana asortidekiyle aynı görünüm
+    (`.tg` düğmeleri; sınıf `xpc`, ana asortinin `.pc`'lerinden ayrı). Tabloya özel: `x.yok`, kayıtta (`getState().xt[].yok`) saklanır,
+    yeni tablo boş gelir. Tek asortide bitir'de soluk ve kapalı (kullanılmaz, işaretler durur); ana asortinin katında görünmez.
+  - Çözücü (`solveX(..., yok)`): DP sonunda her pastalın parça sayısı istenmeyenlerdense o durum seçilmez (DP durumu pastal başına parça
+    sayısını tuttuğu için tam sonuç). 1…P'nin hepsi işaretliyse "İşaretli istenmeyen asorti sayıları yüzünden denenecek asorti kalmadı.";
+    çözüm yoksa öneriye "ya da istenmeyen asorti sayılarını azalt" eklenir.
+  - Denendi (sahte sunucu + Chrome; `/home/claude/test/t61.py`, açık ve koyu): 8 düğme ve başlıklar; işaretsiz 8+7+4 → 4, 7, 8 işaretli
+    6+6+5 (15 çözümün hiçbirinde işaretli sayı yok); yeniden çizim, kayıt / açma; hepsi işaretli ve P=4'te 1-4 uyarısı; tek asortide kapalı;
+    yeni tabloda boş. t49, t53 eskisi gibi. `kontrol.py` tamam.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve
