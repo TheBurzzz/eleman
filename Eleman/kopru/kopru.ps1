@@ -153,6 +153,8 @@ function EngineStatus($skip, $order) {
   for ($i = $parts.Count - 1; $i -ge 1 + $skip; $i--) {
     if ($parts[$i] -match ('\s' + [regex]::Escape($order) + '\s')) {
       if ($parts[$i] -match 'TAMAMLANDI|COMPLETED') { return 'ok' }
+      # SIPARIS YUKLENEMEDI: Batch siparisi acamadi (cogu zaman siparisteki bir beden modelde yok), pastal hic olusmaz
+      if ($parts[$i] -match 'Y.KLENEMED|NOT LOADED|LOAD FAIL') { return 'yuklenemedi' }
       if ($parts[$i] -match 'BA.ARISIZ|HATA|FAILED|IPTAL|CANCEL') { return 'hata' }
       return 'bekliyor'
     }
@@ -406,6 +408,16 @@ function PastalAdim($j) {
   if ($once) { $j.t0b = Get-Date }
   $hazir = $false
   $st = @($bo | ForEach-Object { EngineStatus $j.skip $_ })
+  # Batch'in acamadigi siparisler (SIPARIS YUKLENEMEDI) beklenmez: hepsiyse is hemen biter, degilse digerleriyle devam edilir
+  $yk = @(for ($i = 0; $i -lt $bo.Count; $i++) { if ($st[$i] -eq 'yuklenemedi') { $bo[$i] } })
+  if ($yk.Count) {
+    if ($yk.Count -ge $bo.Count) { throw ('Batch siparisi acamadi (siparis yuklenemedi): ' + ($yk -join ', ') + '. Siparisteki bedenler modelde var mi bak.') }
+    Log ("$base : Batch siparisi acamadi (siparis yuklenemedi): " + ($yk -join ', '))
+    $j.ek = @(@($j.ek) + @($yk | ForEach-Object { @{ ad = $_; tamam = $false; kaydedildi = $false; boy_cm = 0; verim = 0; adet = 0; sonuc = 'siparis yuklenemedi' } }))
+    $bo = @($bo | Where-Object { $yk -notcontains $_ }); $j.bo = $bo
+    $res.pastallar = @($j.ek); Durum $base $res
+    $st = @($bo | ForEach-Object { EngineStatus $j.skip $_ })
+  }
   # durumu henuz bilinmeyen ('') pastal da beklenir. Sayi ile bakilir: tek pastalli iste filtre tek bir '' dondurur,
   # PowerShell onu bos (yanlis) sayar ve pastal daha olusmadan "hazir" denirdi (ek asorti tablolari, 9 Kasim 2026)
   if (-not @($st | Where-Object { $_ -ne 'ok' -and $_ -ne 'hata' }).Count) { $hazir = $true }
@@ -609,7 +621,7 @@ function BatchKapatGerekirse {
   if (@(Get-ChildItem -Path (Join-Path $K 'gelen') -Filter *.txt -ErrorAction SilentlyContinue).Count) { return }
   if (@(Get-ChildItem -Path (Join-Path $K 'isleniyor') -Filter *.txt -ErrorAction SilentlyContinue).Count) { return }
   # durumu bilinmeyen ('') pastal da bitmemis sayilir: Batch o pastali yazarken kapatilmasin (en fazla 15 sn beklenir)
-  $bek = @($script:batchIs | Where-Object { (EngineStatus $script:batchSkip $_) -notin @('ok', 'hata') })
+  $bek = @($script:batchIs | Where-Object { (EngineStatus $script:batchSkip $_) -notin @('ok', 'hata', 'yuklenemedi') })
   if ($bek.Count -and ((Get-Date) - $script:isBitti).TotalSeconds -lt 15) { return }
   $b = @(Get-Process -Name batch -ErrorAction SilentlyContinue)
   if ($b.Count) {

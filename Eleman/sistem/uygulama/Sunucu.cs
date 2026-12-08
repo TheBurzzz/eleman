@@ -733,7 +733,67 @@ namespace AsortiAraci
                     "d", (int)m[j + 35], "a", (int)m[j + 36], "f", tr.GetString(m, j + 37, 4).Split('\0')[0].Trim()));
             }
             if (L.Count == 0) return Json.H("var", false, "mesaj", "modelde parca bulunamadi");
-            return Json.H("var", true, "ad", ad, "parcalar", L);
+            OrderedDictionary r = Json.H("var", true, "ad", ad, "parcalar", L);
+            try
+            {
+                List<string> P = new List<string>();
+                foreach (object x in L) P.Add((string)((OrderedDictionary)x)["ad"]);
+                List<object> bz = Bedenler(dd, P, tr);
+                if (bz != null) r["bedenler"] = bz;
+            }
+            catch { }
+            return r;
+        }
+
+        // modelin bedenleri, parçalardan (piece.ctl -> piece???.pce, kayıt yeri model dosyasındaki gibi): +42 beden sayısı, +46 taban beden,
+        // +54 taban bedenin sırası, +56 harfli (1) ya da sayılı (0), +98'den itibaren her beden 10 bayt (harfliyse ad, sayılıysa 2 baytlık sayı).
+        // Taban beden listede kendi sırasında değilse kayıt tanınmamış sayılır. Sayfa siparişteki bedeni modeldeki adıyla yazar (3XL -> X3L);
+        // Batch modelde olmayan bedenli siparişi açamaz ("SİPARİŞ YÜKLENEMEDİ").
+        static List<object> Bedenler(string dd, List<string> parcalar, Encoding tr)
+        {
+            string ctl = Path.Combine(dd, "piece.ctl");
+            if (!File.Exists(ctl)) return null;
+            byte[] c = Dosya.PaylasimliOku(ctl);
+            Dictionary<string, KeyValuePair<string, int>> yer = new Dictionary<string, KeyValuePair<string, int>>();
+            for (int i = 0; i + 64 <= c.Length; i += 64)
+            {
+                if (c[i + 25] != 0) continue;   // silinmiş kayıt
+                string s = Encoding.ASCII.GetString(c, i + 20, 3);
+                if (Regex.IsMatch(s, "^[a-z]{3}$")) yer[Buyuk(tr.GetString(c, i, 20).Split('\0')[0])] = new KeyValuePair<string, int>(s, c[i + 23]);
+            }
+            Dictionary<string, byte[]> dosya = new Dictionary<string, byte[]>();
+            List<object> L = new List<object>();
+            int bak = 0;
+            foreach (string p in parcalar)
+            {
+                KeyValuePair<string, int> y;
+                if (!yer.TryGetValue(Buyuk(p), out y)) continue;
+                if (++bak > 40) break;
+                byte[] m;
+                if (!dosya.TryGetValue(y.Key, out m))
+                {
+                    string f = Path.Combine(dd, "piece" + y.Key + ".pce");
+                    m = File.Exists(f) ? Dosya.PaylasimliOku(f) : new byte[0];
+                    dosya[y.Key] = m;
+                }
+                int e = 16 + 64 * y.Value;
+                if (e + 8 > m.Length) continue;
+                long o = BitConverter.ToUInt32(m, e), u = BitConverter.ToUInt32(m, e + 4);
+                if (o <= 0 || o + u > m.Length || u < 108) continue;
+                int b = (int)o, n = BitConverter.ToUInt16(m, b + 42), t = BitConverter.ToUInt16(m, b + 54);
+                bool harf = m[b + 56] != 0;
+                if (n < 1 || n > 99 || t >= n || 98 + 10 * n > u) continue;
+                List<string> B = new List<string>();
+                for (int k = 0; k < n; k++) B.Add(BedenAd(m, b + 98 + 10 * k, harf, tr));
+                if (B[t] != BedenAd(m, b + 46, harf, tr) || B.Exists(x => x.Length == 0)) continue;
+                foreach (string x in B) if (!L.Contains(x)) L.Add(x);
+            }
+            return L.Count > 0 ? L : null;
+        }
+
+        static string BedenAd(byte[] m, int i, bool harf, Encoding tr)
+        {
+            return harf ? tr.GetString(m, i, 8).Split('\0')[0].Trim() : BitConverter.ToUInt16(m, i).ToString(CultureInfo.InvariantCulture);
         }
 
         // klasördeki tablo listeleri: lay.ctl (serim limiti), annot.ctl (yazdırım), block.ctl (blok bafır); kayıt 64 bayt, silinmemiş

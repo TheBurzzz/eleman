@@ -978,6 +978,34 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   - Sıradaki: Gerber'e yazma (önce ayrı deneme klasöründe, kullanıcının izniyle; şimdiye kadar Gerber yalnız okundu); karışık parçalı
     işler (KIM-JACKET gibi: dikdörtgenleri sütun yapma).
 
+- 2026-12-08 akşamüstü (Eleman sohbeti): **Eleman 3.10.1**, siparişteki beden adı Gerber modelindekinden farklı (kullanıcı: "en verimli
+  asortiyi bulması için iş gönderdim ve 4 metreyi seçtim ama böyle hata veriyor ve pastalları oluşturmuyor"; Batch'te iş "SİPARİŞ
+  YÜKLENEMEDİ"). Sebep: modelin parçalarındaki kural tablosunda en büyük beden X3L, siparişte 3XL; Batch modelde olmayan bedenli siparişi
+  açamıyor. Köprü bu durumu tanımadığı için 10 dakika bekleyip "Batch 10 dakikada pastallari hazirlamadi" dedi. 4 metrenin ilgisi yok.
+  - Uygulama (Sunucu.cs `GerberModel.Bedenler`): /model cevabında `bedenler`, modelin parçalarından (piece.ctl -> piece???.pce, kayıt yeri
+    model dosyasındaki gibi): +42 beden sayısı, +46 taban beden, +54 taban bedenin sırası, +56 harfli (1) / sayılı (0), +57 sayılıda adım,
+    +59 kural tablosu, +98'den her beden 10 bayt (harfliyse 8 harflik ad, sayılıysa 2 baytlık sayı). Taban beden listede kendi sırasında
+    değilse kayıt tanınmamış sayılır; parçaların listeleri birleşir (bazı modellerde parçaların beden listeleri farklı). Kullanıcının
+    bilgisayarında 167 klasörde 1277 parça kaydı bu kurala uydu; parçaları klasörde olmayan modellerde `bedenler` gelmez.
+  - Sayfa: `bzEs` önce aynı ad, sonra büyük/küçük harf farkı, sonra 3XL = X3L = XXXL, 2XL = XXL = X2L, 2XS = XXS, 036 = 36 (birden çok
+    aday varsa eşleşmez). `gBzYaz(L)` sipariş dosyasındaki her `s:` satırını kendi siparişinin modeline göre yazar (parça seçimli
+    MODEL-Pxxx'in asıl modeli `=:model` bölümündeki `c:` satırından): üretim (`gBuild`), ek tablolar (`xSend`), en verimli ölçüm ve
+    denemeler (`araBasla`, `araDeneme`, `araDenemeY`). Bedenler gönderirken tazelenir (`gBzHazir`). Modelde olmayan beden varsa üretimde,
+    ek tabloda ve en verimli başlarken sorulur ("… modelinde 4XL bedeni yok. Modelin bedenleri: … Yine de gönderilsin mi?"); denemeler
+    sormaz. Uygulama bedenleri vermezse (eski uygulama, okunamayan model) her şey eskisi gibi.
+  - Köprü: `EngineStatus` Y.KLENEMED (SİPARİŞ YÜKLENEMEDİ) -> 'yuklenemedi'. İşin bütün siparişleriyse hemen hata ("Batch siparisi
+    acamadi (siparis yuklenemedi): … Siparisteki bedenler modelde var mi bak."); bir kısmıysa onlar sonuçta `siparis yuklenemedi` diye
+    düşer, iş diğerleriyle sürer. Batch'i kapatırken bekleme de bunu bitmiş sayar.
+  - Hızar yerleşim önizlemesi (3.10.0): Gerber'deki pastalda beden artık modelin adıyla (X3L) olduğu için `hzBolumler` ve `hzBno`
+    bedenleri `bzN` ile karşılaştırır (3XL = X3L = XXXL, XXL = 2XL; sıralama XXS < XS < … < XXL < 3XL < 4XL, sayılar eskisi gibi).
+  - Denendi: C# (mcs) kullanıcının dosyalarının kopyasıyla (X3L'li, 3XL'li ve sayılı bedenli modeller; parça dosyası yok ya da yarım:
+    parçalar gelir, bedenler gelmez). Sayfa (sahte sunucu + Chrome; `/home/claude/test/t60.py`, `t60b.py`): üretim, deneme kopyalı üretim,
+    en verimli normal ve yönlü (ölçüm + deneme), parça seçimi, ek tablo X3L ile gidiyor; eksik bedende soru, vazgeçince iş gitmiyor; bedenler
+    yokken ve model 3XL'liyken değişiklik yok; t53, t49 eskisi gibi. Köprü pwsh 7.4 ile (`EngineStatus`, `PastalAdim` sahte Batch
+    durumlarıyla 14/14; bütün .ps1 sözdizimi temiz). Önizleme eşleşmesi ve sırası `t60c.py`. 3.10.0'la birleşince hepsi yeniden
+    denendi. `kontrol.py` tamam.
+  - Kullanıcının 8 Aralık 15:17'de gönderdiği ölçüm siparişi (MODEL-AS00) klasörde duruyor; yeniden gönderince üzerine yazılır.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve

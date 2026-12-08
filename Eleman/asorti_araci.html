@@ -648,7 +648,7 @@ function hzKutu(P){let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;for(const[x
 function hzAlan(P){let s=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];s+=p[0]*q[1]-q[0]*p[1]}return Math.abs(s)/2}
 function hzMerkez(P){const k=hzKutu(P),cx=(k[0]+k[2])/2,cy=(k[1]+k[3])/2;return P.map(([x,y])=>[x-cx,y-cy])}
 const hzDon=P=>P.map(([x,y])=>[-x,-y]),hzAyna=P=>P.map(([x,y])=>[x,-y]);
-function hzBno(b){b=String(b).toUpperCase();const S=['XXS','XS','S','M','L','XL','XXL','2XL','3XL','4XL','5XL','6XL'],i=S.indexOf(b);if(i>=0)return i;const n=parseFloat(b.replace(',','.'));return isNaN(n)?50:100+n}
+function hzBno(b){const S=['3XS','2XS','1XS','S','M','L','1XL','2XL','3XL','4XL','5XL','6XL','7XL'],i=S.indexOf(bzN(b));if(i>=0)return i;const n=parseFloat(String(b).replace(',','.'));return isNaN(n)?50:100+n}
 /* parçanın dış çizgisi: ilk nokta mutlak, sonrakiler fark (1/10000 inç); işlem baytının bitleri alan boyunu söyler */
 function hzSekil(u8,dv,r0,r1){const npt=dv.getInt16(r0+48,true),nob=dv.getInt16(r0+50,true),P=[];let i=r0+88+4*nob,n=0,X=0,Y=0;
  try{while(i<r1&&n<npt){const op=u8[i],sz=(op>>5)&3;let j=i+1,dx=0,dy=0,oz=false;
@@ -681,7 +681,7 @@ function hzTakimlar(m){const M=new Map();let sekilsiz=0;
  const L=[...M.values()].sort((a,b)=>a.b-b.b);L.sekilsiz=sekilsiz;return L}
 /* tablonun asortileri -> bölümler: her asortinin bedenleri kadar takım, Gerber'deki sırayla */
 function hzBolumler(L,XP,sizes){const kul=new Set(),B=[];
- for(const p of XP){const T=[];p.a.forEach((v,i)=>{let n=v;for(const t of L){if(!n)break;if(!kul.has(t)&&String(t.bd).toUpperCase()==String(sizes[i]).toUpperCase()){kul.add(t);T.push(t);n--}}if(n)T.eksik=true});
+ for(const p of XP){const T=[];p.a.forEach((v,i)=>{let n=v;for(const t of L){if(!n)break;if(!kul.has(t)&&bzN(t.bd)==bzN(sizes[i])){kul.add(t);T.push(t);n--}}if(n)T.eksik=true});
   if(T.eksik)return null;if(T.length)B.push(T)}
  const kal=L.filter(t=>!kul.has(t));if(kal.length)return null;return B}
 /* bir sıra (bant): kumaş enine dizilen parçaların sağ kenarı (sag), 0,05 cm adımlarla */
@@ -821,6 +821,7 @@ async function xSend(id,ust){xSync();const x=xt.find(q=>q.id==id);if(!x||!x.res|
  L.push('=:order','o:'+nm,'5:'+nm,'w:'+String(+wx.toFixed(2)),'l:'+lay,'a:'+gTb('a'),'b:'+gTb('b'),'g:'+gTb('g'),'j:C','m:'+mm,'0:'+Lt);
  /* asortiler sırayla: önce 1. asortinin bedenleri, sonra 2. asortinin… (pastalda aralarına çizgi çekilir) */
  XP.forEach(p=>p.a.forEach((v,i)=>{if(v)L.push('q:'+v,'s:'+info.sizes[i])}));
+ await gBzHazir([mm]);if(!gBzSor(gBzYaz(L)))return;
  const z=new Date(),pd=v=>String(v).padStart(2,'0'),base=(trn(info.art)||'siparis').replace(/[^A-Za-z0-9-]/g,'')+'_'+Lt+'_'+z.getFullYear()+pd(z.getMonth()+1)+pd(z.getDate())+'-'+pd(z.getHours())+pd(z.getMinutes())+pd(z.getSeconds());
  try{await kPut('gelen/'+base+'.txt',enc1254(L.join('\r\n')+'\r\n'))}catch(e){alert('Köprüye gönderilemedi: '+e.message);return}
  x.job={base,nm,oto,seri:x.seri||0,t:Date.now(),st:{asama:'gonderildi'}};xDraw();xPoll(x.id);return true}
@@ -1031,8 +1032,9 @@ function gBuild(){if(!info||!sols[cur])return null;const c=gdb.cfg,M=gMods(),W=M
  if(kopya.length)L.splice(hp,0,'# kopya:'+kopya.join(','));
  if(!names.length){alert('Gönderilecek pastal yok.');return null}
  if(gAdCift(names))return null;
+ if(!gBzSor(gBzYaz(L)))return null;
  return{data:enc1254(L.join('\r\n')+'\r\n'),names,map,ws,kq,kopya}}
-async function gOrder(){await gPrcHazir();const g=gBuild();if(!g)return;const fn=(trn(info.art)||'siparis').replace(/[\\/:*?"<>|]/g,'')+'_gerber.txt';
+async function gOrder(){await gPrcHazir();await gBzHazir();const g=gBuild();if(!g)return;const fn=(trn(info.art)||'siparis').replace(/[\\/:*?"<>|]/g,'')+'_gerber.txt';
  try{if(window.showSaveFilePicker){const h=await showSaveFilePicker({id:'gerber-siparis',suggestedName:fn,types:[{description:'Gerber sipariş',accept:{'text/plain':['.txt']}}]});const wr=await h.createWritable();await wr.write(g.data);await wr.close()}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g.data],{type:'text/plain'}));a.download=fn;a.click()}}catch(e){if(e.name=='AbortError')return;alert('Kaydedilemedi: '+e.message);return}
  gMsg='<div style="color:#18794e">✔ Gerber siparişi hazır: <b>'+g.names.map(esc).join(', ')+'</b> · en '+esc(g.ws)+' cm · '+gMods().map((x,k)=>(gMods().length>1&&!info.yon?x.m+' ':'')+(gYon(k)=='y'?'yönlü':'yönsüz')).join(', ')+'</div>';show()}
@@ -1060,7 +1062,7 @@ function gFabUI(y){const F=gFabs();if(!F)return'';const k=gKum();
 const gPrc={},gPrcBek={};
 function gPrcAl(a,m,taze){const k=a+'|'+m;if(!taze&&gPrc[k])return Promise.resolve(gPrc[k]);if(gPrcBek[k])return gPrcBek[k];
  return gPrcBek[k]=(async()=>{let o;try{const r=await fetch('/model?alan='+encodeURIComponent(a)+'&ad='+encodeURIComponent(m),{cache:'no-store'});
-  if(!r.ok)o={err:''};else{const j=await r.json();o=j.var&&Array.isArray(j.parcalar)?{rows:j.parcalar}:{err:j.mesaj||'okunamadı'}}}catch(e){o={err:e.message}}
+  if(!r.ok)o={err:''};else{const j=await r.json();o=j.var&&Array.isArray(j.parcalar)?{rows:j.parcalar,bz:Array.isArray(j.bedenler)?j.bedenler.map(String):null}:{err:j.mesaj||'okunamadı'}}}catch(e){o={err:e.message}}
   delete gPrcBek[k];return gPrc[k]=o})()}
 const gPrcGir=(r,f)=>(r.i+r.x+r.y+r.r)>0&&(!f||String(r.f).toUpperCase()===f.toUpperCase());
 const gPrcKisa=(p,m)=>{const k=gKok(m)+'-';return gM(p).startsWith(k)&&p.length>k.length?p.slice(k.length):p};
@@ -1086,6 +1088,22 @@ function gMdl(k){const m=gMods()[k].m,ex=gPrcEx(m);if(!ex.length)return{ad:m,sec
  const L=[];R.forEach(r=>{L.push('p:'+r.ad,'i:'+r.i,'x:'+r.x);if(r.y)L.push('y:'+r.y);if(r.r)L.push('r:'+r.r);if(r.h)L.push('h:'+(r.h==2?'A':'S'));if(r.d)L.push('d:'+r.d);if(!r.a)L.push('a:N');if(r.f)L.push('f:'+r.f)});
  const ad=gKes(gKok(m),GAD-5)+'-P'+fnv3(L.join('|'));return{ad,sec:['=:model','m:'+ad,'c:'+gKes(m,20)].concat(L)}}
 const gMdlYaz=(L,MD)=>MD.forEach(x=>{if(x&&x.sec&&x.sec.length&&!L.includes('m:'+x.ad))L.push(...x.sec)});
+/* beden adları: siparişteki 3XL modelde X3L ya da XXXL olabilir; Batch modelde olmayan bedenli siparişi açamaz (SİPARİŞ YÜKLENEMEDİ).
+   Siparişe bedenin modeldeki adı yazılır (bedenler uygulamanın /model cevabında, parçalardan); modelde hiç yoksa göndermeden sorulur. */
+const bzN=s=>{s=String(s).toUpperCase().replace(/\s+/g,'');let m=s.match(/^(X+)([SL])$/);if(m)return m[1].length+'X'+m[2];
+ m=s.match(/^(\d+)X([SL])$/)||s.match(/^X(\d+)([SL])$/);if(m)return(+m[1])+'X'+m[2];return/^\d+$/.test(s)?String(+s):s};
+function bzEs(s,bz){if(!bz||bz.includes(s))return s;const u=String(s).toUpperCase().trim();let r=bz.filter(b=>b.toUpperCase().trim()===u);if(r.length==1)return r[0];
+ const n=bzN(s);r=bz.filter(b=>bzN(b)===n);return r.length==1?r[0]:null}
+const gBzL=m=>{const o=info&&info.gAr?gPrc[info.gAr+'|'+m]:null;return o&&o.bz&&o.bz.length?o.bz:null};
+async function gBzHazir(ms){if(!KHTTP||!info||!info.gAr)return;await Promise.all((ms||[...new Set(gMods().map(x=>x.m))]).map(m=>gPrcAl(info.gAr,m,true)))}
+/* siparişlerdeki bedenleri modeldeki adlarıyla yazar (parça seçimli MODEL-Pxxx'in bedenleri asıl modelinkidir); modelde bulunmayanları döndürür */
+function gBzYaz(L){const K={},E={};let s='',m='';
+ L.forEach((x,i)=>{if(x=='=:model'&&/^m:/.test(L[i+1]||'')&&/^c:/.test(L[i+2]||''))K[L[i+1].slice(2)]=L[i+2].slice(2)});
+ L.forEach((x,i)=>{if(x[0]=='='){s=x;m='';return}if(s!='=:order')return;if(x.startsWith('m:'))m=K[x.slice(2)]||x.slice(2);
+  else if(x.startsWith('s:')){const v=x.slice(2),r=bzEs(v,gBzL(m));if(r==null)(E[m]=E[m]||new Set).add(v);else L[i]='s:'+r}});
+ return E}
+function gBzSor(E){const k=Object.keys(E);return!k.length||confirm(k.map(m=>m+' modelinde '+[...E[m]].join(', ')+' bedeni yok. Modelin bedenleri: '+gBzL(m).join(' ')).join('\n')+'\n\nYine de gönderilsin mi?')}
+function gBzSorM(ms,need){const E={};ms.forEach(m=>{const bz=gBzL(m);if(bz)info.sizes.forEach((v,i)=>{if(need[i]&&bzEs(v,bz)==null)(E[m]=E[m]||new Set).add(v)})});return gBzSor(E)}
 
 /* ---- OTOPASTAL durumu: ayri (başka bilgisayar) | ayni (bu bilgisayar) | yok (sadece Gerber) | kapali (Gerber yok) ---- */
 let OTO='ayri';
@@ -1163,6 +1181,7 @@ async function araBasla(){if(!info)return;if(araSurer()||(gJob&&gJob.base&&!gSon
  const M=gMods(),W=M.map((_,k)=>gnum(gDefW(k)));for(let k=0;k<M.length;k++)if(!(W[k]>20)){alert((M.length>1?M[k].m+' için k':'K')+'umaş enini yaz (cm).');const e=$('aW'+(k?'2':''));e&&e.focus();return}
  const d=await gDir();if(!d)return;const tkE=setTk();if(tkE){alert(tkE);return}
  await gPrcHazir();const md=M.map((_,k)=>gMdl(k)),mer=md.find(x=>x.err);if(mer){alert(mer.err);return}
+ await gBzHazir();if(!gBzSorM([...new Set(M.map(x=>x.m))],info.sizes.map((_,i)=>info.O.some(o=>o[i]>0))))return;
  gYonHatirla();
  const P=+$('P').value||0,prm={sinir:sn,P:P>=2?P:0,W:W.map(w=>String(+w.toFixed(2))),T:+$('T').value,S:$('S').checked,kmin:+$('K').value||0,cap:Math.floor((+$('Y').value||0)/100*info.mtotal+1e-9),yp:+$('Y').value||0,
   pc:[...document.querySelectorAll('.pc:checked')].map(x=>+x.value),ban:ban.map(k=>k.split(',').map(Number)),fab:araFab(),s:M.map((_,k)=>araBilinen(k)),md};
@@ -1171,7 +1190,7 @@ async function araBasla(){if(!info)return;if(araSurer()||(gJob&&gJob.base&&!gSon
  gMdlYaz(L,M.map((_,k)=>prm.s[k]>0?null:araMd(prm,k)));
  M.forEach(({b},k)=>{if(prm.s[k]>0)return;const m=araMd(prm,k).ad,a=info.yon?info.sizes.map((_,i)=>b.ci.some(g=>info.O[g][i]>0)?1:0):a0,nm=gAsAd(m,info.yon?k*50:0);names.push(nm);map[nm]={k,a:a.join()};
   L.push('=:order','o:'+nm,'5:'+nm,'w:'+prm.W[k],'l:'+gLay(k),'a:'+gTb('a'),'b:'+gTb('b'),'g:'+gTb('g'),'j:C','m:'+m);if(prm.fab)L.push('0:'+prm.fab);a.forEach((v,j)=>{if(v)L.push('q:'+v,'s:'+info.sizes[j])})});
- if(gAdCift(names))return;const base=araBase('olc');
+ if(gAdCift(names))return;gBzYaz(L);const base=araBase('olc');
  try{await kPut('gelen/'+base+'.txt',enc1254(L.join('\r\n')+'\r\n'))}catch(e){alert('Köprüye gönderilemedi: '+e.message);return}
  gJob={kind:'ara',faz:'olcum',base,map,names,t:Date.now(),st:{asama:'gonderildi'},prm};araKaydet();araCiz();gPoll();if(sols[cur])show()}
 /* ölçüm pastalı yerleşti: bir adedin boyunu öğren, deneme pastallarına geç */
@@ -1199,6 +1218,7 @@ async function araDeneme(prm,R0){if(info.yon)return araDenemeY(prm,R0);const M=g
  if(Pmax<2)return hata('bu sınıra bir pastalda 2 adet bile sığmıyor (bir adet ≈ '+Math.round(umin)+' cm). Pastal boyu sınırını artır.');
  const PC=[];for(let p=2;p<=Pmax;p++)if(!prm.pc.includes(p))PC.push(p);if(!PC.length)return hata('işaretli istenmeyen asorti sayıları yüzünden denenecek asorti kalmadı.');
  const job=gJob,res=await gAraRun({n:info.n,O:info.mi.map(g=>info.O[g]),PC,T:prm.T,S:prm.S,tmax:40,kmin:prm.kmin,lock:[],ban:prm.ban,fix:false,cap:prm.cap,plus:1,lw:{w,max}});if(gJob!==job)return;
+ await gBzHazir();if(gJob!==job)return;
  if(info.tk)[...res.list,...res.plus].forEach(q=>q.pastals.forEach(p=>p.k=expandK(p.k)));
  if(!res.list.length)return hata('bu sınırlarla çözüm bulunamadı. Pastal boyu sınırını, Max + değerini ya da toplam fazla kesim yüzdesini biraz artırmayı dene.');
  const known=new Set(Object.keys(R0).map(q=>q.slice(q.indexOf('|')+1)).filter(a=>M.every((_,k)=>R0[k+'|'+a]))),{cands,comps}=araAday(res,w,sn,known);
@@ -1206,7 +1226,7 @@ async function araDeneme(prm,R0){if(info.yon)return araDenemeY(prm,R0);const M=g
  gMdlYaz(L,M.map((_,k)=>araMd(prm,k)));
  M.forEach((_,k)=>comps.forEach((a,i)=>{const m=araMd(prm,k).ad,nm=gAsAd(m,i+1);names.push(nm);map[nm]={k,a:a.join()};
   L.push('=:order','o:'+nm,'5:'+nm,'w:'+prm.W[k],'l:'+gLay(k),'a:'+gTb('a'),'b:'+gTb('b'),'g:'+gTb('g'),'j:C','m:'+m);if(prm.fab)L.push('0:'+prm.fab);a.forEach((v,j)=>{if(v)L.push('q:'+v,'s:'+info.sizes[j])})}));
- if(gAdCift(names))return hata('Gerber adları kısaltılınca çakıştı.');
+ if(gAdCift(names))return hata('Gerber adları kısaltılınca çakıştı.');gBzYaz(L);
  const ara=gAsImza(M,prm.W,prm.fab,M.map((_,k)=>araMd(prm,k)));
  if(!names.length){gJob={kind:'ara',faz:'deneme',base:'',map,names,cands,R0,t:Date.now(),st:{asama:'bitti',pastallar:[]},ara,prm,olc,done:true};if(gAraBitir())show();araCiz();return}
  const base=araBase('ara');try{await kPut('gelen/'+base+'.txt',enc1254(L.join('\r\n')+'\r\n'))}catch(e){return hata('köprüye gönderilemedi: '+e.message)}
@@ -1222,6 +1242,7 @@ async function araDenemeY(prm,R0){const M=gMods(),r=araR(),sn=prm.sinir,max=sn.m
  const az=G.find(x=>x.Pmax<2);if(az)return hata(az.b.title+': bu sınıra bir pastalda 2 adet bile sığmıyor (bir adet ≈ '+Math.round(az.umin)+' cm). Pastal boyu sınırını artır.');
  const PCs=G.map(x=>{const L=[];for(let p=2;p<=x.Pmax;p++)if(!prm.pc.includes(p))L.push(p);return L});if(PCs.some(L=>!L.length))return hata('işaretli istenmeyen asorti sayıları yüzünden denenecek asorti kalmadı.');
  const job=gJob,rs=await Promise.all(G.map((x,i)=>gAraRun({n:info.n,O:x.ci.map(g=>info.O[g]),PC:PCs[i],T:prm.T,S:prm.S,tmax:40,kmin:prm.kmin,lock:[],ban:prm.ban,fix:false,cap:Math.floor((prm.yp||0)/100*x.tot+1e-9),plus:1,lw:{w:x.w,max}})));if(gJob!==job)return;
+ await gBzHazir();if(gJob!==job)return;
  const bos=G.find((x,i)=>!rs[i].list.length);if(bos)return hata(bos.b.title+': bu sınırlarla çözüm bulunamadı. Pastal boyu sınırını, Max + değerini ya da toplam fazla kesim yüzdesini biraz artırmayı dene.');
  /* kat dizileri bütün renklere açılır, yönlü grubun pastalına y:1 */
  G.forEach((x,i)=>[...rs[i].list,...rs[i].plus].forEach(q=>q.pastals.forEach(p=>{const k=Array(info.G).fill(0);x.ci.forEach((g,j)=>k[g]=p.k[j]);p.k=k;if(x.b.id=='y')p.y=1})));
@@ -1230,7 +1251,7 @@ async function araDenemeY(prm,R0){const M=gMods(),r=araR(),sn=prm.sinir,max=sn.m
  G.forEach((x,i)=>{const known=new Set(Object.keys(R0).filter(q=>+q.slice(0,q.indexOf('|'))===x.k).map(q=>q.slice(q.indexOf('|')+1))),{cands,comps}=araAday(rs[i],x.w,sn,known,ARA_BUT_Y);gc.push(cands);
   comps.forEach((a,j)=>{const nm=gAsAd(araMd(prm,x.k).ad,x.k*50+j+1);names.push(nm);map[nm]={k:x.k,a:a.join()};
    L.push('=:order','o:'+nm,'5:'+nm,'w:'+prm.W[x.k],'l:'+gLay(x.k),'a:'+gTb('a'),'b:'+gTb('b'),'g:'+gTb('g'),'j:C','m:'+araMd(prm,x.k).ad);if(prm.fab)L.push('0:'+prm.fab);a.forEach((v,q)=>{if(v)L.push('q:'+v,'s:'+info.sizes[q])})})});
- if(gAdCift(names))return hata('Gerber adları kısaltılınca çakıştı.');
+ if(gAdCift(names))return hata('Gerber adları kısaltılınca çakıştı.');gBzYaz(L);
  const ara=gAsImza(M,prm.W,prm.fab,M.map((_,k)=>araMd(prm,k))),cands=gc.flat();
  if(!names.length){gJob={kind:'ara',faz:'deneme',base:'',map,names,cands,gc,R0,t:Date.now(),st:{asama:'bitti',pastallar:[]},ara,prm,olc,done:true};if(gAraBitir())show();araCiz();return}
  const base=araBase('ara');try{await kPut('gelen/'+base+'.txt',enc1254(L.join('\r\n')+'\r\n'))}catch(e){return hata('köprüye gönderilemedi: '+e.message)}
@@ -1297,7 +1318,7 @@ async function gSend(v){if(!info.gAr){alert('Müşteri klasörünü listeden se�
  /* önceki gönderim durduysa (aynı ad var, iptal…) en verimli asorti denemeleri silinmedi: yeniden yerleştirmeden kopyalansın */
  if(!info.gAs&&gJob&&gJob.as&&['hata','iptal'].includes((gJob.st||{}).asama))info.gAs=gJob.as;
  const v0=info.gSeri||0,geri=()=>{info.gSeri=v0};if(v!=null)info.gSeri=v;
- await gPrcHazir();const g=gBuild();if(!g)return geri();const d=await gDir();if(!d)return geri();
+ await gPrcHazir();await gBzHazir();const g=gBuild();if(!g)return geri();const d=await gDir();if(!d)return geri();
  const z=new Date(),pd=x=>String(x).padStart(2,'0'),base=(trn(info.art)||'siparis').replace(/[^A-Za-z0-9-]/g,'')+'_'+z.getFullYear()+pd(z.getMonth()+1)+pd(z.getDate())+'-'+pd(z.getHours())+pd(z.getMinutes())+pd(z.getSeconds());
  try{await kPut('gelen/'+base+'.txt',g.data)}catch(e){geri();alert('Köprüye gönderilemedi: '+e.message);return}
  gJob={base,map:g.map,names:g.names,kq:g.kq||[],seri:info.gSeri||0,as:info.gAs||null,t:Date.now(),st:{asama:'gonderildi'}};try{localStorage.setItem(JK,JSON.stringify(gJob))}catch(e){}
