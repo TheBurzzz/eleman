@@ -645,7 +645,8 @@ async function xOku(id){xSync();const x=xt.find(q=>q.id==id);if(!x||!x.res||!x.r
  o.l=nl(j.boy_cm.toFixed(2));o.b=String(Math.round(j.boy_cm/pc));o.v=String(j.verim.toFixed(2)).replace('.',',');o.nm=nm;
  x.okuMsg='<div class="m" style="margin-top:6px;color:#18794e">✔ '+esc(nm)+' · boy '+esc(o.l)+' · verim %'+esc(o.v)+' · en '+String(j.en_cm).replace('.',',')+' cm → tabloya yazıldı</div>';xDraw()}
 /* HZ-BAS: Hızar yerleşim önizlemesi. Gerber'in açtığı boş pastalı okur (parça şekilleri, takımlar), parçaları kullanıcının usulüyle dizer:
-   bölümler = tablonun asortileri (aralarına enine çizgi), bölümün içinde enine sıralar (sıraların arası düz kesilir), aynı beden bir arada,
+   bölümler = tablonun asortileri (aralarına enine çizgi), bölümün içinde enine sıralar (sıraların arası düz kesilir) ya da kumaşın eni
+   boyunca sütunlar (parçalar alttan üste birbirinin içine; hangisi kısaysa), aynı beden bir arada,
    büyükten küçüğe, takımın parçaları hep birlikte döner, parçalar arası 1 mm (Gerber'in tamponu). Gerber'e hiçbir şey yazmaz. */
 const HZ={DY:0.05,G:0.1,K:0.05};
 const hzSx=(v,b)=>v&(1<<(b-1))?v-(1<<b):v;
@@ -695,7 +696,7 @@ function hzProf(P,dx,dy,y0,n){const D=HZ.DY,L=new Float64Array(n).fill(Infinity)
   const lo=Math.min(y1,y2),hi=Math.max(y1,y2),x1=a[0]+dx,x2=b[0]+dx,s=Math.max(0,Math.ceil((lo-y0)/D-.5)),e=Math.min(n-1,Math.ceil((hi-y0)/D-.5)-1);
   for(let i=s;i<=e;i++){const x=x1+(y0+(i+.5)*D-y1)*(x2-x1)/(y2-y1);if(x<L[i])L[i]=x;if(x>R[i])R[i]=x}}return[L,R]}
 const hzSira=(y0,h,x0)=>{const n=Math.ceil(h/HZ.DY)+1;return{y0,n,sag:new Float64Array(n).fill(-1e9),son:x0}};
-function hzKoy(S,P,xmin){const k=hzKutu(P),dy=S.y0-k[1],[L]=hzProf(P,0,dy,S.y0,S.n);let v=-1e9;
+function hzKoy(S,P,xmin,dy0){const k=hzKutu(P),dy=dy0===undefined?S.y0-k[1]:dy0,[L]=hzProf(P,0,dy,S.y0,S.n);let v=-1e9;
  for(let i=0;i<S.n;i++)if(L[i]<Infinity){const w=S.sag[i]-L[i];if(w>v)v=w}
  const dx=Math.max(v,xmin-k[0]),[,R]=hzProf(P,dx,dy,S.y0,S.n),m=Math.round(HZ.G/HZ.DY),sag=S.sag.slice();
  for(let i=0;i<S.n;i++)if(R[i]>-Infinity)for(let j=Math.max(0,i-m);j<=Math.min(S.n-1,i+m);j++){const d=(j-i)*HZ.DY,w=R[i]+Math.sqrt(Math.max(0,HZ.G*HZ.G-d*d));if(w>sag[j])sag[j]=w}
@@ -757,12 +758,36 @@ function hzTipBant(T,en,x0,don){const tip=new Map();
     for(const o of v.slice(i0,i0+cnt)){const r=hzKoy(S,o.P,xb);S={y0:y,n:S.n,sag:r.sag,son:r.son};yer.push({t:o.t,tip:o.tip,P:o.P,dx:r.dx,dy:r.dy,don:o.don})}
     i0+=cnt;son=Math.max(son,S.son);y+=h[k]}});xb=son+HZ.G});
  return{yer,son:xb-HZ.G}}
+/* C) sütunlar: bölümün parçaları kumaşın eni boyunca alttan üste, büyük bedenden küçüğe üst üste dizilir; her parça bir
+   öncekinin içine oturur (yönsüzde bir düz bir dönük gelebilir), sütunun soluna dayalı; sütun dolunca yanına yeni sütun.
+   Sıra ve yön seçimi küçük bir ışın aramasıyla (her adımda en alçak kalan birkaç dizilim tutulur). */
+function hzSutunDuzen(T,en,x0,secenek){const sin=hzSiniflar(T),tp=P=>P.map(([x,y])=>[y,x]),ust=en-HZ.K;
+ const h=Math.max(...T.flatMap(t=>t.P.map(hzGen)));if(Math.max(...T.flatMap(t=>t.P.map(hzYuk)))>ust-HZ.K+1e-9)return null;
+ const U=[];T.forEach(t=>{const g=new Map();t.P.forEach((p,i)=>{const c=sin[t.tip[i]];if(!g.has(c))g.set(c,[]);g.get(c).push({tip:t.tip[i],P:p})});
+  g.forEach((v,c)=>U.push({t,c,v:v.sort((a,b)=>hzAlan(b.P)-hzAlan(a.P))}))});
+ U.sort((a,b)=>a.c-b.c||hzBno(b.t.bd)-hzBno(a.t.bd)||a.t.b-b.t.b);const grp=U.map(u=>u.c+'|'+u.t.bd);
+ /* parçayı sütunda en alçak yere: sola dayalı; dar parça sağa da denenir */
+ const yer1=(S,Q)=>{const k=hzKutu(Q),a=hzKoy(S,Q,HZ.K);if(k[3]-k[1]>.6*h)return a;const b=hzKoy(S,Q,HZ.K,S.y0+h-k[3]);return k[2]+b.dx<k[2]+a.dx-1e-6?b:a};
+ const koy=(st,u,d)=>{let S=st.S,y0=st.y0,mx=st.mx;const yer=st.yer.slice();
+  for(const o of u.v){const P=d?hzDon(o.P):o.P,Q=tp(P),k=hzKutu(Q);let r=yer1(S,Q);
+   if(r.son>ust+1e-9){y0=mx+HZ.G;S=hzSira(y0,h,HZ.K);r=yer1(S,Q)}
+   S={y0:S.y0,n:S.n,sag:r.sag,son:r.son};mx=Math.max(mx,k[3]+r.dy);yer.push({t:u.t,tip:o.tip,P,dx:r.dy,dy:r.dx,don:!!d})}
+  return{S,y0,mx,yer}};
+ let isin=[{S:hzSira(x0,h,HZ.K),y0:x0,mx:x0,yer:[],kul:new Uint8Array(U.length),yon:new Map(),sc:0}];
+ for(let adim=0;adim<U.length;adim++){const yeni=[];
+  for(const st of isin){let i0=0;while(st.kul[i0])i0++;const g=grp[i0],gor=new Set();
+   for(let i=i0;i<U.length&&grp[i]===g;i++){if(st.kul[i])continue;const u=U[i],sabit=st.yon.has(u.t),ds=sabit?[st.yon.get(u.t)]:secenek(u.t);
+    for(const d of ds){const key=d+(sabit?'s':'');if(gor.has(key))continue;gor.add(key);
+     const r=koy(st,u,d),kul=st.kul.slice(),yon=new Map(st.yon);kul[i]=1;yon.set(u.t,d);yeni.push(Object.assign(r,{kul,yon,sc:r.y0*1e4+r.S.son}))}}}
+  yeni.sort((a,b)=>a.sc-b.sc);isin=yeni.slice(0,6)}
+ isin.sort((a,b)=>a.mx-b.mx||a.sc-b.sc);return{yer:isin[0].yer,son:isin[0].mx}}
 /* bir bölüm: yönlüde takımlar dönmez; yönsüzde "en verimli" (takım takım iki yön de denenir) ya da Gerber'in verdiği yön */
 function hzBolum(T,en,x0,yonsuz,gerberYon){T=T.slice().sort((a,b)=>hzBno(b.bd)-hzBno(a.bd)||a.b-b.b);
  const sec=!yonsuz?()=>[0]:gerberYon?t=>[t.don?1:0]:()=>[0,1],a=hzSiraDuzen(T,en,x0,sec);
  let b=hzTipBant(T,en,x0,yonsuz&&gerberYon?t=>t.don:()=>false);
  if(yonsuz&&!gerberYon){const b2=hzTipBant(T,en,x0,t=>t.don);if(b2&&(!b||b2.son<b.son))b=b2}
- if(!a)return b;return b&&b.son-x0<(a.son-x0)*.98?b:a}
+ let en_=!a?b:b&&b.son-x0<(a.son-x0)*.98?b:a;const c=hzSutunDuzen(T,en,x0,sec);
+ if(c&&(!en_||c.son-x0<(en_.son-x0)*.995))en_=c;return en_}
 function hzYerlestir(m,B,yonsuz,gerberYon){let x0=HZ.K;const yer=[],cz=[];
  for(const T of B){const r=hzBolum(T,m.en,x0,yonsuz,gerberYon);yer.push(...r.yer);cz.push(r.son+HZ.K);x0=r.son+HZ.G}
  const boy=cz.pop()||0,alan=yer.reduce((a,o)=>a+hzAlan(o.P),0);return{yer,cizgi:cz,boy,verim:boy>0?alan/(boy*m.en)*100:0}}

@@ -1035,6 +1035,30 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     durumun eskisini silmesi, yerinde yazma (kısa metin, Türkçe), taşınamayan dosyanın sonra taşınması; `test_kopru.ps1` 14/14; bütün .ps1
     sözdizimi temiz. (Linux'ta yer değiştirme kilitle engellenemediği için yerinde yazmaya geçiş ayrıca denendi.) `kontrol.py` tamam.
 
+- 2026-12-08 akşam (Eleman sohbeti, kullanıcının isteğiyle AA'da): **Eleman 3.10.4**, hızar önizlemesine sütun dizilişi. Kullanıcı:
+  "bazı yanlış dizilimlerin var hızarda ama yazarak nasıl anlatırım bilmiyorum" ve ekran videosu verdi (`Kalıp Çizim Videoları\bandicam
+  2026-12-08 17-19-40-317.mp4`, 138 sn, sessiz): BETZIALINA-URT-H (SORGEN30, 3 asorti, 24 hilal biçimli ON-PRZ parçası, yönsüz).
+  - Videoda: Eleman önizlemesi "boy 106,0 cm · verim %22,2" (Gerber'in yönü). Kullanıcı Gerber'de her asortiyi kumaşın ENİ boyunca TEK
+    SÜTUN yapıyor: alt kenardan (y=0,05) başlayıp en büyük bedenden küçüğe yukarı; parçalar sütunun soluna dayalı (kutu solu = bölüm
+    başı + 0,05); bir düz bir 180° dönük (Gerber'in 0x2000 yönü aynen; aynı bedenin hangi takımının önce geleceğini yön sırayla
+    değişecek şekilde seçiyor) ve birbirinin içine oturuyor (komşu parçalar arası 0,13 cm = Gerber'in DM'si; dikey adım ~19 cm,
+    parça kutusu ~25 cm). Bölüm genişliği = en geniş parça + 0,1; çizgi bölüm sonu + 0,05. Sonuç 70,26 cm, %33,5 (markajm.mar 4.
+    yuva, mextamz.mex; okundu, hiçbir şey yazılmadı).
+  - Eski motor yalnız enine sıralar (A) ve tip bantları (B) deniyordu: parçalar X boyunca sıkıştırılıyor, sıralar arası iç içe
+    geçemiyordu → 106,0 / 107,0 cm.
+  - Yeni C) `hzSutunDuzen`: parçalar sütunda Y boyunca sıkıştırılır (koordinatlar yer değiştirilip aynı profil makinesi `hzKoy`
+    kullanılır; `hzKoy`'a isteğe bağlı `dy0` eklendi, dar parça sütunun sağına da denenir), sıra = sınıf, büyük beden → küçük, takım;
+    aynı (sınıf, beden) grubunda hangi takımın ve hangi yönün geleceği 6 genişlikli ışın aramasıyla (puan: sütun başı, sonra sütunun
+    üstü); sütun dolunca yanına yeni sütun. `hzBolum` A/B'den iyisini seçtikten sonra C %0,5'ten fazla kısaysa C'yi alır.
+  - Sonuç (sayfanın kendi motoruyla, node; bölümler tablodan): BETZIALINA 70,3 cm hem "En verimli" hem "Gerber'in yönü" (kullanıcınınki
+    70,26; sıra ve yönler birebir aynı). Diğer örnekler değişmedi (MALIND 98,5 / Gerber yönü 103,2, JULICKA 114,4, LEONA 237,5, MENNIKA
+    45,5, ANDYRIE 163,4 / 180,0, KATRINA 110,6 / 119,5, KIM-JACKET 310,2); kullanıcının çizgileriyle bölünen 11 hızar pastalında C yalnız
+    BETZIALINA'da seçiliyor. Zorla C ile dizilen bütün örneklerde çakışma yok.
+  - Denendi: `t_hizar.py` 12/12, `t_tire` 17/17, `t_gelismis` 11/11, `t_ek` 4/4, `kontrol.py` tamam.
+  - Görülen ama yapılmayan (karışık işler, ANDYLINA-URT-H 290,7 / 280,3, KIM-JACKET 310,2 / 286,9): kullanıcı yaka parçalarını takım
+    takım (Ü A Ü A) aynı sıraya koyuyor, küçük parçaları (ayak) sıranın sonuna; dikdörtgenleri bölümün sonunda kumaşın eni boyunca
+    sütunlara diziyor (aynı beden üst üste). Program bu işlerde tip bantlarını seçiyor (Ü ayrı, A ayrı bant; dikdörtgenler sıra sıra).
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve

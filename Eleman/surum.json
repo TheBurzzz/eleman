@@ -1,8 +1,8 @@
 {
- "surum": "3.10.3",
+ "surum": "3.10.4",
  "tarih": "2026-12-08",
  "notlar": [
-  "Asorti · Gerber işi bittiği hâlde \"sürüyor\" görünüp güncellemeyi engelleyebiliyordu (iş dosyası o an başka bir programda açıktı); artık iş durumu her hâlükârda yazılıyor",
-  "Asorti · Ek asorti tablolarında da istenmeyen asorti sayıları var (1'li–8'li): işaretlenen sayıda parçalı pastal kullanılmaz"
+  "Asorti · Hızar yerleşim önizlemesi: parçalar gerektiğinde kumaşın eni boyunca sütun hâlinde, alttan üste büyükten küçüğe ve birbirinin içine oturarak (bir düz bir dönük) diziliyor; BETZIALINA'da 106 cm yerine 70,3 cm",
+  "Asorti · Gerber işi bittiği hâlde \"sürüyor\" görünüp güncellemeyi engelleyebiliyordu (iş dosyası o an başka bir programda açıktı); artık iş durumu her hâlükârda yazılıyor"
  ]
 }
