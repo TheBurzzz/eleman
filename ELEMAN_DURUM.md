@@ -944,6 +944,13 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     inert), açılış 60 ms arayla 0 → 16 → 120 → 327 → 441 → 529 → 567 → 594 → 604 px, kapanış tersi; tablo seçimi kaydı; menü yeniden
     açılınca hemen kapalı; menü 1103 → 498 px; açık / koyu ekran görüntüleri. `kontrol.py` tamam.
 
+- 2026-12-08 öğleden sonra (Eleman sohbeti, kullanıcının isteğiyle AA'da): **Eleman 3.9.6**, ek satır düğmeleri (kullanıcı: "Ek satırlar
+  (Biye, Hızar…) bölümüne kontrast biye, telalı biye eklensin; hızar çıkartılsın; sırasıyla biye, kontrast biye, telalı biye olarak
+  gözüksün; başka satır ekle butonu da kalsın"). Kullanıcı 3.9.5'e güncellemişti.
+  - `#st3`: + BİYE, + KONTRAST BİYE, + TELALI BİYE, + Başka satır (`exAdd`); başlık "Ek satırlar (Biye…)". Satırların Excel'e yazılışı ve
+    Excel'den okunuşu değişmedi (genel "AD: değer"; adlara özel işlem yok).
+  - Denendi (`/home/claude/test_aa/t_ek.py` 4/4): düğme sırası, başlık, dört satır sırayla (değerler CM'li), ekran görüntüsü. `kontrol.py` tamam.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve
