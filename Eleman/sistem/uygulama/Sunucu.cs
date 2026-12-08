@@ -251,6 +251,8 @@ namespace AsortiAraci
                         return;
                     case "pastal": Pastal(ctx); return;
                     case "pastal-veri": PastalVeri(ctx); return;
+                    case "hizar-liste": HizarListe(ctx); return;
+                    case "hizar-hafiza": HizarHafiza(ctx, m); return;
                     case "model": Model(ctx); return;
                     case "gerber-tablo": GerberTablo(ctx); return;
                     case "gerber/tara": GerberTara(ctx, m); return;
@@ -470,9 +472,126 @@ namespace AsortiAraci
                 long o; string mesaj;
                 byte[] s = PastalKaydi(al, pa, out o, out mesaj);
                 if (s == null) { JsonYanit(ctx, Json.H("var", false, "mesaj", mesaj)); return; }
-                JsonYanit(ctx, Json.H("var", true, "ad", pa.ToUpperInvariant(), "ofs", o, "veri", Convert.ToBase64String(s)));
+                OrderedDictionary y = Json.H("var", true, "ad", pa.ToUpperInvariant(), "ofs", o, "veri", Convert.ToBase64String(s));
+                if (Sorgu(ctx, "cizgi") == "1") y["cizgi"] = PastalCizgileri(al, pa);
+                JsonYanit(ctx, y);
             }
             catch (Exception ex) { JsonYanit(ctx, Json.H("var", false, "mesaj", ex.Message)); }
+        }
+
+        // Hızar hafızası: depolama alanlarındaki hızar pastallarının listesi (adı -H ile biten, silinmemiş kayıtlar).
+        // alan boşsa alanların adları. Yalnız okunur; Gerber'e hiçbir şey yazılmaz.
+        void HizarListe(HttpListenerContext ctx)
+        {
+            string al = Sorgu(ctx, "alan"), st = Path.Combine(A.Depo, "storage");
+            try
+            {
+                if (al.Length == 0)
+                {
+                    List<object> L = new List<object>();
+                    if (Directory.Exists(st))
+                        foreach (string d in Directory.GetDirectories(st))
+                            if (File.Exists(Path.Combine(Path.Combine(d, "data"), "mark.ctl"))) L.Add(Path.GetFileName(d));
+                    JsonYanit(ctx, Json.H("var", true, "alanlar", L));
+                    return;
+                }
+                if (!Regex.IsMatch(al, "^[^\\\\/:*?\"<>|]+$") || al.Contains("..")) { JsonYanit(ctx, Json.H("var", false, "mesaj", "gecersiz ad")); return; }
+                string ctl = Path.Combine(Path.Combine(Path.Combine(st, al), "data"), "mark.ctl");
+                if (!File.Exists(ctl)) { JsonYanit(ctx, Json.H("var", false, "mesaj", al + " klasoru bulunamadi")); return; }
+                // d: mark.ctl'nin son yazılma zamanı; sayfa bir öncekini gönderirse ve değişmemişse dosya okunmaz
+                string zaman = (new FileInfo(ctl).LastWriteTimeUtc.Ticks / 10000).ToString(CultureInfo.InvariantCulture);
+                if (Sorgu(ctx, "d") == zaman) { JsonYanit(ctx, Json.H("var", true, "alan", al, "d", zaman, "ayni", true)); return; }
+                byte[] c = Dosya.PaylasimliOku(ctl);
+                Encoding lat = Encoding.GetEncoding(28591);
+                List<object> liste = new List<object>();
+                for (int i = 0; i + 64 <= c.Length; i += 64)
+                {
+                    if (c[i + 25] != 0) continue;   // silinmiş kayıt
+                    string n = lat.GetString(c, i, 20).Split('\0')[0].Trim();
+                    if (n.Length == 0 || !Regex.IsMatch(n, "-H\\d*$", RegexOptions.IgnoreCase)) continue;
+                    liste.Add(Json.H("ad", n, "t", (long)BitConverter.ToUInt32(c, i + 30), "kim", lat.GetString(c, i + 54, 3).Split('\0')[0].Trim()));
+                }
+                JsonYanit(ctx, Json.H("var", true, "alan", al, "d", zaman, "liste", liste));
+            }
+            catch (Exception ex) { JsonYanit(ctx, Json.H("var", false, "mesaj", ex.Message)); }
+        }
+
+        // pastalda çizilen çizgiler (mext.ctl -> mext???.mex, 28. bölüm): her çizgi [en küçük x, en küçük y, en büyük x, en büyük y] cm
+        List<object> PastalCizgileri(string alan, string ad)
+        {
+            List<object> L = new List<object>();
+            try
+            {
+                string dd = Path.Combine(Path.Combine(Path.Combine(A.Depo, "storage"), alan), "data"), ctl = Path.Combine(dd, "mext.ctl");
+                if (!File.Exists(ctl)) return L;
+                byte[] c = Dosya.PaylasimliOku(ctl);
+                Encoding lat = Encoding.GetEncoding(28591);
+                string ek = null; int slot = 0; ad = ad.ToUpperInvariant();
+                for (int i = 0; i + 64 <= c.Length; i += 64)
+                {
+                    if (c[i + 25] != 0) continue;
+                    if (lat.GetString(c, i, 20).Split('\0')[0].Trim().ToUpperInvariant() == ad) { ek = lat.GetString(c, i + 20, 3); slot = c[i + 23]; }
+                }
+                if (ek == null) return L;
+                string f = Path.Combine(dd, "mext" + ek + ".mex");
+                if (!File.Exists(f)) return L;
+                byte[] mm = Dosya.PaylasimliOku(f);
+                if (16 + 64 * slot + 8 > mm.Length) return L;
+                long o = BitConverter.ToUInt32(mm, 16 + 64 * slot), u = BitConverter.ToUInt32(mm, 20 + 64 * slot);
+                if (u < 160 || o + u > mm.Length) return L;
+                long b28 = BitConverter.ToInt32(mm, (int)o + 4 * 28) - o, son = u;
+                if (b28 <= 0 || b28 >= u) return L;
+                for (int k = 0; k < 40; k++) { long v = BitConverter.ToInt32(mm, (int)o + 4 * k) - o; if (v > b28 && v < son) son = v; }
+                for (long i = o + b28; i + 5 <= o + son; )
+                {
+                    int n = mm[i + 3];
+                    if (mm[i] == 1 && mm[i + 1] == 0 && mm[i + 2] == 3 && n >= 2 && n <= 16 && i + 5 + 8 * n <= o + son)
+                    {
+                        double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
+                        for (int k = 0; k < n; k++)
+                        {
+                            double x = BitConverter.ToInt32(mm, (int)(i + 5 + 8 * k)) * 2.54e-4, y = BitConverter.ToInt32(mm, (int)(i + 9 + 8 * k)) * 2.54e-4;
+                            x0 = Math.Min(x0, x); y0 = Math.Min(y0, y); x1 = Math.Max(x1, x); y1 = Math.Max(y1, y);
+                        }
+                        L.Add(new List<object> { Math.Round(x0, 2), Math.Round(y0, 2), Math.Round(x1, 2), Math.Round(y1, 2) });
+                        i += 5 + 8 * n;
+                    }
+                    else i++;
+                }
+            }
+            catch { }
+            return L;
+        }
+
+        // hızar hafızası: Eleman'ın kullanıcının hızar pastallarından öğrendikleri (kurulum klasöründe hizar_hafiza.json)
+        static readonly object hafizaKilit = new object();
+        void HizarHafiza(HttpListenerContext ctx, string m)
+        {
+            string f = Yer.Yol("hizar_hafiza.json");
+            if (m == "GET")
+            {
+                byte[] v = null;
+                lock (hafizaKilit) { try { if (File.Exists(f)) v = File.ReadAllBytes(f); } catch { } }
+                Yanit(ctx, 200, v ?? Dosya.Utf8.GetBytes("{}"), "application/json; charset=utf-8", null);
+                return;
+            }
+            if (m != "POST") { Yanit(ctx, 405); return; }
+            byte[] veri = Govde(ctx);
+            if (veri.Length > 40 * 1024 * 1024) { JsonYanit(ctx, Json.H("hata", "cok buyuk")); return; }
+            string metin = Dosya.Utf8.GetString(veri);
+            IDictionary d = null;
+            try { d = Json.Oku(metin) as IDictionary; } catch { }
+            if (d == null || !d.Contains("k")) { JsonYanit(ctx, Json.H("hata", "gecersiz")); return; }
+            lock (hafizaKilit)
+            {
+                try
+                {
+                    if (File.Exists(f) && (DateTime.Now - new FileInfo(f).LastWriteTime).TotalMinutes > 30) File.Copy(f, Yer.Yol("hizar_hafiza.onceki.json"), true);
+                    Dosya.GuvenliYaz(f, metin, Dosya.Utf8);
+                }
+                catch (Exception ex) { Kayit.Yaz("hizar hafizasi yazilamadi: " + ex.Message); JsonYanit(ctx, Json.H("hata", ex.Message)); return; }
+            }
+            JsonYanit(ctx, Json.H("ok", true));
         }
 
         // depolama alanındaki mark.ctl -> mark???.mar: pastalın kaydı (bayt dizisi) ve kaydın dosyadaki yeri

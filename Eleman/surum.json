@@ -1,8 +1,8 @@
 {
- "surum": "3.10.4",
+ "surum": "3.11.0",
  "tarih": "2026-12-08",
  "notlar": [
-  "Asorti · Hızar yerleşim önizlemesi: parçalar gerektiğinde kumaşın eni boyunca sütun hâlinde, alttan üste büyükten küçüğe ve birbirinin içine oturarak (bir düz bir dönük) diziliyor; BETZIALINA'da 106 cm yerine 70,3 cm",
-  "Asorti · Gerber işi bittiği hâlde \"sürüyor\" görünüp güncellemeyi engelleyebiliyordu (iş dosyası o an başka bir programda açıktı); artık iş durumu her hâlükârda yazılıyor"
+  "Asorti · Hızar hafızası: Eleman, Gerber'de kaydettiğin hızar pastallarını arka planda okuyup öğreniyor (Gerber'e bir şey yazmaz). Aynı parçalı bir bölüm gelince önizleme senin dizişini gösteriyor; «Senin dizişin / Programın» ile değişir",
+  "Asorti · Hızar yerleşim önizlemesi: parçalar gerektiğinde kumaşın eni boyunca sütun hâlinde, alttan üste büyükten küçüğe ve birbirinin içine oturarak (bir düz bir dönük) diziliyor; BETZIALINA'da 106 cm yerine 70,3 cm"
  ]
 }

@@ -1059,7 +1059,46 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     takım (Ü A Ü A) aynı sıraya koyuyor, küçük parçaları (ayak) sıranın sonuna; dikdörtgenleri bölümün sonunda kumaşın eni boyunca
     sütunlara diziyor (aynı beden üst üste). Program bu işlerde tip bantlarını seçiyor (Ü ayrı, A ayrı bant; dikdörtgenler sıra sıra).
 
+- 2026-12-08 gece (Eleman sohbeti, kullanıcının isteğiyle AA'da): **Eleman 3.11.0**, hızar hafızası. Kullanıcı: "her şeyi benim hızar
+  pastallarımdan ilham alarak bir öğren ve bir zeka geliştir … her yapılanı öğrenen bir beyni olsun programın"; yarından sonra hızar
+  pastallarının videolarını atacak (izleyip kuralları düzeltmek bizde).
+  - Bu sırada iş bilgisayarı bağlı değildi (oturum ev bilgisayarına, desktop-jd1b05b, bağlandı), Gerber depoyu toplu okuyamadım. Onun
+    yerine öğrenmeyi Eleman'ın kendisi yapıyor; geliştirme elimdeki 11 hızar pastalıyla (SORGEN30, BELLADI, COUNTRY, DEERB-27, LAFIANCE,
+    LYKKA-30) sınandı. SORGEN30'da tek başına 54 hızar pastalı var (hepsi ILK), bütün alanlarda bin(ler) olabilir.
+  - Sunucu (salt okunur): `/hizar-liste` (alan boşsa alan adları; alan verilirse adı `-H\d*$` olan silinmemiş kayıtlar: ad, t = mark.ctl
+    @30, kim = @54; `d` = mark.ctl'nin yazılma zamanı, sayfa aynı `d`yi gönderirse dosya okunmaz, `ayni:true`), `/pastal-veri?…&cizgi=1`
+    (kayda ek olarak çizgiler: mext.ctl -> mext???.mex 28. bölüm, her çizgi [x0,y0,x1,y1] cm; Python cizgi.py ile aynı sonuç, mono ile
+    sınandı), `/hizar-hafiza` GET / POST (kurulum klasöründe `hizar_hafiza.json`, 30 dakikada bir `hizar_hafiza.onceki.json` yedeği,
+    40 MB sınırı; güncelleme dosyaya dokunmaz).
+  - Sayfa: `hzhOgren` açılıştan 90 sn sonra, sonra 20 dakikada bir ve her önizlemede 4 sn sonra çalışır (aynı anda bir tane): alanları sırayla
+    sorar (250 ms arayla), değişmiş alanın yeni / değişmiş hızar pastallarını birer birer okur (900 ms arayla), `hzhCikar` ile kaydeder:
+    tp = tipler [ad, beden, en, boy], bl = çizgilerle ayrılan bölümler, parça [tip, takım, yön kodu (fl&7), x (bölüm başından kutu ortası),
+    y]. Yerleştirilmemiş pastal `{bos:1}`. 60 yeni kayıtta / alan sonunda (≥10) / tur sonunda yazar; 6000 kayıttan fazlası en eskiden atılır.
+    `hzCoz`'a y (@14), `hzTakimlar`'a B (aynasız taban şekiller) ve SK (şekli okunamayan parça adları) eklendi; yerleştirilmiş pastalın
+    dikdörtgen yedeğinden 0,05 tampon düşülür.
+  - Kullanım (`hzhBolum`, `hzYerlestir(…, haf)`): bölümün parça adları (çoklu küme) hafızada varsa, en çok kaydı olan baş harflerin
+    (kim) kayıtları, yeniden eskiye: (1) birebir: aynı beden + aynı parça takımları (Gerber yönünde dönük takımlar onun dönük
+    takımlarına), parça boyutları ±0,25, ene sığıyor -> onun konumları aynen, her zaman seçilir; (2) yapısıyla: takımlar büyükten küçüğe
+    eşlenir, yön onun (Gerber yönünde takımın dönüşü), bölümü x boşluklarıyla bloklara, blokları %80 / %60 örtüşmeyle sıralara ya da
+    sütunlara ayırıp onun sırasıyla `hzKoy` ile yeniden sıkıştırır, her blokta kısası; ilk 8 benzerin en kısası, programınkinden en çok %5
+    uzunsa seçilir. Önizlemede karşılığı olan bölüm varsa "Senin dizişin / Programın" (localStorage `eleman-hz-haf`), başlığın ipucunda
+    hafızadaki pastal sayısı; şekli okunamayan parçalar kesik çizgili, soluk.
+  - Sonuçlar (node, sayfanın motoru): pastalın kendisi hafızadayken 11 pastalın hepsinde onun boyu (KATRINA 117,4, KIM-JACKET 286,9,
+    MENNIKA 45,5, LEONA 233,9, ANDYRIE 166,2, ANDYLINA 280,3, BETZIALINA 70,3, JULICKA 115,2, MALIND 103,2 …; Gerber yönünde ANDYRIE
+    onunkiyle uyuşmadığı için programın). Yalnız bir bölümü hafızadayken diğer bölümler: MALIND onun bölüm boylarının aynısı (24,9 /
+    25,4 / 26,5 / 25,9), KIM 95,5–97,1 (onunki 95,3–95,7), BETZIALINA, MENNIKA aynı, JULICKA 44,3 (44,1); ANDYRIE ve bazı ANDYLINA
+    yeniden sıkıştırmaları uzun (%5 kuralı eliyor).
+  - Sınandı: `t_hafiza.py` 14/14 (öğrenme turu, değişmeyen pastal / alan yeniden okunmuyor, önizleme 103,2 = onun MALIND'i, "Programın"
+    98,5, seçim hatırlanıyor), `t_hizar` 12/12, `t_tire` 17/17, `t_gelismis` 11/11, `t_ek` 4/4, `kontrol.py`, C# derlemesi (yalnız
+    KopruIcte'nin bilinen PowerShell hataları).
+  - Bilinen: ANDYLINA-ARKA-AYPARC (ay parçası) dış çizgisi çözülemiyor (alan tutmuyor; 0xa0 + önek 0x19 özel kaydından sonra kayıyor),
+    kutusuyla çiziliyor, birebir dizişte kutular üst üste görünür.
+
 ## Sıradaki işler
+- Hızar (kullanıcının isteği, 8 Aralık gece): videolarını izleyip kuralları pekiştir; iş bilgisayarı bağlanınca `hizar_hafiza.json`'u
+  alıp bütün hızar pastallarına toplu bak (hangi yapı hangi parçada, programın dizişi nerede ayrılıyor). Yeni modeller için: yaka
+  parçaları takım takım aynı sırada, ayaklar sıranın sonunda, dikdörtgenler bölüm sonunda eni boyunca sütun (KIM-JACKET, ANDYLINA);
+  ay parçası (AYPARC) dış çizgisini çöz.
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve
    Release oluşturulamıyor (git vekili etiket itmeye 403, API Release yazmaya izin vermiyor); işi Actions yapar:

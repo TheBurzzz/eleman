@@ -677,13 +677,13 @@ function hzCoz(b64,ofs){const s=atob(b64),u8=new Uint8Array(s.length);for(let i=
    const c=u8[r0+72],bd=c&&c<65&&!u8[r0+73]?String(c):str(r0+72,8),alan=f(r0+56)*6.4516;let P=hzSekil(u8,dv,r0,r1);
    if(P&&!(Math.abs(hzAlan(P)-alan)<=alan*1e-3))P=null;
    m.tip.push({ad:str(r0,21),bd,alan,P})})}
- if(B[21])for(let o=B[21][0];o+96<=B[21][1];o+=96)m.yer.push({t:dv.getInt16(o,true),b:dv.getInt16(o+4,true),x:f(o+6)*2.54,hx:f(o+22)*2.54,hy:f(o+30)*2.54,fl:dv.getUint16(o+38,true)});
+ if(B[21])for(let o=B[21][0];o+96<=B[21][1];o+=96)m.yer.push({t:dv.getInt16(o,true),b:dv.getInt16(o+4,true),x:f(o+6)*2.54,y:f(o+14)*2.54,hx:f(o+22)*2.54,hy:f(o+30)*2.54,fl:dv.getUint16(o+38,true)});
  return m}
 /* takımlar: bir takım = bir giysinin hızar parçaları. Ayna (sağ-sol çift) Gerber'den gelir; 0x2000 = Gerber'in verdiği 180° dönüş */
 function hzTakimlar(m){const M=new Map();let sekilsiz=0;
- m.yer.forEach(p=>{const t=m.tip[p.t];if(!t)return;if(!M.has(p.b))M.set(p.b,{b:p.b,bd:t.bd,P:[],tip:[],don:!!(p.fl&0x2000)});const o=M.get(p.b);
-  let P=t.P;if(!P){sekilsiz++;const a=Math.max(p.hx,.5),b=Math.max(p.hy,.5);P=[[-a,-b],[a,-b],[a,b],[-a,b]]}
-  P=hzMerkez(P);if(p.fl&0x80)P=hzAyna(P);o.P.push(P);o.tip.push(t.ad);if(p.fl&0x2000)o.don=true});
+ m.yer.forEach(p=>{const t=m.tip[p.t];if(!t)return;if(!M.has(p.b))M.set(p.b,{b:p.b,bd:t.bd,P:[],B:[],tip:[],SK:new Set(),don:!!(p.fl&0x2000)});const o=M.get(p.b);
+  let P=t.P;if(!P){sekilsiz++;o.SK.add(t.ad);const z=m.boy>.5?.05:0,a=Math.max(p.hx-z,.5),b=Math.max(p.hy-z,.5);P=[[-a,-b],[a,-b],[a,b],[-a,b]]}
+  P=hzMerkez(P);o.B.push(P);if(p.fl&0x80)P=hzAyna(P);o.P.push(P);o.tip.push(t.ad);if(p.fl&0x2000)o.don=true});
  const L=[...M.values()].sort((a,b)=>a.b-b.b);L.sekilsiz=sekilsiz;return L}
 /* tablonun asortileri -> bölümler: her asortinin bedenleri kadar takım, Gerber'deki sırayla */
 function hzBolumler(L,XP,sizes){const kul=new Set(),B=[];
@@ -788,12 +788,104 @@ function hzBolum(T,en,x0,yonsuz,gerberYon){T=T.slice().sort((a,b)=>hzBno(b.bd)-h
  if(yonsuz&&!gerberYon){const b2=hzTipBant(T,en,x0,t=>t.don);if(b2&&(!b||b2.son<b.son))b=b2}
  let en_=!a?b:b&&b.son-x0<(a.son-x0)*.98?b:a;const c=hzSutunDuzen(T,en,x0,sec);
  if(c&&(!en_||c.son-x0<(en_.son-x0)*.995))en_=c;return en_}
-function hzYerlestir(m,B,yonsuz,gerberYon){let x0=HZ.K;const yer=[],cz=[];
- for(const T of B){const r=hzBolum(T,m.en,x0,yonsuz,gerberYon);yer.push(...r.yer);cz.push(r.son+HZ.K);x0=r.son+HZ.G}
- const boy=cz.pop()||0,alan=yer.reduce((a,o)=>a+hzAlan(o.P),0);return{yer,cizgi:cz,boy,verim:boy>0?alan/(boy*m.en)*100:0}}
+/* hafıza: kullanıcının aynı parçalı bir bölümü varsa onun dizişi (birebir aynıysa her zaman, yeniden sıkıştırılmışsa programınkinden
+   en çok %5 uzunsa); haf=false: yalnız programın dizişi. hv = hafızada karşılığı olan bölüm, hs = hafızadan dizilen bölüm sayısı */
+function hzYerlestir(m,B,yonsuz,gerberYon,haf){let x0=HZ.K,hv=0,hs=0;const yer=[],cz=[];
+ for(const T of B){let r=hzBolum(T,m.en,x0,yonsuz,gerberYon);const h=typeof hzhBolum=='function'?hzhBolum(T,m.en,x0,yonsuz,gerberYon):null;
+  if(h){hv++;if(haf!==false&&(h.tam||!r||h.son-x0<=(r.son-x0)*1.05)){r=h;hs++}}
+  yer.push(...r.yer);cz.push(r.son+HZ.K);x0=r.son+HZ.G}
+ const boy=cz.pop()||0,alan=yer.reduce((a,o)=>a+hzAlan(o.P),0);return{yer,cizgi:cz,boy,verim:boy>0?alan/(boy*m.en)*100:0,hv,hs}}
+/* ---- HIZAR HAFIZASI: Eleman, kullanıcının Gerber'de kaydettiği hızar pastallarını (adı -H ile biten; yalnız okunur) arka planda
+   okuyup öğrenir. Aynı parçalı bir bölüm gelince onun dizişi kullanılır: bedenler de aynıysa birebir, değilse onun sıraları /
+   sütunları, sırası ve yönleriyle yeni bedenler yeniden sıkıştırılır. Kayıt: kurulum klasöründe hizar_hafiza.json. ---- */
+const hzT=(P,o)=>o==4?hzDon(P):o==7?hzAyna(P):o==3?P.map(([x,y])=>[-x,y]):P;   // pastaldaki yön kodu: 0 düz, 4 180°, 7 / 3 ayna
+const hzR=o=>o==4||o==3;   // kodun 180° dönüş payı var mı
+/* yerleştirilmiş pastaldan hafıza kaydı: tp = tipler [ad, beden, en, boy]; bl = çizgilerle ayrılan bölümler, her parça
+   [tip, takım, yön kodu, x (bölümün başından, kutu ortası), y] */
+function hzhCikar(j){const m=hzCoz(j.veri,j.ofs);if(!(m.boy>1))return null;const tp=[],ti=new Map(),P=[];
+ m.yer.forEach(p=>{const t=m.tip[p.t];if(!t||p.x-p.hx<-.05)return;
+  if(!ti.has(p.t)){let w=2*p.hx-.1,h=2*p.hy-.1;if(t.P){const k=hzKutu(t.P);w=k[2]-k[0];h=k[3]-k[1]}ti.set(p.t,tp.length);tp.push([t.ad,t.bd,+w.toFixed(2),+h.toFixed(2)])}
+  P.push([ti.get(p.t),p.b,p.fl&7,p.x,p.y])});
+ if(!P.length)return null;
+ const cz=(j.cizgi||[]).filter(c=>c[3]-c[1]>m.en*.5&&c[2]-c[0]<1).map(c=>(c[0]+c[2])/2).sort((a,b)=>a-b),sn=[-1e9,...cz,1e9],bl=[];
+ for(let i=0;i+1<sn.length;i++){const S=P.filter(q=>q[3]>=sn[i]&&q[3]<sn[i+1]);if(!S.length)continue;
+  const a=Math.min(...S.map(q=>q[3]-tp[q[0]][2]/2)),b=Math.max(...S.map(q=>q[3]+tp[q[0]][2]/2));
+  bl.push({L:+(b-a).toFixed(2),p:S.map(q=>[q[0],q[1],q[2],+(q[3]-a).toFixed(2),+q[4].toFixed(2)])})}
+ return{en:+m.en.toFixed(1),boy:+m.boy.toFixed(2),ver:+m.verim.toFixed(1),tp,bl}}
+let HZH=null,hzhTamam=false,hzhSoz=null,hzhKirli=0,hzhAktif=false;
+async function hzhYukle(){if(hzhTamam)return HZH;
+ try{const j=await (await fetch('/hizar-hafiza',{cache:'no-store'})).json();HZH=j&&j.k?j:{s:1,k:{}};hzhTamam=true;hzhSoz=null}catch(e){}return HZH}
+async function hzhYaz(){if(!hzhKirli||!hzhTamam)return;const n=hzhKirli;hzhKirli=0;const K=Object.keys(HZH.k);
+ if(K.length>6000)K.sort((a,b)=>HZH.k[a].t-HZH.k[b].t).slice(0,K.length-6000).forEach(k=>delete HZH.k[k]);
+ try{const r=await (await fetch('/hizar-hafiza',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(HZH)})).json();if(!r.ok)hzhKirli+=n}catch(e){hzhKirli+=n}}
+const hzhBekle=ms=>new Promise(r=>setTimeout(r,ms));
+/* öğrenme turu: her alanın hızar pastalları (alanın mark.ctl'si değişmemişse hiç okunmaz); yeni ya da değişmiş pastallar birer
+   birer, aralarında bekleyerek okunur */
+async function hzhOgren(){if(hzhAktif||!KHTTP)return;hzhAktif=true;
+ try{await hzhYukle();if(!hzhTamam)return;const A=await (await fetch('/hizar-liste',{cache:'no-store'})).json();if(!A.var)return;if(!HZH.tara)HZH.tara={};
+  for(const al of A.alanlar||[]){let L=null;try{L=await (await fetch('/hizar-liste?alan='+encodeURIComponent(al)+'&d='+encodeURIComponent(HZH.tara[al]||''),{cache:'no-store'})).json()}catch(e){}
+   await hzhBekle(250);if(!L||!L.var||L.ayni)continue;let tam=true;
+   for(const r of L.liste){const key=al+'|'+r.ad,e=HZH.k[key];if(e&&e.t===r.t)continue;
+    try{const j=await (await fetch('/pastal-veri?alan='+encodeURIComponent(al)+'&ad='+encodeURIComponent(r.ad)+'&cizgi=1',{cache:'no-store'})).json();
+     if(j.var){let k=null;try{k=hzhCikar(j)}catch(err){}HZH.k[key]=Object.assign(k||{bos:1},{t:r.t,kim:r.kim||''});hzhKirli++;hzhSoz=null}else tam=false}catch(e){tam=false}
+    if(hzhKirli>=60)await hzhYaz();await hzhBekle(900)}
+   if(tam&&L.d){HZH.tara[al]=L.d;hzhKirli++}if(hzhKirli>=10)await hzhYaz()}
+  if(hzhKirli)await hzhYaz()}
+ catch(e){}finally{hzhAktif=false}}
+/* aynı parçalardan oluşan bölümler (en çok pastalı olan bilgisayarın baş harfleriyle kaydedilenler, yeniden eskiye) */
+function hzhSozluk(){if(hzhSoz)return hzhSoz;const S=new Map(),say={};if(!HZH)return S;const V=Object.values(HZH.k);
+ V.forEach(r=>{if(r.bl)say[r.kim]=(say[r.kim]||0)+1});const kim=(Object.entries(say).sort((a,b)=>b[1]-a[1])[0]||[])[0];
+ V.forEach(r=>{if(!r.bl||r.kim!==kim)return;r.bl.forEach(b=>{const ad=b.p.map(q=>r.tp[q[0]][0]).sort().join('\n');if(!S.has(ad))S.set(ad,[]);S.get(ad).push({r,b})})});
+ S.forEach(v=>v.sort((a,b)=>b.r.t-a.r.t));return hzhSoz=S}
+const hzhSay=()=>HZH?Object.values(HZH.k).filter(r=>r.bl).length:0;
+/* bölüm için hafızadan diziş: {yer, son, tam} ya da null. tam = kullanıcının yerleşimi birebir (aynı bedenler, aynı parçalar) */
+function hzhBolum(T,en,x0,yonsuz,gy){const A=hzhSozluk().get(T.flatMap(t=>t.tip).sort().join('\n'));if(!A)return null;
+ const imza=a=>a.slice().sort().join('\n'),gev={0:4,4:0,7:3,3:7};let dz=null,nd=0;
+ /* önce birebir aynı bölüm aranır (yeniden eskiye); yoksa ilk 8 benzerin yeniden sıkıştırılmışlarından en kısası */
+ for(const tur of[1,0])for(const {r,b} of A.slice(0,40)){if(!tur&&nd>=8)break;const tp=r.tp,ps=b.p;if(!yonsuz&&ps.some(q=>hzR(q[2])))continue;
+  const HB=new Map();ps.forEach(q=>{if(!HB.has(q[1]))HB.set(q[1],[]);HB.get(q[1]).push(q)});const hb=[...HB.values()];if(hb.length!==T.length)continue;
+  hb.forEach(v=>{v.bd=tp[v[0][0]][1];v.ad=imza(v.map(q=>tp[q[0]][0]));v.R=v.some(q=>hzR(q[2]));v.tR=v.every(q=>hzR(q[2]))||!v.R});
+  /* takımları eşle: önce birebir (aynı beden), olmazsa büyükten küçüğe sırayla */
+  let M=null,tam=true;{const g=new Map();for(const v of hb){const k=bzN(v.bd)+'\t'+v.ad;if(!g.has(k))g.set(k,{h:[],c:[]});g.get(k).h.push(v)}
+   let ok=true;for(const t of T){const k=bzN(t.bd)+'\t'+imza(t.tip);if(!g.has(k)){ok=false;break}g.get(k).c.push(t)}
+   if(ok){M=new Map();for(const {h,c} of g.values()){if(h.length!==c.length){M=null;break}
+    if(gy){const hr=h.filter(v=>v.R),hn=h.filter(v=>!v.R),cr=c.filter(t=>t.don),cn=c.filter(t=>!t.don);if(hr.length!==cr.length||h.some(v=>!v.tR)){M=null;break}hr.forEach((v,i)=>M.set(v,cr[i]));hn.forEach((v,i)=>M.set(v,cn[i]))}
+    else h.forEach((v,i)=>M.set(v,c[i]))}}}
+  if(!M){if(tur)continue;tam=false;const a=hb.slice().sort((x,y)=>hzBno(y.bd)-hzBno(x.bd)||x[0][1]-y[0][1]),c=T.slice().sort((x,y)=>hzBno(y.bd)-hzBno(x.bd)||x.b-y.b);
+   M=new Map();for(let i=0;i<a.length;i++){if(a[i].ad!==imza(c[i].tip)){M=null;break}M.set(a[i],c[i])}if(!M)continue}
+  /* parçalar: kullanıcının yerindeki parça -> şimdiki takımın aynı adlı parçası, onun yön koduyla */
+  const v=[];let ok=true;
+  for(const [h,t] of M){const kul=new Set();for(const q of h){const i=t.tip.findIndex((a,k)=>a===tp[q[0]][0]&&!kul.has(k));if(i<0){ok=false;break}kul.add(i);
+    let o=q[2];if(gy&&hzR(o)!==!!t.don)o=gev[o];if(!yonsuz&&hzR(o))o=gev[o];const Bs=t.B?t.B[i]:t.P[i],P=hzT(Bs,o),k0=hzKutu(Bs),w=tp[q[0]][2],hh=tp[q[0]][3];
+    if(tam&&(Math.abs(k0[2]-k0[0]-w)>.25||Math.abs(k0[3]-k0[1]-hh)>.25||o!==q[2]))tam=false;
+    v.push({t,tip:t.tip[i],P,o,q,k:[q[3]-w/2,q[4]-hh/2,q[3]+w/2,q[4]+hh/2]})}if(!ok)break}
+  if(!ok)continue;
+  if(tur){if(tam&&v.every(p=>p.k[1]>=HZ.K-.02&&p.k[3]<=en-HZ.K+.02))return{tam:true,son:x0+b.L,yer:v.map(p=>({t:p.t,tip:p.tip,P:p.P,dx:x0+p.q[3],dy:p.q[4],don:hzR(p.o)}))};continue}
+  nd++;const d=hzhDizi(v,en,x0);if(d&&(!dz||d.son<dz.son))dz=Object.assign(d,{tam:false})}
+ return dz}
+/* kullanıcının bölümünü bloklara (aralarında boşluk olan dikey şeritler) ayırıp her bloğu onun sıraları ya da sütunları
+   (hangisi kısa çıkarsa) ve onun sırasıyla yeni parçalarla yeniden sıkıştırır */
+function hzhDizi(v,en,x0){const bl=[];v.slice().sort((a,b)=>a.k[0]-b.k[0]).forEach(p=>{const s=bl[bl.length-1];if(s&&p.k[0]<s.x1-.3){s.v.push(p);s.x1=Math.max(s.x1,p.k[2])}else bl.push({v:[p],x1:p.k[2]})});
+ const kume=(v,ax,e)=>{const n=v.length,u=[...Array(n).keys()],f=i=>u[i]===i?i:(u[i]=f(u[i]));
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=v[i].k,b=v[j].k,o=Math.min(a[ax+2],b[ax+2])-Math.max(a[ax],b[ax]),m=Math.min(a[ax+2]-a[ax],b[ax+2]-b[ax]);if(o>=e*m)u[f(i)]=f(j)}
+  const G=new Map();v.forEach((p,i)=>{const r=f(i);if(!G.has(r))G.set(r,[]);G.get(r).push(p)});return[...G.values()]};
+ const sira=(L,xb)=>{L.sort((a,b)=>Math.min(...a.map(p=>p.k[1]))-Math.min(...b.map(p=>p.k[1])));let y=HZ.K,son=xb;const yer=[];
+  for(const l of L){l.sort((a,b)=>a.k[0]-b.k[0]);const h=Math.max(...l.map(p=>hzYuk(p.P)));if(y+h>en-HZ.K+1e-6)return null;let S=hzSira(y,h,xb);
+   for(const p of l){const r=hzKoy(S,p.P,xb);S={y0:y,n:S.n,sag:r.sag,son:r.son};yer.push({t:p.t,tip:p.tip,P:p.P,dx:r.dx,dy:r.dy,don:hzR(p.o)})}
+   son=Math.max(son,S.son);y+=h+HZ.G}return{yer,son}};
+ const sutun=(L,xb)=>{L.sort((a,b)=>Math.min(...a.map(p=>p.k[0]))-Math.min(...b.map(p=>p.k[0])));let x=xb,son=xb;const yer=[];
+  for(const l of L){l.sort((a,b)=>a.k[1]-b.k[1]);const w=Math.max(...l.map(p=>hzGen(p.P)));let S=hzSira(x,w,HZ.K),mx=x;
+   for(const p of l){const Q=p.P.map(([a,b])=>[b,a]),r=hzKoy(S,Q,HZ.K);if(r.son>en-HZ.K+1e-6)return null;S={y0:x,n:S.n,sag:r.sag,son:r.son};
+    mx=Math.max(mx,hzKutu(Q)[3]+r.dy);yer.push({t:p.t,tip:p.tip,P:p.P,dx:r.dy,dy:r.dx,don:hzR(p.o)})}
+   son=Math.max(son,mx);x=mx+HZ.G}return{yer,son}};
+ const yer=[];let xb=x0;
+ for(const B of bl){let en_=null;for(const e of[.8,.6])for(const r of[sira(kume(B.v,1,e),xb),sutun(kume(B.v,0,e),xb)])if(r&&(!en_||r.son<en_.son-1e-9))en_=r;
+  if(!en_)return null;yer.push(...en_.yer);xb=en_.son+HZ.G}
+ return{yer,son:xb-HZ.G}}
 /* HZ-SON */
 /* ---- hızar yerleşim önizlemesi: ek tablonun Gerber'deki boş pastalı okunur, parçalar programın yerleşimiyle çizilir ---- */
 const hzGerberYon=()=>{try{return localStorage.getItem('eleman-hz-yon')==='g'}catch(e){return false}};
+const hzHafTercih=()=>{try{return localStorage.getItem('eleman-hz-haf')!=='0'}catch(e){return true}};
 const HZR=['#5b8bc0','#ef9a4a','#6bb36a','#e26c6a','#6fbdb6','#e9c64a','#b48ac0','#f2a3ae','#a7846b','#8fc0be','#d1a9c9','#9ccf8a'];
 async function hzGoster(id){const x=xt.find(q=>q.id==id);if(!x||!x.res||!x.res.length)return;
  if(!KHTTP){alert('Bunun için programı masaüstündeki "Eleman" simgesinden aç.');return}
@@ -801,27 +893,31 @@ async function hzGoster(id){const x=xt.find(q=>q.id==id);if(!x||!x.res||!x.res.l
  const {nm}=xAd(x);x.hz={nm,yuk:true};hzYaz(x);let j;
  try{j=await (await fetch('/pastal-veri?alan='+encodeURIComponent(info.gAr)+'&ad='+encodeURIComponent(nm),{cache:'no-store'})).json()}catch(err){x.hz={nm,hata:'Okunamadı: '+err.message};hzYaz(x);return}
  if(!j.var){x.hz={nm,hata:/yok$/.test(j.mesaj||'')?nm+' Gerber\'de yok: önce "Gerber\'de pastalını oluştur"a bas.':nm+': '+(j.mesaj||'okunamadı')};hzYaz(x);return}
+ await hzhYukle();setTimeout(hzhOgren,4000);
  try{const m=hzCoz(j.veri,j.ofs),L=hzTakimlar(m);if(!L.length)throw new Error('pastalda parça yok');
   const XP=x.res[x.cur].pastals.filter(p=>p.a.some(v=>v)),B=hzBolumler(L,XP,info.sizes);x.hz={nm,m,L,B:B||[L],uyusmadi:!B,sig:JSON.stringify(XP.map(p=>p.a))};hzHesap(x)}
  catch(err){x.hz={nm,hata:nm+' okunamadı ('+err.message+')'}}hzYaz(x)}
-function hzHesap(x){const h=x.hz,ys=xYon(x)!='y';h.yonsuz=ys;h.gy=ys&&hzGerberYon();h.r=hzYerlestir(h.m,h.B,ys,h.gy)}
+function hzHesap(x){const h=x.hz,ys=xYon(x)!='y';h.yonsuz=ys;h.gy=ys&&hzGerberYon();h.haf=hzHafTercih();h.r=hzYerlestir(h.m,h.B,ys,h.gy,h.haf)}
+function hzHafAyar(v){try{localStorage.setItem('eleman-hz-haf',v?'1':'0')}catch(e){}xt.forEach(x=>{if(x.hz&&x.hz.r){hzHesap(x);hzYaz(x)}})}
 function hzYonAyar(id,g){try{localStorage.setItem('eleman-hz-yon',g?'g':'v')}catch(e){}xt.forEach(x=>{if(x.hz&&x.hz.r){hzHesap(x);hzYaz(x)}})}
 function hzYaz(x){const e=$('xhz'+x.id);if(e)e.innerHTML=hzHtml(x)}
 function hzHtml(x){const h=x.hz;if(!h)return'';const kutu=c=>'<div style="margin-top:10px">'+c+'</div>';
  if(h.yuk)return kutu('<span class="m">'+esc(h.nm)+' okunuyor…</span>');if(h.hata)return kutu('<span class="e">'+esc(h.hata)+'</span>');
  const r=h.r,m=h.m,f=v=>String(v.toFixed(1)).replace('.',','),eski=x.res&&x.res.length&&h.sig!==JSON.stringify(x.res[x.cur].pastals.filter(p=>p.a.some(v=>v)).map(p=>p.a));
- let s='<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center"><b title="Parçaları program dizdi; Gerber\'e bir şey yazılmadı">Önerilen yerleşim</b><span>boy <b>'+f(r.boy)+' cm</b> · verim <b>%'+f(r.verim)+'</b></span>';
+ let s='<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center"><b title="Parçaları program dizdi; Gerber\'e bir şey yazılmadı'+(hzhSay()?'. Hafızada '+hzhSay()+' hızar pastalın var':'')+'">Önerilen yerleşim</b><span>boy <b>'+f(r.boy)+' cm</b> · verim <b>%'+f(r.verim)+'</b></span>';
  if(m.boy>0.5)s+='<span class="m" title="Gerber\'de kayıtlı yerleşim">Gerber\'deki: boy '+f(m.boy)+' cm · verim %'+f(m.verim)+'</span>';
  if(h.yonsuz)s+='<div class="seg" role="radiogroup" aria-label="Takımların yönü"><button type="button" role="radio" aria-checked="'+!h.gy+'" class="'+(h.gy?'':'on')+'" style="margin:0" onclick="hzYonAyar('+x.id+',0)" title="Program her takımı en kısa çıkan yöne koyar (takımın parçaları hep birlikte döner)">En verimli</button><button type="button" role="radio" aria-checked="'+h.gy+'" class="'+(h.gy?'on':'')+'" style="margin:0" onclick="hzYonAyar('+x.id+',1)" title="Takımlar Gerber\'in verdiği yönde kalır: 1 takım düz, 1 takım dönük">Gerber\'in yönü</button></div>';
+ if(r.hv)s+='<div class="seg" role="radiogroup" aria-label="Dizişin kaynağı"><button type="button" role="radio" aria-checked="'+h.haf+'" class="'+(h.haf?'on':'')+'" style="margin:0" onclick="hzHafAyar(1)" title="Bu parçalarla daha önce yaptığın hızar pastallarındaki gibi ('+r.hs+' / '+h.B.length+' bölüm)">Senin dizişin</button><button type="button" role="radio" aria-checked="'+!h.haf+'" class="'+(h.haf?'':'on')+'" style="margin:0" onclick="hzHafAyar(0)" title="Programın kendi dizişi">Programın</button></div>';
  s+='<button type="button" class="sm" style="width:auto;margin:0" onclick="hzGoster('+x.id+')" title="Gerber\'deki pastalı yeniden oku">Yenile</button></div>';
  if(h.uyusmadi)s+='<div class="e">⚠ Gerber\'deki pastalın bedenleri tablodaki asortilerle uyuşmuyor; bölümler ayrılmadan dizildi.</div>';
  if(eski)s+='<div class="e">⚠ Asortiler değişti: pastalı Gerber\'de yeniden oluşturup Yenile\'ye bas.</div>';
  if(h.L.sekilsiz)s+='<div class="e">⚠ '+h.L.sekilsiz+' parçanın şekli okunamadı, dikdörtgen olarak dizildi.</div>';
  return kutu(s+hzSvg(m,r,x.id))}
+setTimeout(()=>{if(typeof KHTTP!='undefined'&&KHTTP){hzhOgren();setInterval(hzhOgren,20*60e3)}},90e3);
 function hzSvg(m,r,id){const en=m.en,B=r.boy,W=v=>v.toFixed(2),sira=[];r.yer.forEach(o=>{if(!sira.includes(o.t.bd))sira.push(o.t.bd)});
  const nk=P=>P.map(([px,py])=>W(px)+','+W(en-py)).join(' ');let g='',t='',h='';
  r.yer.forEach(o=>{const P=o.P.map(([px,py])=>[px+o.dx,py+o.dy]),k=hzKutu(P),c=HZR[sira.indexOf(o.t.bd)%HZR.length];
-  g+='<polygon points="'+nk(P)+'" fill="'+c+'" fill-opacity=".8" stroke="#2b3440" stroke-width=".18"><title>'+esc(o.tip+' · '+o.t.bd+(o.don?' · 180° dönük':''))+'</title></polygon>';
+  const sk=o.t.SK&&o.t.SK.has(o.tip);g+='<polygon points="'+nk(P)+'" fill="'+c+'" fill-opacity="'+(sk?'.35':'.8')+'" stroke="#2b3440" stroke-width=".18"'+(sk?' stroke-dasharray=".8 .5"':'')+'><title>'+esc(o.tip+' · '+o.t.bd+(o.don?' · 180° dönük':''))+'</title></polygon>';
   if(o.don)h+='<polygon points="'+nk(P)+'" fill="url(#hzT'+id+')" stroke="none" pointer-events="none"/>';
   const w=k[2]-k[0],hh=k[3]-k[1];if(w>2.4&&hh>5){const cx=P.reduce((a,p)=>a+p[0],0)/P.length,cy=P.reduce((a,p)=>a+p[1],0)/P.length;
    t+='<text x="'+W(cx)+'" y="'+W(en-cy)+'" font-size="'+Math.min(2.6,w*.55).toFixed(2)+'" text-anchor="middle" dominant-baseline="middle" font-weight="600" fill="#1d232b" pointer-events="none">'+esc(o.t.bd)+'</text>'}});
