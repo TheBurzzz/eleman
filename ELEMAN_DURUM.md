@@ -1094,6 +1094,30 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   - Bilinen: ANDYLINA-ARKA-AYPARC (ay parçası) dış çizgisi çözülemiyor (alan tutmuyor; 0xa0 + önek 0x19 özel kaydından sonra kayıyor),
     kutusuyla çiziliyor, birebir dizişte kutular üst üste görünür.
 
+- 2026-12-09 sabah (Eleman sohbeti, kullanıcının isteğiyle AA'da): **Eleman 3.11.1**, hızar motoru bütün hızar pastallarıyla sınanıp
+  güçlendirildi. Kullanıcı iş bilgisayarında: "ihtiyacın olan her bilgiyi alabilirsin". Bilgisayarda 3.10.3 kuruluydu (3.10.4 / 3.11.0
+  alınmamıştı).
+  - Toplu çıkarım (salt okunur, VM'de node ile sayfanın motoru): 167 alanda adı -H ile biten 754 yerleştirilmiş hızar pastalı (680 ILK,
+    49 FTM, 25 eski), 1356 bölüm, şekli tam okunan 1177 bölüm. Program onun bölümlerini (onun yerleştirdiği parçalarla, bölüm bölüm)
+    dizdi: başta toplam 50.613 cm / onunki 45.523 (+%11,2); 667 bölüm onunkiyle aynı ya da kısa (≤ %1), 283 bölüm %15'ten uzun.
+  - Bulunanlar (onun alışkanlıkları): (1) aynalı kopyası olan parçaları (sağ / sol ön pervaz, yaka ayakları) takım takım değil, aynı yöne
+    bakanları bir arada üst üste diziyor (ELLENALI, HANIEA, SALSENA: ince eğik pervazlar paralel yığın, biri altta biri üstte, arada
+    arka pervazlar); program "/" ile "\"yi yan yana koyup V yapıyordu. (2) Kavisli yakaları (alt / üst yaka, ayak) kumaşın eni boyunca
+    TEK SÜTUN yapıyor ve ORTALIYOR, kavisler iç içe geçiyor (ANDYA, MAILYSA: 51,6 / 47,2; program 94 / 85 idi, sola dayadığı için geçmiyordu).
+    (3) Hızar pastalında takımın bütün parçaları olmayabilir (ANATOLIE-C: 7 parçadan 2'si), bir takımın parçaları ayrı bölümlerde olabilir
+    (IDA, IVETA); karşılaştırma bölüm bölüm yalnız onun yerleştirdikleriyle yapıldı.
+  - Motor: `hzTakimlar` takıma M (0x80 ayna) ekler. A sıralar, B tip bantları, C sütunlar `ay` ile aynalı kopyaları ayrı gruplar; `hzBolum`
+    aynalı parça varsa ikisini de dener. C: birim = takım + sınıf + ayna; aile = sınıf + ayna; ışın her adımda her ailenin sıradaki
+    bedenini dener, puan = sütunda boşa kalan alan (aile değiştirmek +0,5); tek sütuna sığmazsa ≤ 4 ailenin bütün sıraları (ışın 4);
+    hizalama iki türlü denenir: sola dayalı (dar parça yan yana adımlarla) ya da sola / ortaya / sağa (hangisi en alçak).
+  - Sonuç: toplam 47.410 / 45.523 (+%4,1); 768 bölüm ≤ %1, 202 bölüm > %15, 261 bölümde program %3'ten kısa. Kalan en kötüler: JACKI-OLI
+    kapaklar (x1,9), 1-CLARA yaka+pat, IVYNNA, ELLENALI (pervaz-arka pervaz-pervaz sandviçi tek sütuna sığmıyor, 65,7 / 40,3), ABISS, MIRA.
+    Önizleme süresi pastal başına ~0,1–0,7 sn.
+  - Şekli okunamayan parçalar: 94 pastalda 1605 / 20.410 parça (%8): ARKA-PRZ, ON-PRZ, YAKA, MOSTRA, AYPARCASI … (çözücü kayıyor).
+  - Hafıza dolu başlasın diye aynı kodla (hzhCikar) bütün alanlardan `C:\AsortiAraci\hizar_hafiza.json` üretildi: 780 kayıt (754 bölümlü,
+    26 boş), 166 alanın `tara` zamanı. Geçici çözümleme dosyaları: `C:\AsortiAraci\hizar_analiz\` (motor_vm.js, maden.js); VM'de
+    `$HOME/hz2` (tum3.jsonl: pastal başına bölüm boyları, onun / programın).
+
 ## Sıradaki işler
 - Hızar (kullanıcının isteği, 8 Aralık gece): videolarını izleyip kuralları pekiştir; iş bilgisayarı bağlanınca `hizar_hafiza.json`'u
   alıp bütün hızar pastallarına toplu bak (hangi yapı hangi parçada, programın dizişi nerede ayrılıyor). Yeni modeller için: yaka

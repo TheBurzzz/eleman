@@ -1,8 +1,8 @@
 {
- "surum": "3.11.0",
- "tarih": "2026-12-08",
+ "surum": "3.11.1",
+ "tarih": "2026-12-09",
  "notlar": [
-  "Asorti · Hızar hafızası: Eleman, Gerber'de kaydettiğin hızar pastallarını arka planda okuyup öğreniyor (Gerber'e bir şey yazmaz). Aynı parçalı bir bölüm gelince önizleme senin dizişini gösteriyor; «Senin dizişin / Programın» ile değişir",
-  "Asorti · Hızar yerleşim önizlemesi: parçalar gerektiğinde kumaşın eni boyunca sütun hâlinde, alttan üste büyükten küçüğe ve birbirinin içine oturarak (bir düz bir dönük) diziliyor; BETZIALINA'da 106 cm yerine 70,3 cm"
+  "Asorti · Hızar önizlemesi senin 680 hızar pastalınla karşılaştırılıp güçlendirildi: aynalı parçalar (sağ / sol pervaz, ayaklar) kendi aralarında üst üste, kavisli parçalar sütunda ortalanarak iç içe; programın fazlası %11'den %4'e indi. Hafıza bütün hızar pastallarınla dolu geliyor",
+  "Asorti · Hızar hafızası: Eleman, Gerber'de kaydettiğin hızar pastallarını arka planda okuyup öğreniyor (Gerber'e bir şey yazmaz). Aynı parçalı bir bölüm gelince önizleme senin dizişini gösteriyor; «Senin dizişin / Programın» ile değişir"
  ]
 }
