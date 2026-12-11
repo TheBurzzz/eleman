@@ -1179,7 +1179,33 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   - Sınandı: `t_hizar` 12/12, `t_hafiza` 14/14, `t_tire` 17/17, `t_gelismis` 11/11, `t_ek` 4/4, `kontrol.py`; deneme pastallarının
     boyları aynı (MALIND 97,9, KIM-JACKET 290,8 …).
 
+- 2026-12-11 öğleden sonra (Eleman sohbeti, kullanıcının isteğiyle AA'da): **Eleman 3.11.5**, hızar hafızası yalnız URT; pastalın ek
+  kaydındaki parçalar. Kullanıcı: "ANDYA-BRM-H öncelikle BRM yazdığı için birim pastalı o, sen sadece URT'lere odaklan. Ben birim
+  verirken ortalama bir şey veriyorum. … senin gösterdiğin gibi değil benim yerleşimim … bazı parçaları bütün halde hareket
+  ettirmek için o parçaları birleştiriyorum". EILINAJA-URT-H'nin iki kenara dizilmesinin sebebi kumaşın ortasındaki hataymış
+  (hatalı kumaşları sonra öğretecek; önce hızar).
+  - Bulgu: ANDYA-BRM-H (LYKKA-29) Gerber'de 20 parça (verim %71,76), mark kaydında 16 yerleşim (%57,57). Kalan 4'ü (ikinci L takımı,
+    takım 4) pastalın ek kaydında: `mext.ctl` -> `mext???.mex`, 17. bölüm, mark'ın 21. bölümüyle aynı 96 baytlık yerleşim kaydı
+    (tip, sıra, takım, x, y, yarı en, yarı boy, bayrak). Takım numarası 10000 olan kayıtlar (1486 tane; LUCIELLE'de 5) pastala
+    sayılmıyor (verim onlarsız tutuyor; parça menüsü gibi). Bütün hızar pastallarında takımı < 10000 olan ek parça: 31 pastalda 116
+    (çoğu BRM; URT'de 4 pastal: ALLY, ANYA, 24ETMIA, 41-5251-8596-O). URT hızar pastallarının 361 / 363'ünde mark + ek parçalardan
+    hesaplanan verim Gerber'inkiyle aynı (kalan 2: boş CANDY, bozuk kayıt); takımların parça sayısı hep eşit, alanı iki katına çıkmış
+    tip yok: "birleştirilmiş" parçalar kayıtta ayrı ayrı duruyor, çözmeyi şaşırtmıyor (önizlemeye bakılmıyor, kayıt okunuyor).
+  - `Sunucu.cs`: `MextBolumu` (ek kaydın bölümü), `PastalEkleri` (17. bölüm, takımı < 10000) -> `/pastal-veri` yanıtında `ek`
+    ([tip, takım, x, y, yarı en, yarı boy, bayrak], cm; yalnız varsa). mono `mcs -langversion:5` ile derlendi (taslaklarla), ANDYA'da 4 kayıt.
+  - Sayfa: `hzCoz(b64,ofs,ek)` ekleri `m.yer`e katar (hafıza öğrenmesi ve önizleme). Hafıza yalnız URT: `hzhURT`, öğrenme turu URT
+    olmayanı okumaz, `hzhSozluk` / `hzhSay` yalnız URT. Hafıza biçimi 2: yüklenince URT olmayan kayıtlar silinir, URT'lerin zamanı -1
+    (bir kez yeniden okunurlar, ek parçalarıyla), `tara` sıfırlanır.
+  - URT ölçüleri (kullanıcının bilgisayarından kaydedilmiş 320 URT hızar pastalı, 952 bölüm): sıkıştırmayla boy hiç değişmedi;
+    bölüm başına ortalama boş en program 16,9 cm (sıkıştırmadan önce 13,5), onunki 13,3; pastal başına en dar yerde program 12,4,
+    onunki 9,4. Şekilleri çözülen bölümlerde toplam boy program / onunki +%2,1 (832 bölüm; 605'i %1 içinde, 110'u %15'ten uzun).
+  - Sınandı: `t_hafiza` 16/16 (yeni: birim pastalı öğrenilmez ve eski biçim hafızadan atılır; ek kayıttaki parça okunur),
+    `t_hizar` 12/12, `kontrol.py`.
+
 ## Sıradaki işler
+- Hatalı kumaş (kullanıcı, 11 Aralık): EILINAJA-URT-H'de kumaşın ortasında hata olduğu için parçaları iki kenara dizmiş; hatalı
+  kumaşlar için "sana bazı şeyler öğretmek zaten aklımdaydı ama önce hızar işini halletmemiz lazım". Hızar bitince sor.
+- Hızar karşılaştırmaları ve öğrenme yalnız URT hızar pastallarıyla (BRM = birim pastalı, kullanıcı ortalama dizer).
 - Hızar (kullanıcının isteği, 8 Aralık gece): videolarını izleyip kuralları pekiştir; iş bilgisayarı bağlanınca `hizar_hafiza.json`'u
   alıp bütün hızar pastallarına toplu bak (hangi yapı hangi parçada, programın dizişi nerede ayrılıyor). Yeni modeller için: yaka
   parçaları takım takım aynı sırada, ayaklar sıranın sonunda, dikdörtgenler bölüm sonunda eni boyunca sütun (KIM-JACKET, ANDYLINA);

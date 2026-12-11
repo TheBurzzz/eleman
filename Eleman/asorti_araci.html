@@ -666,8 +666,9 @@ function hzSekil(u8,dv,r0,r1){const npt=dv.getInt16(r0+48,true),nob=dv.getInt16(
    if(op&128)j+=2;
    if(!n){X=dx;Y=dy;P.push([X,Y])}else if(!oz){X+=dx;Y+=dy;P.push([X,Y])}n++;i=j}}catch(e){return null}
  return P.length>2?P.map(([x,y])=>[x*2.54e-4,y*2.54e-4]):null}
-/* pastal kaydı (sunucunun /pastal-veri yanıtı): en, boy, verim, parça tipleri (ad, beden, şekil), takımlar */
-function hzCoz(b64,ofs){const s=atob(b64),u8=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u8[i]=s.charCodeAt(i);
+/* pastal kaydı (sunucunun /pastal-veri yanıtı): en, boy, verim, parça tipleri (ad, beden, şekil), takımlar. ek: pastalın ek kaydındaki
+   (mext) parçalar, kullanıcının pastala sonradan eklediği takımlar [tip, takım, x, y, yarı en, yarı boy, bayrak]; Gerber verimi bunlarla hesaplar */
+function hzCoz(b64,ofs,ek){const s=atob(b64),u8=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u8[i]=s.charCodeAt(i);
  const dv=new DataView(u8.buffer),T=[];for(let i=0;i<40&&4*i+4<=u8.length;i++){const v=dv.getInt32(4*i,true)-ofs;if(v>0&&v<u8.length)T.push([v,i])}
  T.sort((a,b)=>a[0]-b[0]);const B={};T.forEach(([o,i],k)=>B[i]=[o,k+1<T.length?T[k+1][0]:u8.length]);
  const f=o=>dv.getFloat64(o,true),td=new TextDecoder('windows-1254'),str=(o,n)=>{let e=o;while(e<o+n&&u8[e])e++;return td.decode(u8.subarray(o,e)).trim()};
@@ -678,6 +679,7 @@ function hzCoz(b64,ofs){const s=atob(b64),u8=new Uint8Array(s.length);for(let i=
    if(P&&!(Math.abs(hzAlan(P)-alan)<=alan*1e-3))P=null;
    m.tip.push({ad:str(r0,21),bd,alan,P})})}
  if(B[21])for(let o=B[21][0];o+96<=B[21][1];o+=96)m.yer.push({t:dv.getInt16(o,true),b:dv.getInt16(o+4,true),x:f(o+6)*2.54,y:f(o+14)*2.54,hx:f(o+22)*2.54,hy:f(o+30)*2.54,fl:dv.getUint16(o+38,true)});
+ if(Array.isArray(ek))ek.forEach(e=>{if(Array.isArray(e)&&e.length>=7&&m.tip[e[0]]!==undefined)m.yer.push({t:e[0],b:e[1],x:e[2],y:e[3],hx:e[4],hy:e[5],fl:e[6]})});
  return m}
 /* takımlar: bir takım = bir giysinin hızar parçaları. Ayna (sağ-sol çift) Gerber'den gelir; 0x2000 = Gerber'in verdiği 180° dönüş */
 function hzTakimlar(m){const M=new Map();let sekilsiz=0;
@@ -909,7 +911,7 @@ const hzT=(P,o)=>o==4?hzDon(P):o==7?hzAyna(P):o==3?P.map(([x,y])=>[-x,y]):P;   /
 const hzR=o=>o==4||o==3;   // kodun 180° dönüş payı var mı
 /* yerleştirilmiş pastaldan hafıza kaydı: tp = tipler [ad, beden, en, boy]; bl = çizgilerle ayrılan bölümler, her parça
    [tip, takım, yön kodu, x (bölümün başından, kutu ortası), y] */
-function hzhCikar(j){const m=hzCoz(j.veri,j.ofs);if(!(m.boy>1))return null;const tp=[],ti=new Map(),P=[];
+function hzhCikar(j){const m=hzCoz(j.veri,j.ofs,j.ek);if(!(m.boy>1))return null;const tp=[],ti=new Map(),P=[];
  m.yer.forEach(p=>{const t=m.tip[p.t];if(!t||p.x-p.hx<-.05)return;
   if(!ti.has(p.t)){let w=2*p.hx-.1,h=2*p.hy-.1;if(t.P){const k=hzKutu(t.P);w=k[2]-k[0];h=k[3]-k[1]}ti.set(p.t,tp.length);tp.push([t.ad,t.bd,+w.toFixed(2),+h.toFixed(2)])}
   P.push([ti.get(p.t),p.b,p.fl&7,p.x,p.y])});
@@ -920,8 +922,13 @@ function hzhCikar(j){const m=hzCoz(j.veri,j.ofs);if(!(m.boy>1))return null;const
   bl.push({L:+(b-a).toFixed(2),p:S.map(q=>[q[0],q[1],q[2],+(q[3]-a).toFixed(2),+q[4].toFixed(2)])})}
  return{en:+m.en.toFixed(1),boy:+m.boy.toFixed(2),ver:+m.verim.toFixed(1),tp,bl}}
 let HZH=null,hzhTamam=false,hzhSoz=null,hzhKirli=0,hzhAktif=false;
+/* hafıza yalnız üretim hızar pastallarından (adında URT olan). Kullanıcı: "BRM yazdığı için birim pastalı o, sen sadece URT'lere
+   odaklan; birim verirken ortalama bir şey veriyorum" */
+const hzhURT=k=>/URT/i.test(String(k).slice(String(k).indexOf('|')+1));
 async function hzhYukle(){if(hzhTamam)return HZH;
- try{const j=await (await fetch('/hizar-hafiza',{cache:'no-store'})).json();HZH=j&&j.k?j:{s:1,k:{}};hzhTamam=true;hzhSoz=null}catch(e){}return HZH}
+ try{const j=await (await fetch('/hizar-hafiza',{cache:'no-store'})).json();HZH=j&&j.k?j:{s:2,k:{}};hzhTamam=true;hzhSoz=null;
+  /* 2. biçim: URT olmayanlar atılır; URT'ler bir kez yeniden okunur (pastala sonradan eklenen parçalar ek kayıttan da alınır) */
+  if(HZH.s!==2){for(const k of Object.keys(HZH.k)){if(!hzhURT(k))delete HZH.k[k];else HZH.k[k].t=-1}HZH.tara={};HZH.s=2;hzhKirli++}}catch(e){}return HZH}
 async function hzhYaz(){if(!hzhKirli||!hzhTamam)return;const n=hzhKirli;hzhKirli=0;const K=Object.keys(HZH.k);
  if(K.length>6000)K.sort((a,b)=>HZH.k[a].t-HZH.k[b].t).slice(0,K.length-6000).forEach(k=>delete HZH.k[k]);
  try{const r=await (await fetch('/hizar-hafiza',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(HZH)})).json();if(!r.ok)hzhKirli+=n}catch(e){hzhKirli+=n}}
@@ -932,7 +939,7 @@ async function hzhOgren(){if(hzhAktif||!KHTTP)return;hzhAktif=true;
  try{await hzhYukle();if(!hzhTamam)return;const A=await (await fetch('/hizar-liste',{cache:'no-store'})).json();if(!A.var)return;if(!HZH.tara)HZH.tara={};
   for(const al of A.alanlar||[]){let L=null;try{L=await (await fetch('/hizar-liste?alan='+encodeURIComponent(al)+'&d='+encodeURIComponent(HZH.tara[al]||''),{cache:'no-store'})).json()}catch(e){}
    await hzhBekle(250);if(!L||!L.var||L.ayni)continue;let tam=true;
-   for(const r of L.liste){const key=al+'|'+r.ad,e=HZH.k[key];if(e&&e.t===r.t)continue;
+   for(const r of L.liste){if(!hzhURT(r.ad))continue;const key=al+'|'+r.ad,e=HZH.k[key];if(e&&e.t===r.t)continue;
     try{const j=await (await fetch('/pastal-veri?alan='+encodeURIComponent(al)+'&ad='+encodeURIComponent(r.ad)+'&cizgi=1',{cache:'no-store'})).json();
      if(j.var){let k=null;try{k=hzhCikar(j)}catch(err){}HZH.k[key]=Object.assign(k||{bos:1},{t:r.t,kim:r.kim||''});hzhKirli++;hzhSoz=null}else tam=false}catch(e){tam=false}
     if(hzhKirli>=60)await hzhYaz();await hzhBekle(900)}
@@ -940,11 +947,11 @@ async function hzhOgren(){if(hzhAktif||!KHTTP)return;hzhAktif=true;
   if(hzhKirli)await hzhYaz()}
  catch(e){}finally{hzhAktif=false}}
 /* aynı parçalardan oluşan bölümler (en çok pastalı olan bilgisayarın baş harfleriyle kaydedilenler, yeniden eskiye) */
-function hzhSozluk(){if(hzhSoz)return hzhSoz;const S=new Map(),say={};if(!HZH)return S;const V=Object.values(HZH.k);
+function hzhSozluk(){if(hzhSoz)return hzhSoz;const S=new Map(),say={};if(!HZH)return S;const V=Object.keys(HZH.k).filter(hzhURT).map(k=>HZH.k[k]);
  V.forEach(r=>{if(r.bl)say[r.kim]=(say[r.kim]||0)+1});const kim=(Object.entries(say).sort((a,b)=>b[1]-a[1])[0]||[])[0];
  V.forEach(r=>{if(!r.bl||r.kim!==kim)return;r.bl.forEach(b=>{const ad=b.p.map(q=>r.tp[q[0]][0]).sort().join('\n');if(!S.has(ad))S.set(ad,[]);S.get(ad).push({r,b})})});
  S.forEach(v=>v.sort((a,b)=>b.r.t-a.r.t));return hzhSoz=S}
-const hzhSay=()=>HZH?Object.values(HZH.k).filter(r=>r.bl).length:0;
+const hzhSay=()=>HZH?Object.keys(HZH.k).filter(k=>hzhURT(k)&&HZH.k[k].bl).length:0;
 /* bölüm için hafızadan diziş: {yer, son, tam} ya da null. tam = kullanıcının yerleşimi birebir (aynı bedenler, aynı parçalar) */
 function hzhBolum(T,en,x0,yonsuz,gy){const A=hzhSozluk().get(T.flatMap(t=>t.tip).sort().join('\n'));if(!A)return null;
  const imza=a=>a.slice().sort().join('\n'),gev={0:4,4:0,7:3,3:7};let dz=null,nd=0;
@@ -1002,7 +1009,7 @@ async function hzGoster(id){const x=xt.find(q=>q.id==id);if(!x||!x.res||!x.res.l
  try{j=await (await fetch('/pastal-veri?alan='+encodeURIComponent(info.gAr)+'&ad='+encodeURIComponent(nm),{cache:'no-store'})).json()}catch(err){x.hz={nm,hata:'Okunamadı: '+err.message};hzYaz(x);return}
  if(!j.var){x.hz={nm,hata:/yok$/.test(j.mesaj||'')?nm+' Gerber\'de yok: önce "Gerber\'de pastalını oluştur"a bas.':nm+': '+(j.mesaj||'okunamadı')};hzYaz(x);return}
  await hzhYukle();setTimeout(hzhOgren,4000);
- try{const m=hzCoz(j.veri,j.ofs),L=hzTakimlar(m);if(!L.length)throw new Error('pastalda parça yok');
+ try{const m=hzCoz(j.veri,j.ofs,j.ek),L=hzTakimlar(m);if(!L.length)throw new Error('pastalda parça yok');
   const XP=x.res[x.cur].pastals.filter(p=>p.a.some(v=>v)),B=hzBolumler(L,XP,info.sizes);x.hz={nm,m,L,B:B||[L],uyusmadi:!B,sig:JSON.stringify(XP.map(p=>p.a))};hzHesap(x)}
  catch(err){x.hz={nm,hata:nm+' okunamadı ('+err.message+')'}}hzYaz(x)}
 function hzHesap(x){const h=x.hz,ys=xYon(x)!='y';h.yonsuz=ys;h.gy=ys&&hzGerberYon();h.haf=hzHafTercih();h.r=hzYerlestir(h.m,h.B,ys,h.gy,h.haf)}

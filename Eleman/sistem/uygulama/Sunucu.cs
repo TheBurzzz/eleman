@@ -474,6 +474,8 @@ namespace AsortiAraci
                 if (s == null) { JsonYanit(ctx, Json.H("var", false, "mesaj", mesaj)); return; }
                 OrderedDictionary y = Json.H("var", true, "ad", pa.ToUpperInvariant(), "ofs", o, "veri", Convert.ToBase64String(s));
                 if (Sorgu(ctx, "cizgi") == "1") y["cizgi"] = PastalCizgileri(al, pa);
+                List<object> ek = PastalEkleri(al, pa);
+                if (ek.Count > 0) y["ek"] = ek;
                 JsonYanit(ctx, y);
             }
             catch (Exception ex) { JsonYanit(ctx, Json.H("var", false, "mesaj", ex.Message)); }
@@ -514,6 +516,56 @@ namespace AsortiAraci
                 JsonYanit(ctx, Json.H("var", true, "alan", al, "d", zaman, "liste", liste));
             }
             catch (Exception ex) { JsonYanit(ctx, Json.H("var", false, "mesaj", ex.Message)); }
+        }
+
+        // pastalın ek kaydı (mext.ctl -> mext???.mex): kaydın bölümü (mm içinde o'dan başlayan u bayt); yoksa false
+        bool MextBolumu(string alan, string ad, out byte[] mm, out long o, out long u)
+        {
+            mm = null; o = 0; u = 0;
+            string dd = Path.Combine(Path.Combine(Path.Combine(A.Depo, "storage"), alan), "data"), ctl = Path.Combine(dd, "mext.ctl");
+            if (!File.Exists(ctl)) return false;
+            byte[] c = Dosya.PaylasimliOku(ctl);
+            Encoding lat = Encoding.GetEncoding(28591);
+            string ek = null; int slot = 0; ad = ad.ToUpperInvariant();
+            for (int i = 0; i + 64 <= c.Length; i += 64)
+            {
+                if (c[i + 25] != 0) continue;
+                if (lat.GetString(c, i, 20).Split('\0')[0].Trim().ToUpperInvariant() == ad) { ek = lat.GetString(c, i + 20, 3); slot = c[i + 23]; }
+            }
+            if (ek == null) return false;
+            string f = Path.Combine(dd, "mext" + ek + ".mex");
+            if (!File.Exists(f)) return false;
+            mm = Dosya.PaylasimliOku(f);
+            if (16 + 64 * slot + 8 > mm.Length) return false;
+            o = BitConverter.ToUInt32(mm, 16 + 64 * slot); u = BitConverter.ToUInt32(mm, 20 + 64 * slot);
+            return u >= 160 && o + u <= mm.Length;
+        }
+
+        // kullanıcının pastala sonradan eklediği parçalar (ek kaydın 17. bölümü, 96 baytlık yerleşim kayıtları; Gerber verimi bunlarla
+        // hesaplar). Takım numarası 10000 ve üstü olanlar pastala sayılmaz (parça menüsü gibi), alınmaz.
+        // Her biri [tip, takım, x, y, yarı en, yarı boy, bayrak]; uzunluklar cm
+        List<object> PastalEkleri(string alan, string ad)
+        {
+            List<object> L = new List<object>();
+            try
+            {
+                byte[] mm; long o, u;
+                if (!MextBolumu(alan, ad, out mm, out o, out u)) return L;
+                long b = BitConverter.ToInt32(mm, (int)o + 4 * 17) - o, son = u;
+                if (b <= 0 || b >= u) return L;
+                for (int k = 0; k < 40; k++) { long v = BitConverter.ToInt32(mm, (int)o + 4 * k) - o; if (v > b && v < son) son = v; }
+                for (long i = o + b; i + 96 <= o + son; i += 96)
+                {
+                    int t = BitConverter.ToInt16(mm, (int)i), tk = BitConverter.ToInt16(mm, (int)i + 4);
+                    if (t < 0 || tk < 0 || tk >= 10000) continue;
+                    List<object> r = new List<object> { t, tk };
+                    for (int k = 0; k < 4; k++) r.Add(Math.Round(BitConverter.ToDouble(mm, (int)i + 6 + 8 * k) * 2.54, 4));
+                    r.Add((int)BitConverter.ToUInt16(mm, (int)i + 38));
+                    L.Add(r);
+                }
+            }
+            catch { }
+            return L;
         }
 
         // pastalda çizilen çizgiler (mext.ctl -> mext???.mex, 28. bölüm): her çizgi [en küçük x, en küçük y, en büyük x, en büyük y] cm
