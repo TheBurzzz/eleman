@@ -1118,6 +1118,29 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     26 boş), 166 alanın `tara` zamanı. Geçici çözümleme dosyaları: `C:\AsortiAraci\hizar_analiz\` (motor_vm.js, maden.js); VM'de
     `$HOME/hz2` (tum3.jsonl: pastal başına bölüm boyları, onun / programın).
 
+- 2026-12-11 (Eleman sohbeti, kullanıcının isteğiyle AA'da): **Eleman 3.11.2**, LUCIELLE videosuna göre sıralar. Kullanıcı Eleman'a
+  LUCIELLE-URT-H hızar pastalını oluşturtmuş, önizleme 163,1 cm / %65,2 (ekran görüntüsü). Aynı dizilimi Gerber'de kendisi yapıp
+  videoya almış (`Kalıp Çizim Videoları\LUCIELLE-HIZAR.mp4`, 342 sn) ve BELLADI\LUCIELLE-URT-H olarak kaydetmiş: 145,13 cm, %73,23,
+  en 153, 72 parça (markbpf.mar 7. yuva, mextcbo.mex; salt okundu). Sözü: "parçaların hepsini ille alt bölüme dayamaya çalışıyorsun …
+  içiçe geçirmek yerine alta dayamayı daha önemli görüyorsun. önemli olan kısa boy çıkartmak ve kumaşın eninden mümkün olduğunca
+  fazla faydalanmak".
+  - Onun dizişi (bölüm başına ~48 cm, 3 bölüm): her bölümde 3 sıra; alttaki iki sırada alt / üst yakalar takım takım (14 ALT, 14 ÜST,
+    10 ÜST, 10 ALT …) kavisleri iç içe, parçalar 0–2,5 cm aşağı yukarı kaymış (alta dayalı değil); sonda ayaklar. Üst sırada 8 apolet
+    bölüm başına dayalı tek sütun (y 95,6–145,9; sıra ~50,6 cm, öteki sıralardan yüksek) ve yanında 4 ayak. Sıralar enin tamamını
+    kullanıyor (48 + 48 + 50,6).
+  - Motor: `hzKoyS` (sıra bandında parça alta, ¼, ½, ¾, üste denenir; sağ ucu en solda kalan seçilir, eşitlikte alttaki; `istif`
+    verilirse bandın yarısından alçak parça kendi boyu adımlarıyla üst üste), `hzSiraDuzen(…, ay, ger)`: ger = sıralar enin tamamına
+    eşit pay (hR = W/R − G), artan en için ayrı küçük sıra yok, istiflenen sınıfların (en uzun parçanın yarısından alçak) bütün
+    parçaları tek birim (hepsi aynı sırada, sıranın başında düzgün sütun, iyileştirmede birlikte taşınır). ger=false eski davranış
+    (yalnız `hzKoyS`'in dikey serbestliği eklendi). `hzBolum` dört sıra çeşidini (ay × ger) dener; tip bantları ve hafıza dizişi de
+    `hzKoyS` kullanır. Hızlandırma: `hzProfS` parçanın profilini yalnız kapladığı örneklerde hesaplar ve parçaya göre saklar,
+    `hzKutuS`, `hzDon` (WeakMap), genleştirme kareköksüz; sonuçlar aynı, ~2 kat hızlı.
+  - Sonuç: LUCIELLE 146,6 (onunki 145,1; önceki 163,1). Bütün hızar pastalları (1181 şekli tam bölüm): toplam program 46.647 / onunki
+    45.674 (+%2,1; önceki +%4,1), 839 bölüm ≤ %1, 163 bölüm > %15, 322 bölümde program %3'ten kısa; önceki motora göre 377 bölüm
+    kısaldı, 8 bölüm biraz uzadı (en çok ELTJE b2 +1,5). Örnekler: KIM-JACKET 310,2 → 290,8 (onunki 286,9), LEONA 237,5 → 233,6, KATRINA
+    110,6 → 108,2, JULICKA 114,2 → 112,1. Süre: pastal başına ~0,1–1,2 sn.
+  - Sınandı: `t_hizar` 12/12, `t_hafiza` 14/14, `t_tire` 17/17, `t_gelismis` 11/11, `t_ek` 4/4, `kontrol.py`.
+
 ## Sıradaki işler
 - Hızar (kullanıcının isteği, 8 Aralık gece): videolarını izleyip kuralları pekiştir; iş bilgisayarı bağlanınca `hizar_hafiza.json`'u
   alıp bütün hızar pastallarına toplu bak (hangi yapı hangi parçada, programın dizişi nerede ayrılıyor). Yeni modeller için: yaka
