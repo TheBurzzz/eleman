@@ -1156,6 +1156,29 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     JULICKA 111,6, LEONA 233,2, ANDYRIE 159,1, KATRINA 107,0.
   - Sınandı: `t_hizar` 12/12, `t_hafiza` 14/14 (3.11.2'de ayrıca `t_tire`, `t_gelismis`, `t_ek`), `kontrol.py`.
 
+- 2026-12-11 öğleden sonra (Eleman sohbeti, kullanıcının isteğiyle AA'da): **Eleman 3.11.4**, hızar önizlemesinde ende sıkıştırma.
+  Kullanıcı 3.11.3'ün LUCIELLE karşılaştırmasında sıralar arasındaki boşlukları işaretledi: "parçaları her zaman enden birbirlerine
+  sıkıca yerleştirmen çok önemli çünkü üretim anında kumaş eni daralırsa daha az sorun yaşanır. ama içiçe geçen parçaları bir bütün
+  olarak düşünmeye devam etmen lazım … sırf enden daha fazla yer kalsın diye de içiçe geçmiş parçaları bozup boyu uzatmamak çok
+  önemli." Onun pastallarında parçalar alt kenardan (y 0,05) başlar, boş en üstte kalır; programda (ger sıraları eni paylaşıyordu)
+  sıralar arasında 3–4 cm boşluk, üstte 0,7–3 cm vardı.
+  - `hzEnSik(yer)`: bölümün parçaları boyuna kaydırılmadan (x aynı) alt kenara doğru indirilir. Kutuları kesişen (iç içe geçmiş)
+    parçalar bir öbek; öbekler alttan yukarı sırayla (en çok 3 tur), altındaki parçalara 0,1 cm (disk) kalana ya da K'ye kadar.
+    Kesit `hzKesit`: 0,025 cm'lik dilimin tamamındaki en alt / en üst nokta (uç kaçmaz). Yan yana duran parçalar (kutular y'de
+    kesişir, x'te ayrık) kayınca kenarlar arası gerçek uzaklık (`hzKenarD`) 0,1'in (zaten yakınsa o uzaklığın) altına inmez, gerekirse
+    ikiye bölünerek. Motorun 0,05 cm'lik örneklemesi yüzünden soldaki komşusuna 0,1'den yakın kalmış öbek (LUCIELLE'de 10 alt yakanın
+    ucu iki 10 apoletin arasına girmiş, 0,072) inemiyorsa en çok 0,05 cm sağa itilip yeniden denenir; bölümün sağ ucunu aşmaz (boy aynı).
+  - `hzYerlestir` her bölüme uygular (programın, hafızadan birebir ve yeniden sıkıştırılmış dizişler); `hzBolum`'da boyu 0,1 mm içinde
+    aynı iki dizişten sıkıştırılınca daha az en kullanan seçilir (`r.sik` saklanır). Sonuçta `bos` = en − en üst nokta; önizlemede
+    "boş en X cm" (title: kumaş bu kadar daralsa da sığar).
+  - Sonuç (iş bilgisayarında salt okunarak, 681 hızar pastalı, 1360 bölüm): boy hiçbir bölümde değişmedi; programın ortalama boş eni
+    14,6 → 18,2 cm (onunki 14,3); 0,08 cm'den yakın parça çifti 833 → 812, hiçbir bölümde artmadı; süre ort. 5 ms, en çok 98 ms.
+    LUCIELLE'de bölümlerin üstünde 6,5 / 3,2 / 4,0 cm boş (onunki 6,8 / 3,3 / 3,8; önce 3,1 / 1,4 / 0,7). Onun pastallarına
+    uygulanınca ortalama 1,1 cm değişir (240 bölümde 1 cm'den çok: ANDYA-BRM-H, EILINAJA-URT-H gibi parçaları iki kenara dizdiği
+    pastallar tek blok olur; "her zaman" dediği için hafızadan dizişte de sıkıştırılıyor, kullanıcıya söylendi).
+  - Sınandı: `t_hizar` 12/12, `t_hafiza` 14/14, `t_tire` 17/17, `t_gelismis` 11/11, `t_ek` 4/4, `kontrol.py`; deneme pastallarının
+    boyları aynı (MALIND 97,9, KIM-JACKET 290,8 …).
+
 ## Sıradaki işler
 - Hızar (kullanıcının isteği, 8 Aralık gece): videolarını izleyip kuralları pekiştir; iş bilgisayarı bağlanınca `hizar_hafiza.json`'u
   alıp bütün hızar pastallarına toplu bak (hangi yapı hangi parçada, programın dizişi nerede ayrılıyor). Yeni modeller için: yaka

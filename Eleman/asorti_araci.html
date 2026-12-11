@@ -835,20 +835,73 @@ function hzSutunDuzen(T,en,x0,secenek,ay){const sin=hzSiniflar(T),tp=P=>P.map(([
  return{yer:en_.yer,son:en_.mx}}
 /* bir bölüm: yönlüde takımlar dönmez; yönsüzde "en verimli" (takım takım iki yön de denenir) ya da Gerber'in verdiği yön */
 function hzBolum(T,en,x0,yonsuz,gerberYon){T=T.slice().sort((a,b)=>hzBno(b.bd)-hzBno(a.bd)||a.b-b.b);
- const sec=!yonsuz?()=>[0]:gerberYon?t=>[t.don?1:0]:()=>[0,1],kisa=(u,v)=>!u?v:!v?u:v.son<u.son-1e-9?v:u;
+ /* boyları aynı (0,1 mm içinde) iki dizişten ende sıkıştırılınca daha az en kullananı (kullanıcı: "enden sıkı olsun", boy uzamasın) */
+ const enU=r=>{if(r.ust===undefined){r.sik=hzEnSik(r.yer);r.ust=Math.max(...r.sik.map(o=>hzKutuS(o.P)[3]+o.dy))}return r.ust};
+ const sec=!yonsuz?()=>[0]:gerberYon?t=>[t.don?1:0]:()=>[0,1],kisa=(u,v)=>{if(!u)return v;if(!v)return u;if(Math.abs(v.son-u.son)>.01)return v.son<u.son?v:u;
+  const a=enU(u),b=enU(v);return Math.abs(a-b)>.05?(b<a?v:u):v.son<u.son-1e-9?v:u};
  /* aynalı kopyası olan parçalarda iki diziş de denenir: takım takım ya da aynı yöne bakan kopyalar bir arada (iç içe geçsin diye) */
  const AY=T.some(t=>t.M&&t.M.some(Boolean))?[false,true]:[false];let a=null,b=null,c=null;
  for(const ay of AY){for(const ger of[false,true])a=kisa(a,hzSiraDuzen(T,en,x0,sec,ay,ger));b=kisa(b,hzTipBant(T,en,x0,yonsuz&&gerberYon?t=>t.don:()=>false,ay));
   if(yonsuz&&!gerberYon)b=kisa(b,hzTipBant(T,en,x0,t=>t.don,ay));c=kisa(c,hzSutunDuzen(T,en,x0,sec,ay))}
  let en_=!a?b:b&&b.son-x0<(a.son-x0)*.98?b:a;
  if(c&&(!en_||c.son-x0<(en_.son-x0)*.995))en_=c;return en_}
+/* ende sıkıştırma (kullanıcı: "parçaları her zaman enden birbirlerine sıkıca yerleştir, üretimde kumaş eni daralırsa daha az sorun
+   olur; iç içe geçen parçaları bir bütün olarak yaklaştır, sırf ende yer kalsın diye iç içe geçmişleri bozup boyu uzatma"): parçalar
+   boyuna hiç kaydırılmaz (boy aynı kalır), yalnız kumaşın alt kenarına doğru indirilir. Kutuları kesişen (iç içe geçmiş) parçalar bir
+   öbektir, öbek bütün olarak iner; öbekler alttan yukarı sırayla, altındaki parçalara 0,1 cm kalana ya da kenara değene kadar.
+   Kesit: parçanın 0,025 cm'lik her dilimdeki en alt ve en üst noktası (dilimin tamamı; arada kalan uç kaçmaz) */
+const hzKD=(()=>{const D=HZ.DY/2,m=Math.ceil(HZ.G/D)+1,a=[];for(let j=-m;j<=m;j++){const u=Math.max(0,Math.abs(j)-1)*D;a.push(Math.sqrt(Math.max(0,HZ.G*HZ.G-u*u)))}return{D,m,a}})();
+function hzKesit(P,dx,dy){const D=hzKD.D,k=hzKutuS(P),s=Math.floor((k[0]+dx)/D),n=Math.floor((k[2]+dx)/D)-s+1,B=new Float64Array(n).fill(Infinity),T=new Float64Array(n).fill(-Infinity);
+ const yaz=(c,lo,hi)=>{if(c<0||c>=n)return;if(lo<B[c])B[c]=lo;if(hi>T[c])T[c]=hi};
+ for(let q=0;q<P.length;q++){const p=P[q],r=P[(q+1)%P.length];let x1=p[0]+dx,y1=p[1]+dy,x2=r[0]+dx,y2=r[1]+dy;
+  if(x1==x2){yaz(Math.floor(x1/D)-s,Math.min(y1,y2),Math.max(y1,y2));continue}if(x2<x1){[x1,x2]=[x2,x1];[y1,y2]=[y2,y1]}const e=(y2-y1)/(x2-x1);
+  for(let i=Math.floor(x1/D),i1=Math.floor(x2/D);i<=i1;i++){const ya=y1+(Math.max(x1,i*D)-x1)*e,yb=y1+(Math.min(x2,(i+1)*D)-x1)*e;yaz(i-s,Math.min(ya,yb),Math.max(ya,yb))}}
+ return{s,B,T}}
+/* iki parçanın kenarları arasındaki en kısa uzaklık (yan yana duran parçalar kayarken 0,1 cm'den çok yaklaşmasın diye) */
+const hzNSD=(px,py,ax,ay,bx,by)=>{const vx=bx-ax,vy=by-ay,L=vx*vx+vy*vy;let t=L>0?((px-ax)*vx+(py-ay)*vy)/L:0;t=t<0?0:t>1?1:t;const qx=ax+t*vx-px,qy=ay+t*vy-py;return Math.sqrt(qx*qx+qy*qy)};
+function hzKenarD(A,B,s){let m=Infinity;const o=(ax,ay,bx,by,cx,cy)=>(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+ for(const[ax,ay0,bx,by0]of A){const ay=ay0-s,by=by0-s;for(const[cx,cy,dx,dy]of B){
+  const d1=o(ax,ay,bx,by,cx,cy),d2=o(ax,ay,bx,by,dx,dy),d3=o(cx,cy,dx,dy,ax,ay),d4=o(cx,cy,dx,dy,bx,by);if(d1*d2<0&&d3*d4<0)return 0;
+  const v=Math.min(hzNSD(ax,ay,cx,cy,dx,dy),hzNSD(bx,by,cx,cy,dx,dy),hzNSD(cx,cy,ax,ay,bx,by),hzNSD(dx,dy,ax,ay,bx,by));if(v<m)m=v}}return m}
+const hzKenarlar=(P,dx,dy,k)=>{const L=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],ax=p[0]+dx,ay=p[1]+dy,bx=q[0]+dx,by=q[1]+dy;
+ if(Math.max(ax,bx)>=k[0]&&Math.min(ax,bx)<=k[2]&&Math.max(ay,by)>=k[1]&&Math.min(ay,by)<=k[3])L.push([ax,ay,bx,by])}return L};
+function hzEnSik(yer0){const yer=yer0.map(o=>Object.assign({},o)),N=yer.length,G=HZ.G,K=HZ.K,{m,a}=hzKD;
+ const X=yer.map(o=>{const k=hzKutuS(o.P);return{k:[k[0]+o.dx,k[1]+o.dy,k[2]+o.dx,k[3]+o.dy],c:hzKesit(o.P,o.dx,o.dy)}});
+ const ana=yer.map((_,i)=>i),bul=i=>{while(ana[i]!==i)i=ana[i]=ana[ana[i]];return i};
+ for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const p=X[i].k,q=X[j].k;if(Math.min(p[2],q[2])-Math.max(p[0],q[0])>.01&&Math.min(p[3],q[3])-Math.max(p[1],q[1])>.01)ana[bul(i)]=bul(j)}
+ const ob=new Map();for(let i=0;i<N;i++){const r=bul(i);if(!ob.has(r))ob.set(r,[]);ob.get(r).push(i)}
+ const O=[...ob.values()],alt=U=>Math.min(...U.map(i=>X[i].k[1])),son=Math.max(...X.map(x=>x.k[2])),itik=new Map();
+ /* öbeğin (e kadar sağa kaydırılmış hâliyle) inebileceği yol; < 0: o yere sığmıyor */
+ const dus=(U,e)=>{const ic=new Set(U);let d=alt(U)-K;const yan=[];
+  for(const i of U){if(d<=.005)break;const o=yer[i],k0=X[i].k,uk=[k0[0]+e,k0[1],k0[2]+e,k0[3]],cu=e?hzKesit(o.P,o.dx+e,o.dy):X[i].c;
+   for(let j=0;j<N&&d>.005;j++){if(ic.has(j))continue;const f=X[j],cf=f.c;if(f.k[0]>uk[2]+G||f.k[2]<uk[0]-G||f.k[1]>=uk[3])continue;
+    if(f.k[3]>uk[1]&&(f.k[0]>uk[2]||f.k[2]<uk[0]))yan.push([i,j,uk]);
+    for(let c=0;c<cu.B.length&&d>.005;c++){const bu=cu.B[c];if(bu===Infinity)continue;const tu=cu.T[c],g=cu.s+c-cf.s;
+     for(let t=-m;t<=m;t++){const jf=g+t;if(jf<0||jf>=cf.T.length)continue;const tf=cf.T[jf];if(tf===-Infinity)continue;
+      if(tf<=bu+1e-9){const v=bu-tf-a[t+m];if(v<d)d=v}else if(!t&&cf.B[jf]<tu-1e-9)d=-1}}}}
+  /* yan yana duran parçalar: kayınca aralarındaki uzaklık 0,1 cm'nin (zaten daha yakınsa o uzaklığın) altına inmesin */
+  if(d>.005&&yan.length){const C=yan.map(([i,j,u])=>{const f=X[j].k,o=yer[i],p=yer[j],A=hzKenarlar(o.P,o.dx+e,o.dy,[f[0]-G,f[1]-G,f[2]+G,f[3]+G+d]),
+    B=hzKenarlar(p.P,p.dx,p.dy,[u[0]-G,u[1]-G-d,u[2]+G,u[3]+G]),d0=e?G:hzKenarD(A,B,0);return[A,B,Math.min(G,d0)-.002]});
+   const ok=s=>C.every(([A,B,l])=>hzKenarD(A,B,s)>=l);
+   if(!ok(d)){if(e&&!ok(0))return-1;let lo=0,hi=d;for(let it=0;it<14;it++){const md=(lo+hi)/2;if(ok(md))lo=md;else hi=md}d=lo}}
+  return d};
+ for(let tur=0;tur<3;tur++){let oyn=false;O.sort((u,v)=>alt(u)-alt(v));
+  for(const U of O){let d=dus(U,0),e=0;const ic=new Set(U);
+   /* motorun 0,05 cm'lik örneklemesi yüzünden soldaki komşusuna 0,1 cm'den yakın kalmış (ucu iki apoletin arasına girmiş gibi) öbek
+      inemiyorsa: boy uzamadan biraz (en çok 0,05 cm) sağa itilip yeniden denenir */
+   if(d<alt(U)-K-.2){let e1=0;for(const i of U){const u=X[i].k;for(let j=0;j<N;j++){if(ic.has(j))continue;const f=X[j].k;if(f[2]<=u[0]&&u[0]-f[2]<G&&f[3]>u[1]&&f[1]<u[3])e1=Math.max(e1,G-(u[0]-f[2])+.003)}}
+    const r=U[0];if(e1>0&&(itik.get(r)||0)+e1<=.05&&Math.max(...U.map(i=>X[i].k[2]))+e1<=son+1e-9){const d1=dus(U,e1);if(d1>Math.max(d,0)+.2){d=d1;e=e1;itik.set(r,(itik.get(r)||0)+e1)}}}
+   if(d>.005){d=Math.floor(d*1e4)/1e4;oyn=true;for(const i of U){const o=yer[i],x=X[i];o.dx+=e;o.dy-=d;x.k[0]+=e;x.k[2]+=e;x.k[1]-=d;x.k[3]-=d;x.c=hzKesit(o.P,o.dx,o.dy)}}}
+  if(!oyn)break}
+ return yer}
 /* hafıza: kullanıcının aynı parçalı bir bölümü varsa onun dizişi (birebir aynıysa her zaman, yeniden sıkıştırılmışsa programınkinden
    en çok %5 uzunsa); haf=false: yalnız programın dizişi. hv = hafızada karşılığı olan bölüm, hs = hafızadan dizilen bölüm sayısı */
 function hzYerlestir(m,B,yonsuz,gerberYon,haf){let x0=HZ.K,hv=0,hs=0;const yer=[],cz=[];
  for(const T of B){let r=hzBolum(T,m.en,x0,yonsuz,gerberYon);const h=typeof hzhBolum=='function'?hzhBolum(T,m.en,x0,yonsuz,gerberYon):null;
   if(h){hv++;if(haf!==false&&(h.tam||!r||h.son-x0<=(r.son-x0)*1.05)){r=h;hs++}}
-  yer.push(...r.yer);cz.push(r.son+HZ.K);x0=r.son+HZ.G}
- const boy=cz.pop()||0,alan=yer.reduce((a,o)=>a+hzAlan(o.P),0);return{yer,cizgi:cz,boy,verim:boy>0?alan/(boy*m.en)*100:0,hv,hs}}
+  yer.push(...(r.sik||hzEnSik(r.yer)));cz.push(r.son+HZ.K);x0=r.son+HZ.G}
+ const boy=cz.pop()||0,alan=yer.reduce((a,o)=>a+hzAlan(o.P),0),ust=yer.reduce((a,o)=>Math.max(a,hzKutuS(o.P)[3]+o.dy),0);
+ return{yer,cizgi:cz,boy,verim:boy>0?alan/(boy*m.en)*100:0,hv,hs,bos:yer.length?m.en-ust:0}}
 /* ---- HIZAR HAFIZASI: Eleman, kullanıcının Gerber'de kaydettiği hızar pastallarını (adı -H ile biten; yalnız okunur) arka planda
    okuyup öğrenir. Aynı parçalı bir bölüm gelince onun dizişi kullanılır: bedenler de aynıysa birebir, değilse onun sıraları /
    sütunları, sırası ve yönleriyle yeni bedenler yeniden sıkıştırılır. Kayıt: kurulum klasöründe hizar_hafiza.json. ---- */
@@ -959,7 +1012,7 @@ function hzYaz(x){const e=$('xhz'+x.id);if(e)e.innerHTML=hzHtml(x)}
 function hzHtml(x){const h=x.hz;if(!h)return'';const kutu=c=>'<div style="margin-top:10px">'+c+'</div>';
  if(h.yuk)return kutu('<span class="m">'+esc(h.nm)+' okunuyor…</span>');if(h.hata)return kutu('<span class="e">'+esc(h.hata)+'</span>');
  const r=h.r,m=h.m,f=v=>String(v.toFixed(1)).replace('.',','),eski=x.res&&x.res.length&&h.sig!==JSON.stringify(x.res[x.cur].pastals.filter(p=>p.a.some(v=>v)).map(p=>p.a));
- let s='<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center"><b title="Parçaları program dizdi; Gerber\'e bir şey yazılmadı'+(hzhSay()?'. Hafızada '+hzhSay()+' hızar pastalın var':'')+'">Önerilen yerleşim</b><span>boy <b>'+f(r.boy)+' cm</b> · verim <b>%'+f(r.verim)+'</b></span>';
+ let s='<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center"><b title="Parçaları program dizdi; Gerber\'e bir şey yazılmadı'+(hzhSay()?'. Hafızada '+hzhSay()+' hızar pastalın var':'')+'">Önerilen yerleşim</b><span>boy <b>'+f(r.boy)+' cm</b> · verim <b>%'+f(r.verim)+'</b>'+(r.bos>=.05?' · <span title="Parçalar alt kenara sıkıştırıldı; kumaş bu kadar daralsa da sığar">boş en <b>'+f(r.bos)+' cm</b></span>':'')+'</span>';
  if(m.boy>0.5)s+='<span class="m" title="Gerber\'de kayıtlı yerleşim">Gerber\'deki: boy '+f(m.boy)+' cm · verim %'+f(m.verim)+'</span>';
  if(h.yonsuz)s+='<div class="seg" role="radiogroup" aria-label="Takımların yönü"><button type="button" role="radio" aria-checked="'+!h.gy+'" class="'+(h.gy?'':'on')+'" style="margin:0" onclick="hzYonAyar('+x.id+',0)" title="Program her takımı en kısa çıkan yöne koyar (takımın parçaları hep birlikte döner)">En verimli</button><button type="button" role="radio" aria-checked="'+h.gy+'" class="'+(h.gy?'on':'')+'" style="margin:0" onclick="hzYonAyar('+x.id+',1)" title="Takımlar Gerber\'in verdiği yönde kalır: 1 takım düz, 1 takım dönük">Gerber\'in yönü</button></div>';
  if(r.hv)s+='<div class="seg" role="radiogroup" aria-label="Dizişin kaynağı"><button type="button" role="radio" aria-checked="'+h.haf+'" class="'+(h.haf?'on':'')+'" style="margin:0" onclick="hzHafAyar(1)" title="Bu parçalarla daha önce yaptığın hızar pastallarındaki gibi ('+r.hs+' / '+h.B.length+' bölüm)">Senin dizişin</button><button type="button" role="radio" aria-checked="'+!h.haf+'" class="'+(h.haf?'':'on')+'" style="margin:0" onclick="hzHafAyar(0)" title="Programın kendi dizişi">Programın</button></div>';
