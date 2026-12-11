@@ -715,6 +715,14 @@ function hzKoyS(S,P,xmin,h,istif){const k=hzKutu(P),ph=k[3]-k[1],bos=h-ph;let a=
     yukarı; aynı yere sığanlardan en alttaki seçilir (boşluk kalmasın) */
  const Y=[.25,.5,.75,1].map(f=>bos*f);if(istif&&ph<=h/2)for(let y=ph+HZ.G;y<bos-1e-9;y+=ph+HZ.G)Y.push(y);
  Y.sort((u,v)=>u-v).forEach(y=>{const b=hzKoy(S,P,xmin,S.y0+y-k[1]);if(b.dx<a.dx-1e-6)a=b});return a}
+/* ince yerleştirme (kullanıcı: "parçalar içiçe geçtiğinde küçük beden şeklinden dolayı alta değmeyebiliyor"): parçanın sol profili
+   bandın içinde örnek örnek (0,05 cm) aşağı yukarı kaydırılır, en çok iç içe geçtiği (sağ ucu en solda kalan) yer seçilir; eşitlikte
+   ortası hedefe (yh) en yakın olan. Sonuçta r.yo = parçanın ortasının yüksekliği */
+function hzKoyK(S,P,xmin,h,yh){const k=hzKutuS(P),D=HZ.DY,ph=k[3]-k[1],sMax=Math.max(0,Math.floor((h-ph)/D+1e-9)),dyR=S.y0-k[1];
+ const {s:s0,L}=hzProfS(P,dyR,S.y0,S.n),N=L.length,sg=S.sag,n=S.n,xm=xmin-k[0],hd=s=>Math.abs(S.y0+ph/2+s*D-yh);let en_=Infinity,es=0;
+ for(let s=0;s<=sMax;s++){let v=-1e9;for(let i=0;i<N;i++){const l=L[i];if(l<Infinity){const j=s0+i+s;if(j>=n)break;const w=sg[j]-l;if(w>v)v=w}}
+  const dx=Math.max(v,xm);if(dx<en_-1e-6||(Math.abs(dx-en_)<=1e-6&&hd(s)<hd(es))){en_=dx;es=s}}
+ const r=hzKoy(S,P,xmin,dyR+es*D);r.yo=S.y0+ph/2+es*D;return r}
 const hzYuk=P=>{const k=hzKutu(P);return k[3]-k[1]},hzGen=P=>{const k=hzKutu(P);return k[2]-k[0]};
 /* parça sınıfları: biçimi benzeyen tipler (alt-üst yaka gibi) aynı sınıf; 0 = en büyük */
 function hzSiniflar(T){const tip=new Map(),med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
@@ -736,8 +744,10 @@ function hzSiraDuzen(T,en,x0,secenek,ay,ger){const sin=hzSiniflar(T),hM=Math.max
  TA.forEach(([k,a])=>{if(r0<0||a<a0*.85){r0++;a0=a}tr[k]=r0});
  const sira=(a,b)=>a.c-b.c||(a.d?1:0)-(b.d?1:0)||a.m-b.m||tr[a.tip]-tr[b.tip]||hzBno(b.t.bd)-hzBno(a.t.bd)||a.t.b-b.t.b||a.i-b.i;
  /* bandın yarısından alçak parçalar (apolet gibi) sıranın başına, bölüm başına dayalı düzgün bir sütun olarak üst üste */
- const duzen=(row,items)=>{let S=hzSira(row.y0,row.h,x0);const yer=[],ust=o=>ger&&hzYuk(o.P)<=row.h/2?0:1;
-  for(const o of items.slice().sort((a,b)=>ust(a)-ust(b)||sira(a,b))){const P=o.d?hzDon(o.P):o.P,r=hzKoyS(S,P,x0,row.h,ger&&!ust(o));S={y0:row.y0,n:S.n,sag:r.sag,son:r.son};yer.push({t:o.t,tip:o.tip,P,dx:r.dx,dy:r.dy,don:!!o.d})}
+ const duzen=(row,items,ince)=>{let S=hzSira(row.y0,row.h,x0);const yer=[],ust=o=>ger&&hzYuk(o.P)<=row.h/2?0:1;let yh=row.y0+row.h/2;
+  for(const o of items.slice().sort((a,b)=>ust(a)-ust(b)||sira(a,b))){const P=o.d?hzDon(o.P):o.P,r=ince&&ust(o)?hzKoyK(S,P,x0,row.h,yh):hzKoyS(S,P,x0,row.h,ger&&!ust(o));
+   if(r.yo!==undefined)yh=r.yo;S={y0:row.y0,n:S.n,sag:r.sag,son:r.son};yer.push({t:o.t,tip:o.tip,P,dx:r.dx,dy:r.dy,don:!!o.d})}
+  if(ince&&yer.length){const a=Math.min(...yer.map(o=>hzKutuS(o.P)[1]+o.dy))-row.y0;if(a>1e-9)yer.forEach(o=>o.dy-=a)}
   return{son:S.son,yer}};
  const U=[];T.forEach(t=>{const g=new Map();t.P.forEach((p,i)=>{const c=sin[t.tip[i]],m=ay&&t.M?t.M[i]:0,k=c+'|'+m;if(!g.has(k))g.set(k,[]);g.get(k).push({t,tip:t.tip[i],P:p,c,m,i})});g.forEach(v=>U.push({t,c:v[0].c,m:v[0].m,v}))});
  U.sort((a,b)=>a.c-b.c||a.m-b.m||hzBno(b.t.bd)-hzBno(a.t.bd)||a.t.b-b.t.b);
@@ -757,6 +767,8 @@ function hzSiraDuzen(T,en,x0,secenek,ay,ger){const sin=hzSiniflar(T),hM=Math.max
     const v=Math.max(r1.son,r2.son,...rows.filter((_,j)=>j!==k&&j!==km).map(x=>x.son));
     if(v<mx-.05&&(!en_||v<en_.v-1e-9))en_={v,k,g,kal,r1,r2}})}
   if(!en_)break;src.it=en_.kal;src.son=en_.r1.son;src.yer=en_.r1.yer;const d=rows[en_.k];d.it=d.it.concat(en_.g);d.son=en_.r2.son;d.yer=en_.r2.yer}
+ /* son geçiş: sıralar ince kiple (iç içe geçmek için aşağı yukarı kayarak) yeniden dizilir, kısalan alınır */
+ rows.forEach(row=>{if(!row.it.length)return;const r=duzen(row,row.it,true);if(r.son<row.son-1e-9){row.son=r.son;row.yer=r.yer}});
  return{yer:rows.flatMap(r=>r.yer),son:Math.max(...rows.map(r=>r.son))}}
 function*hzBolumle(L){if(!L.length){yield[];return}const[a,...r]=L;for(const p of hzBolumle(r)){for(let i=0;i<p.length;i++)yield[...p.slice(0,i),[a,...p[i]],...p.slice(i+1)];yield[[a],...p]}}
 /* B) aynı tip parçalar kendi bantlarında; bantlar enine üst üste, sığmayanlar yanda yeni blok */
@@ -773,8 +785,11 @@ function hzTipBant(T,en,x0,don,ay){const tip=new Map();
  if(!en_)return null;const yer=[];let xb=x0;
  en_.bl.slice().sort((a,b)=>Math.max(...b.map(k=>h[k]))-Math.max(...a.map(k=>h[k]))).forEach(tl=>{let y=HZ.K,son=xb;
   tl.slice().sort((a,b)=>h[b]-h[a]).forEach(k=>{const v=tip.get(k),m=en_.N[k];let i0=0;
-   for(let c=0;c<m;c++){const cnt=Math.floor(v.length/m)+(c<v.length%m?1:0);if(!cnt)continue;let S=hzSira(y,h[k]-HZ.G,xb);
-    for(const o of v.slice(i0,i0+cnt)){const r=hzKoyS(S,o.P,xb,h[k]-HZ.G);S={y0:y,n:S.n,sag:r.sag,son:r.son};yer.push({t:o.t,tip:o.tip,P:o.P,dx:r.dx,dy:r.dy,don:o.don})}
+   for(let c=0;c<m;c++){const cnt=Math.floor(v.length/m)+(c<v.length%m?1:0);if(!cnt)continue;const hb=h[k]-HZ.G;
+    /* bant iki türlü dizilir: zincir (aşağı yukarı kayarak iç içe) ve alt / orta / üst denemeli; kısası alınır */
+    const diz=ince=>{let S=hzSira(y,hb,xb),yh=y+hb/2;const Y=[];for(const o of v.slice(i0,i0+cnt)){const r=ince?hzKoyK(S,o.P,xb,hb,yh):hzKoyS(S,o.P,xb,hb);if(ince)yh=r.yo;S={y0:y,n:S.n,sag:r.sag,son:r.son};Y.push({t:o.t,tip:o.tip,P:o.P,dx:r.dx,dy:r.dy,don:o.don})}
+     if(ince){const a=Math.min(...Y.map(o=>hzKutuS(o.P)[1]+o.dy))-y;if(a>1e-9)Y.forEach(o=>o.dy-=a)}return{S,Y}};
+    const d1=diz(true),d0=diz(false),dd=d0.S.son<d1.S.son-1e-9?d0:d1;let S=dd.S;yer.push(...dd.Y);
     i0+=cnt;son=Math.max(son,S.son);y+=h[k]}});xb=son+HZ.G});
  return{yer,son:xb-HZ.G}}
 /* C) sütunlar: bölümün parçaları kumaşın eni boyunca alttan üste, büyük bedenden küçüğe üst üste dizilir; her parça bir
@@ -910,7 +925,8 @@ function hzhDizi(v,en,x0){const bl=[];v.slice().sort((a,b)=>a.k[0]-b.k[0]).forEa
   const G=new Map();v.forEach((p,i)=>{const r=f(i);if(!G.has(r))G.set(r,[]);G.get(r).push(p)});return[...G.values()]};
  const sira=(L,xb)=>{L.sort((a,b)=>Math.min(...a.map(p=>p.k[1]))-Math.min(...b.map(p=>p.k[1])));let y=HZ.K,son=xb;const yer=[];
   for(const l of L){l.sort((a,b)=>a.k[0]-b.k[0]);const h=Math.max(...l.map(p=>hzYuk(p.P)));if(y+h>en-HZ.K+1e-6)return null;let S=hzSira(y,h,xb);
-   for(const p of l){const r=hzKoyS(S,p.P,xb,h);S={y0:y,n:S.n,sag:r.sag,son:r.son};yer.push({t:p.t,tip:p.tip,P:p.P,dx:r.dx,dy:r.dy,don:hzR(p.o)})}
+   let yh=y+h/2;const y1=yer.length;for(const p of l){const r=hzKoyK(S,p.P,xb,h,yh);yh=r.yo;S={y0:y,n:S.n,sag:r.sag,son:r.son};yer.push({t:p.t,tip:p.tip,P:p.P,dx:r.dx,dy:r.dy,don:hzR(p.o)})}
+   {const a=Math.min(...yer.slice(y1).map(o=>hzKutuS(o.P)[1]+o.dy))-y;if(a>1e-9)yer.slice(y1).forEach(o=>o.dy-=a)}
    son=Math.max(son,S.son);y+=h+HZ.G}return{yer,son}};
  const sutun=(L,xb)=>{L.sort((a,b)=>Math.min(...a.map(p=>p.k[0]))-Math.min(...b.map(p=>p.k[0])));let x=xb,son=xb;const yer=[];
   for(const l of L){l.sort((a,b)=>a.k[1]-b.k[1]);const w=Math.max(...l.map(p=>hzGen(p.P)));let S=hzSira(x,w,HZ.K),mx=x;

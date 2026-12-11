@@ -1141,6 +1141,21 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     110,6 → 108,2, JULICKA 114,2 → 112,1. Süre: pastal başına ~0,1–1,2 sn.
   - Sınandı: `t_hizar` 12/12, `t_hafiza` 14/14, `t_tire` 17/17, `t_gelismis` 11/11, `t_ek` 4/4, `kontrol.py`.
 
+- 2026-12-11 öğle (Eleman sohbeti, kullanıcının isteğiyle AA'da): **Eleman 3.11.3**, sırada zincir gibi iç içe geçme. Kullanıcı
+  3.11.2'nin LUCIELLE karşılaştırmasında 1. bölümün alt sırasındaki 14 alt / üst yakayı işaretledi: "benimkisi gibi oturmuyor …
+  sadece işaretlediğim yerde değil başka yerlerde de yapıyorsun bu hatayı". Onunkinde 14 ALT y 1,43'te (alttan 1,4 cm yukarıda),
+  14 ÜST y 0,05'te, adım 8,1; programda ikisi de alta dayalıydı, adım 8,7 (ilk parça alta konunca ikincisi onun altına inemiyordu).
+  - `hzKoyK(S,P,xmin,h,yh)`: parçanın sol profili bant içinde 0,05 cm adımlarla kaydırılarak (profil bir kez hesaplanır, kayma
+    örnek indeksiyle) en çok iç içe geçtiği yer bulunur; eşitlikte ortası `yh`ye en yakın olan. Zincir: sıranın ilk parçası bandın
+    ortasında, sonrakiler bir öncekinin ortasına yakın; sıra bitince en alttaki parça bandın altına gelecek kadar aşağı indirilir.
+  - Kullanıldığı yerler: `hzSiraDuzen`'de son geçiş (her sıra zincirle yeniden, kısalırsa alınır; atama ve iyileştirme eski hızlı
+    yolla), tip bantları (zincir ve alt / orta / üst denemeli ikisi de, kısası), hafıza dizişinin sıraları.
+  - Sonuç: LUCIELLE 145,0 (onunki 145,1); işaretlenen yerde 14 ALT y 1,45, 14 ÜST y 0,05, x 8,2 (onunkiyle aynı). Bütün hızar
+    pastalları: önceki sürüme göre 185 bölüm kısaldı, 9 bölüm 0,7–1,7 cm uzadı (tip bantları sonra ikisini de denemeye çevrildi);
+    toplam 46.647 → 46.469 (onunki 45.674, +%1,7); 861 bölüm ≤ %1, 159 bölüm > %15, 342 bölümde program %3'ten kısa. Örnekler:
+    JULICKA 111,6, LEONA 233,2, ANDYRIE 159,1, KATRINA 107,0.
+  - Sınandı: `t_hizar` 12/12, `t_hafiza` 14/14 (3.11.2'de ayrıca `t_tire`, `t_gelismis`, `t_ek`), `kontrol.py`.
+
 ## Sıradaki işler
 - Hızar (kullanıcının isteği, 8 Aralık gece): videolarını izleyip kuralları pekiştir; iş bilgisayarı bağlanınca `hizar_hafiza.json`'u
   alıp bütün hızar pastallarına toplu bak (hangi yapı hangi parçada, programın dizişi nerede ayrılıyor). Yeni modeller için: yaka
