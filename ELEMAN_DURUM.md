@@ -1202,6 +1202,19 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   - Sınandı: `t_hafiza` 16/16 (yeni: birim pastalı öğrenilmez ve eski biçim hafızadan atılır; ek kayıttaki parça okunur),
     `t_hizar` 12/12, `kontrol.py`.
 
+- 2026-12-11 öğleden sonra (Eleman sohbeti, kullanıcının isteğiyle AA'da): **Eleman 3.11.6**, parça dış çizgisi çözücüsü. Kullanıcı
+  "modeli önce iyice iyileştirmemiz lazım" dedi (Gerber'e yazma sonra). URT hızar pastallarının 48'inde bazı parça tiplerinin
+  çizgisi çözülemiyordu (dikdörtgen sayılıyordu; çoğu arka pervaz, sonra yaka, ay parçası, mostra, ön pervaz).
+  - `hzSekil` kuralları: (1) önek baytının alt yarısı 9 ise 4'er baytlık iki sayıdan (eğri bilgisi) SONRA normal adım (xy) gelir ve
+    nokta odur; yalnız önek E9 ise eski kural (o iki sayı mutlak, nokta değil, adım yok). (2) ilk kayıt 8 bitlik (sz 0) ise ardından
+    6 baytlık bir bilgi kaydı gelir (int32 + int16; nokta değil, npt sayısına katılır). Doğrulama: alan kayıttaki alanla ‰1 içinde.
+  - Sonuç: hızar pastallarındaki 8868 tip kaydında çözülemeyen tip adı 18 (hepsi URT olmayan eski / birim pastallarında); 363 URT
+    hızar pastalının hepsinde bütün parçalar çözülüyor. 952 URT bölümünde program / onunki toplam %7,5 → %4,4 (bütün bölümler),
+    88 bölüm değişti (83 kısaldı, 5 uzadı), %1 içinde 628 → 652, %15'ten uzun 184 → 153. Çizgisi yeni çözülen kavisli arka pervaz
+    bölümlerinde program hâlâ çok uzun: sıradaki model işi.
+  - Sınandı: `t_hizar` 12/12, `t_hafiza` 16/16, `t_tire` 17/17, `t_gelismis` 11/11, `t_ek` 4/4, `kontrol.py`.
+  - GitHub'a gönderme otomatik güvenlik denetimine takıldı (hassas bilgi); kullanıcı açıkça isterse gönderilecek.
+
 ## Sıradaki işler
 - Hatalı kumaş (kullanıcı, 11 Aralık): EILINAJA-URT-H'de kumaşın ortasında hata olduğu için parçaları iki kenara dizmiş; hatalı
   kumaşlar için "sana bazı şeyler öğretmek zaten aklımdaydı ama önce hızar işini halletmemiz lazım". Hızar bitince sor.

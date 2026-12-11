@@ -1,8 +1,8 @@
 {
- "surum": "3.11.5",
+ "surum": "3.11.6",
  "tarih": "2026-12-11",
  "notlar": [
-  "Asorti · Hızar hafızası yalnız üretim (URT) hızar pastallarından öğreniyor; birim (BRM) pastalları hafızadan çıkarıldı. Pastala sonradan eklediğin parçalar (Gerber'in pastal ek kaydında duranlar, ANDYA-BRM-H'nin ortasındaki ikinci L takımı gibi) artık okunuyor; hafızadaki URT pastalları arka planda bir kez yeniden okunacak",
-  "Asorti · Hızar önizlemesi: parçalar enden sıkıştırılıyor. Boy hiç değişmeden her parça kumaşın alt kenarına doğru, altındaki parçalara 1 mm kalana kadar indiriliyor; iç içe geçmiş parçalar birlikte iniyor. Boş en üst kenarda toplanıyor (kumaş daralırsa parçalar yine sığar) ve önizlemede yazıyor. LUCIELLE'de bölümlerin üstünde 6,5 / 3,2 / 4,0 cm boş en (seninkinde 6,8 / 3,3 / 3,8)"
+  "Asorti · Hızar önizlemesi: kavisli pervazların, mostraların, bazı yakaların ve patların dış çizgisi artık okunuyor (önce dikdörtgen sayılıyordu). Gerber'deki bütün URT hızar pastallarında her parçanın çizgisi okunuyor; bu parçaların olduğu bölümlerde program çok daha kısa diziyor",
+  "Asorti · Hızar hafızası yalnız üretim (URT) hızar pastallarından öğreniyor; birim (BRM) pastalları hafızadan çıkarıldı. Pastala sonradan eklediğin parçalar (Gerber'in pastal ek kaydında duranlar, ANDYA-BRM-H'nin ortasındaki ikinci L takımı gibi) artık okunuyor; hafızadaki URT pastalları arka planda bir kez yeniden okunacak"
  ]
 }
