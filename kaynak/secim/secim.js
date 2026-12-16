@@ -451,7 +451,7 @@ function asortiKur(M) {
       let w = 0;
       if (dalgaT > 0) { const l = (dalgaT % dongu) - u.bi * .32; w = l > 0 && l < 1.4 ? Math.sin(l / 1.4 * Math.PI) ** 2 : 0; }
       const ef = yum(f * 1.3 - u.bi * .1) * (1 - o);
-      const y = .0015 + (1 - c) * (1.4 + r[1] * .7) + Math.sin(c * Math.PI) * .12 + KATY[p.beden] * ef + .045 * w * (1 - ef);
+      const y = .0015 + (1 - c) * (1.4 + r[1] * .7) + Math.sin(c * Math.PI) * .12 + KATY[p.beden] * ef + .045 * w * (1 - ef) * (1 - o);
       u.pg.position.set(p.cx + (1 - c) * (r[0] - .5) * 1.8, y, p.cz + (1 - c) * ((r[2] - .5) * 1.2 + .5));
       u.pg.rotation.set((1 - c) * (r[1] - .5) * 1.1, -p.th + (1 - c) * (r[2] - .5) * 2.6, (1 - c) * (r[0] - .5) * .7);
     }
@@ -463,7 +463,15 @@ function asortiKur(M) {
   }
   const KN = {}; for (const b of BEDEN) KN[b] = V(-Lm / 2 - .02, KATY[b] + .02, -W / 2 + .1);
   const katNoktasi = (b, hedef) => hedef.copy(KN[b]);
-  return { g, ic, guncelle, tik, Lm, W, katNoktasi };
+  let hedefP = null, enYakin = 1e9;
+  for (const p of Y.P) {
+    if (p.tur !== 'govde') continue;
+    const th = ((p.th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    if (Math.min(th, 2 * Math.PI - th) > .1) continue;
+    const d = p.cx * p.cx + p.cz * p.cz; if (d < enYakin) { enYakin = d; hedefP = p; }
+  }
+  const hedef = hedefP ? V(hedefP.cx, .002, hedefP.cz) : V(0, .002, 0);
+  return { g, ic, guncelle, tik, Lm, W, katNoktasi, hedef };
 }
 
 // ============================================================ Ölçü Tablosu (Excel tarzı)
@@ -598,6 +606,7 @@ function izgaraDokulari() {
   return { izgara: doku(gc), yazi: doku(yc), W, H };
 }
 function olcuKur(M) {
+  let sonR = 1, sonC = 2;   // tablonun o an seçili hücresi (ana sayfadan geçerken kamera ona yaklaşır)
   const g = new THREE.Group();
   const MK = musteriKagidi();
   const kg = new THREE.PlaneGeometry(1, 1.414).rotateX(-Math.PI / 2);
@@ -797,6 +806,7 @@ function olcuKur(M) {
     if (T >= tFill) { aktif = ((Math.floor((T - tFill) / 1.8) % 10) + 10) % 10; akR = aktif; akC = 2; }
     else if (T >= tF0 + .5) aktif = akR;
     const secili = T >= tF0 + .5;
+    sonR = akR; sonC = akC;
     MK.aktifU.value = aktif;
     fCiz(secili ? HUCRE_AD[akR][akC] : 'A2', secili ? SATIR[akR][akC] : '');
     const taraR = T < tFill ? sat((T - tF0) / (10 * dF)) * 10 - .5 : akR + .08 * Math.sin(T * 2);
@@ -819,7 +829,8 @@ function olcuKur(M) {
     isik.intensity = .3 * f * k;
     return T < tF0 ? 'hazırlanıyor' : T < tFill ? 'taranıyor' : 'hazır';
   }
-  return { g, panel, guncelle, tik, PW, PH };
+  const hedef = v => { const h = hucre(sonR, sonC, {}); return v.set(h.x, h.y, .028); };
+  return { g, panel, guncelle, tik, PW, PH, hedef };
 }
 
 // ============================================================ yerleşim ve kamera
@@ -840,7 +851,7 @@ function yerlesim() {
 // yaylar: üzerine gelme ve açılış (hepsi ivmesiz başlar, yumuşak durur)
 const Y = { fA: new Yay(0, 5.2), fO: new Yay(0, 5.2), mx: new Yay(0, 2.2), my: new Yay(0, 2.2), gir: new Yay(0, 1.7) };
 const H = { fA: 0, fO: 0, oA: 0, oO: 0, mx: 0, my: 0, gir: 0 };
-let T = 0, acik = null;
+let T = 0, acik = null, oDur = 0;   // oDur: ÖT tablosunun geçişte durduğu toplam süre (tablo saati T - oDur; dönünce kaldığı yerden sürer)
 const kp = V(), kb = V(), kpOnceki = V(), up = V(0, 1, 0);
 let yatis = 0;
 const lA = $('#lA'), lO = $('#lO'), katEl = [...document.querySelectorAll('.kat')];
@@ -879,9 +890,10 @@ for (const el of [lA, lO]) {
 addEventListener('keydown', e => {
   if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) OLCUM.hidden = !OLCUM.hidden;
 });
-// geçiş: tıklayınca kamera seçilen nesneye doğru yavaşça ve az yaklaşır, öteki nesne ve yazılar söner; yolun %40'ında kabuk
+// geçiş: tıklayınca kamera seçilen nesneye doğru yavaşça ve iyice yaklaşır, öteki nesne ve yazılar söner; yolun %40'ında kabuk
 // uygulamayı yumuşakça açar (ana sayfa söner, uygulama belirir). Ana sayfaya dönünce kamera aynı yoldan geri gelir.
-const DAL = { k: null, yon: 0, t: 0, p: 0, p0: 0, haber: false }, DAL_SURE = 1.2, CIK_SURE = 1;
+const DAL = { k: null, yon: 0, t: 0, p: 0, p0: 0, haber: false, yer: V(), sonra: null, hiz: 1 }, DAL_SURE = 1.2, CIK_SURE = 1;
+const hedefAl = k => k === 'A' ? DAL.yer.copy(AA.hedef) : OT.hedef(DAL.yer);   // nesnenin kendi koordinatında
 const yumus = t => .5 - .5 * Math.cos(Math.PI * sat(t));   // yavaş başlar, yavaş biter
 function dalisAdim(dt) {
   if (DAL.yon > 0) {
@@ -892,15 +904,23 @@ function dalisAdim(dt) {
     }
     if (DAL.p >= 1) { DAL.yon = 0; if (!gorunur) durumUygula(); }   // uygulamaya geçildiyse geçiş bitince durur
   } else if (DAL.yon < 0) {
-    DAL.t += dt; DAL.p = DAL.p0 * Math.max(0, 1 - DAL.t / CIK_SURE);
-    if (DAL.p < .45 && document.body.classList.contains('acik')) document.body.classList.remove('acik');   // yazılar dönüşün sonunda
-    if (DAL.p <= 0) { DAL.yon = 0; DAL.k = null; }
+    DAL.hiz += ((DAL.sonra ? 3 : 1) - DAL.hiz) * Math.min(1, dt * 10);   // öteki nesne seçildiyse dönüş yumuşakça hızlanır
+    DAL.t += dt * DAL.hiz; DAL.p = DAL.p0 * Math.max(0, 1 - DAL.t / CIK_SURE);
+    if (DAL.p < .45 && !DAL.sonra && document.body.classList.contains('acik')) document.body.classList.remove('acik');   // yazılar dönüşün sonunda
+    if (DAL.p <= 0) { DAL.yon = 0; DAL.k = null; if (DAL.sonra) { const k = DAL.sonra; DAL.sonra = null; dalisBaslat(k); } }
   }
 }
 function ac(k) {
   if (!hazir || acik) return;
   sec(k); acik = k;
+  if (!AZ && DAL.yon < 0 && DAL.k && DAL.k !== k) {   // öteki nesneden dönülürken tıklandı: dönüş biter bitmez bu nesneye yaklaşır (kamera sıçramaz)
+    DAL.sonra = k; document.body.classList.add('acik'); kirli = true; return;
+  }
+  dalisBaslat(k);
+}
+function dalisBaslat(k) {
   DAL.t = DAL.yon < 0 && DAL.k === k ? DAL.p * DAL_SURE : 0;   // dönerken yeniden tıklandıysa kaldığı yerden
+  if (DAL.k !== k || !DAL.p) hedefAl(k);   // ÖT'de geçiş boyunca tablo durur: yaklaşılan hücre seçili kalır
   DAL.k = k; DAL.yon = 1; DAL.haber = false; DAL.p = DAL.t / DAL_SURE;
   if (AZ) { DAL.yon = 0; DAL.p = 1; DAL.haber = true; yolla({ t: 'ac', u: k === 'A' ? 'asorti' : 'olcu' }); }
   document.body.classList.add('acik');
@@ -909,7 +929,7 @@ function ac(k) {
 function geri() {
   if (!acik) return;
   acik = null;
-  DAL.yon = AZ ? 0 : -1; DAL.t = 0; DAL.p0 = DAL.p; if (AZ || DAL.p < .45) { document.body.classList.remove('acik'); if (AZ) { DAL.p = 0; DAL.k = null; } }
+  DAL.yon = AZ ? 0 : -1; DAL.t = 0; DAL.p0 = DAL.p; DAL.hiz = 1; DAL.sonra = null; if (AZ || DAL.p < .45) { document.body.classList.remove('acik'); if (AZ) { DAL.p = 0; DAL.k = null; } }
   uzerinde = null; sec(null); kirli = true;
 }
 
@@ -937,7 +957,7 @@ const yerlestir = (el, x, y, hiza = 'orta') => {
 const _v1 = V(), _v2 = V(), _v3 = V(), _v4 = V(), _v5 = V(), _q = new THREE.Quaternion();
 const C_SARI = new THREE.Color(0xffc93c), C_GUMUS = new THREE.Color(0xcdd6e4), C_MAVI = new THREE.Color(0x5aa7ff), C_YESIL = new THREE.Color(0x3ddc8f);
 function kare(dt, ciz = true) {
-  if (!AZ && !TEST) T += dt;
+  if (!AZ && !TEST) { T += dt; if (DAL.k === 'O') oDur += dt; }
   const ad = (n, d) => TEST ? Y[n].koy(H[n]) : Y[n].adim(H[n], d);
   const fA = sat(ad('fA', dt)), fO = sat(ad('fO', dt));
   const mx = ad('mx', dt), my = ad('my', dt), gir = TEST ? 1 : sat(ad('gir', dt));
@@ -959,16 +979,18 @@ function kare(dt, ciz = true) {
   spotA.intensity = 22 * (1 - .5 * fO) * gir; spotO.intensity = 16 * (1 - .5 * fA) * gir;
   AA.g.updateWorldMatrix(false, false); OT.g.updateWorldMatrix(false, false);
   AA.guncelle(T, fA * (1 - oA), oA, kA * gir);
-  const oDurum = OT.guncelle(T, fO * (1 - oO), oO, kO * gir);
+  const oDurum = OT.guncelle(T - oDur, fO * (1 - oO), oO, kO * gir);
   // kamera: temel → üzerine gelme → açılış (nesnenin yüzüne dik)
   const g0 = 1 - gir, sx = dik ? 0 : 1, sy = dik ? 2.2 : 1;
   kp.set(L.kam.p.x + (-.16 * fA + .16 * fO) * sx + mx * .2 + Math.sin(T * .13) * .08, L.kam.p.y + (-.02 * fA + .02 * fO) * sy + my * .12 + Math.sin(T * .11) * .04 + g0 * .9, L.kam.p.z - .1 * (fA + fO) + g0 * 3.2);
   kb.set(L.kam.b.x + (-.22 * fA + .24 * fO) * sx, L.kam.b.y + (dik ? .07 * fA - .09 * fO : -.04 * fA + .04 * fO), L.kam.b.z);
   up.set(0, 1, 0);
-  if (DAL.k && de > .0005) {   // seçilen nesneye doğru: kamera yolun %40'ı kadar yaklaşır, bakışı nesneye kayar (dönüş yumuşak, az)
-    const merkez = DAL.k === 'A' ? AA.g.localToWorld(_v1.set(0, .002, 0)) : OT.panel.localToWorld(_v1.set(0, 0, .027));
-    kp.lerp(merkez, .4 * de);
-    kb.lerp(merkez, .75 * de);
+  if (DAL.k && de > .0005) {
+    // seçilen nesneye doğru, Eleman simgesinin açılışındaki gibi iyice yaklaşır (yaklaşık 9 kat). Uzaklık üstel kısalır: büyüme baştan
+    // sona aynı hızda hissedilir, yavaş başlar yavaş biter. Kamera nesneye dönmez, olduğu yerden bakarak yaklaşır.
+    const merkez = DAL.k === 'A' ? AA.g.localToWorld(_v1.copy(DAL.yer)) : OT.panel.localToWorld(_v1.copy(DAL.yer));   // AA: yazısı düz bir kalıp, ÖT: seçili hücre
+    kp.sub(merkez).multiplyScalar(Math.exp(Math.log(.11) * de)).add(merkez);
+    kb.lerp(merkez, de);
   }
   const hx = dt > 0 ? (kp.x - kpOnceki.x) / dt : 0;
   kpOnceki.copy(kp);
@@ -1146,7 +1168,7 @@ async function yukle() {
       vidTex.needsUpdate = true; arkaU.vHazir.value = 1; vHedef = 1; hudGuncelle();
     }
     const h = prm.get('h'); if (h) sec(h);
-    const ak = prm.get('ac'); if (ak) { acik = ak; DAL.k = ak; DAL.yon = 0; DAL.p = prm.has('p') ? +prm.get('p') : +(prm.get('e') || 1); document.body.classList.add('acik'); }
+    const ak = prm.get('ac'); if (ak) { acik = ak; DAL.k = ak; hedefAl(ak); DAL.yon = 0; DAL.p = prm.has('p') ? +prm.get('p') : +(prm.get('e') || 1); document.body.classList.add('acik'); }
     H.mx = +(prm.get('mx') || 0); H.my = +(prm.get('my') || 0); H.gir = 1;
     kare(0); kare(0);
     document.title = 'HAZIR';

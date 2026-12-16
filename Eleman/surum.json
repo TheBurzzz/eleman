@@ -1,7 +1,8 @@
 {
- "surum": "3.12.2",
+ "surum": "3.12.3",
  "tarih": "2026-12-17",
  "notlar": [
-  "Eleman · Ana sayfadan Asorti Aracı'na ya da Ölçü Tablosu'na geçiş artık yumuşak: kamera seçtiğin nesneye yavaşça biraz yaklaşırken ana sayfa yavaşça söner ve uygulama hafifçe belirir. Ana sayfaya dönerken de aynı yumuşaklıkla geri gelir"
+  "Eleman · Ana sayfadan Asorti Aracı'na ya da Ölçü Tablosu'na geçerken kamera artık seçtiğin nesneye iyice yaklaşıyor (açılıştaki Eleman simgesi gibi; yumuşaklık ve hız aynı): Asorti'de pastaldaki bir kalıbın, Ölçü Tablosu'nda seçili hücrenin üstüne iner. Ana sayfaya dönerken oradan yavaşça geri çıkar",
+  "Eleman · Ana sayfaya dönerken hemen öteki uygulamayı seçersen kamera artık sıçramıyor: dönüşü bitirip ona yaklaşıyor"
  ]
 }

@@ -89,6 +89,9 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   Mezura istenmedi.
 - Kaldırılanlar: "Önizleme · …" alt yazısı, Ctrl 1 / Ctrl 2 etiketleri, "TR / EN". "Created by Şamil Yeşil" altta ortada.
 - Nesneler net (HD) olmalı; sabit 60 FPS, zorlanma görüntüsü olmasın. F tuşu ölçüm gösterir.
+- Uygulamaya geçiş (3.12.3'ten beri): tek, yavaş başlayıp yavaş biten hareket (1,2 sn); kamera seçilen nesneye açılıştaki Eleman
+  simgesi gibi iyice yaklaşır (AA: pastalda yazısı düz duran gövde kalıbı, ÖT: seçili hücre), ana sayfa yumuşakça söner. Hızlı dalış,
+  nesneye dönme, geri çekilme, hız bulanıklığı istenmedi (3.12.1 "çok hızlı, çok hareket ediyor" bulundu). Hız ve yumuşaklık beğenildi.
 
 ## Ölçü Tablosu kaynağı
 
@@ -1271,7 +1274,17 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     nesneye %75 kayar; nesneye dönüp dik bakma, geri çekilme, içine dalma, hız bulanıklığı, pozlama ve görüş açısı oyunu YOK. Öteki nesne
     söner ve biraz (0,45) geri gider. %40'ta kabuğa `ac`. Dönüş 1 sn, aynı yoldan; yazılar sonunda belirir.
   - Kabuk (`secimDalis`): ana sayfa 780 ms'de söner (ölçek yok), uygulama 820 ms'de 1,025'ten belirir; ana sayfaya dönüşte ana sayfa
-    0,6 sn'de belirir. Kullanıcı geçişlerde az hareket ve yumuşaklık istiyor: bundan sonra da büyük kamera hareketi eklenmez.
+    0,6 sn'de belirir. Kullanıcı geçişlerde yumuşaklık istiyor: hızlı, savrulan kamera eklenmez (yaklaşmanın derinliği 3.12.3'te istendi).
+- 2026-12-17 gece (giriş ekranı sohbeti): **Eleman 3.12.3**, derin yaklaşma. Kullanıcı: "geçiş softluğu çok iyi ama ikonlara daha da
+  yaklaşması lazım. giriş ekranında eleman ikonunun yakınlaştığı gibi ama çok hızlı değil; şu anki hız ve geçiş softluğu çok iyi".
+  - Sahne: süre (1,2 sn), kosinüs eğrisi, %40'ta `ac`, kabuktaki söndürmeler aynı. Kamera uzaklığı üstel kısalır: uzaklık ×
+    0,11^d (yaklaşık 9 kat büyüme, büyüme her an aynı hızda hissedilir), bakış hedefe tam kayar. Hedef nesnenin kendi koordinatında
+    tıklanınca alınır (`DAL.yer`): AA'da pastalın ortasına en yakın, yazısı düz duran gövde kalıbı (`AA.hedef`), ÖT'de o an seçili hücre
+    (`OT.hedef`, `sonR/sonC`). ÖT'nün saati geçişte durur (`oDur`: tablo saati T − oDur; dönünce kaldığı yerden sürer, sıçramaz), AA'da
+    beden dalgası geçişte kalıpları kaldırmaz. Dönerken öteki nesneye tıklanırsa (`DAL.sonra`) dönüş yumuşakça 3 kat hızlanır, bitince
+    o nesneye yaklaşır (önceden kamera sıçrıyordu).
+  - Sınandı (SwiftShader, adımlı çekim): AA ve ÖT yaklaşma / dönüş, dönüşte öteki nesneye tıklama (kare farklarında sıçrama yok),
+    `kontrol.py`. Önizleme videosu kullanıcıya gönderildi.
 
 ## Sıradaki işler
 - Hatalı kumaş (kullanıcı, 11 Aralık): EILINAJA-URT-H'de kumaşın ortasında hata olduğu için parçaları iki kenara dizmiş; hatalı
