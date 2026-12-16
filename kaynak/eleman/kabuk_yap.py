@@ -250,10 +250,20 @@ const secimHazirS=new Promise(r=>secimHazirC=r);
 function secimYolla(m){if(!SECIM)return;try{SECIM.contentWindow.postMessage(Object.assign({secim:1},m),'*')}catch(e){}}
 function secimDurum(){secimYolla({t:'durum',gorunur:UYG==='ana'&&secimAcilis&&!document.hidden,etkin:!document.documentElement.classList.contains('pasif')})}
 function secimAcildi(){if(secimAcilis)return;secimAcilis=true;secimDurum()}
+/* seçim ekranından uygulamaya dalış: sahnede kamera nesnenin içine girerken ana sayfa öne doğru büyüyerek söner, uygulama
+   da onun içinden çıkıyormuş gibi büyükten gelip yerine oturur (Eleman simgesinin açılışındaki gibi) */
+function secimDalis(u){const h=document.documentElement,ana=$('ana'),hedef=u==='asorti'?$('sayfalar'):$('sayfalarO');
+ if(AZ.matches){uygGit(u);return}
+ h.classList.add('dalis');setTimeout(()=>h.classList.remove('dalis'),300);
+ ana.style.visibility='visible';
+ const a=ana.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],{duration:460,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+ a.onfinish=()=>{ana.style.visibility='';a.cancel()};
+ uygGit(u);
+ hedef.animate([{opacity:0,transform:'scale(1.14)'},{opacity:1,transform:'none'}],{duration:680,easing:'cubic-bezier(.16,.8,.3,1)'})}
 function secimKapat(){if(!SECIM)return;try{SECIM.remove()}catch(e){}SECIM=null;document.documentElement.classList.remove('secimVar');secimHazirC()}
 window.addEventListener('message',e=>{if(!SECIM||e.source!==SECIM.contentWindow)return;const d=e.data||{};if(d.secim!==1)return;
  if(d.t==='hazir'){secimHazirOldu=true;secimHazirC();secimDurum()}
- else if(d.t==='ac'){if(UYG==='ana'&&(d.u==='asorti'||d.u==='olcu'))uygGit(d.u)}
+ else if(d.t==='ac'){if(UYG==='ana'&&(d.u==='asorti'||d.u==='olcu'))secimDalis(d.u)}
  else if(d.t==='hata')secimKapat()});
 if(SECIM){kisayolBagla(SECIM);
  new MutationObserver(secimDurum).observe(document.documentElement,{attributes:true,attributeFilter:['class','data-uyg']});
@@ -483,12 +493,13 @@ html[data-theme=dark] #bosO{background:radial-gradient(55vmax 48vmax at 10% 6%,r
 html.secimVar #secim{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;background:#15181d;color-scheme:dark}
 html.secimVar #ana{top:0;background:#15181d}
 html.secimVar #ana .anaIc{display:none}
-html.secimVar[data-uyg=ana] body #bar{background:transparent;border-bottom-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-html.secimVar[data-uyg=ana] body #bar>:is(#logo,#sag,#pk){--ink:#f3f3f1;--mut:rgba(235,238,245,.62);--tabh:rgba(255,255,255,.1);--line:rgba(255,255,255,.14);--acc:#ffc93c;--accs:rgba(255,201,60,.18)}
+html.secimVar body #bar{transition:background-color .45s ease,border-color .45s ease,box-shadow .45s ease}
+html.secimVar:is([data-uyg=ana],.dalis) body #bar{background:transparent;border-bottom-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.secimVar:is([data-uyg=ana],.dalis) body #bar>:is(#logo,#sag,#pk){--ink:#f3f3f1;--mut:rgba(235,238,245,.62);--tabh:rgba(255,255,255,.1);--line:rgba(255,255,255,.14);--acc:#ffc93c;--accs:rgba(255,201,60,.18)}
 html.secimVar[data-uyg=ana] body #pk button:hover{background:rgba(255,255,255,.08)}
 html.secimVar[data-uyg=ana] body #pk button:active{background:rgba(255,255,255,.13)}
 html.secimVar[data-uyg=ana] body #pk #pkK:hover{background:#c42b1c}
-html.secimVar[data-uyg=ana] body #logo::after{opacity:0}
+html.secimVar:is([data-uyg=ana],.dalis) body #logo::after{opacity:0}
 /* açılış: Eleman simgesi ortada; küçülüp büyüyerek uygulamayı açar */
 #acilis{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:var(--bg);pointer-events:none}
 #acilis .aIk{width:104px;height:104px;display:block}

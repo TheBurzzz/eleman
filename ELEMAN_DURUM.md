@@ -1256,6 +1256,15 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     Ctrl+1 ile dönüş, iframe içinden Ctrl+3, pencere arkadayken kare isteği 0 ve video durmuş, 23 sn uygulamada kaldıktan sonra dönüşte
     yeniden kurulum, WebGL kapalıyken eski ana sayfa; `kontrol.py` (seçim ekranı denetimi eklendi: sayfa kaynağıyla aynı, paketin
     özeti kaynağınkiyle aynı, node_modules varsa yeniden üretip karşılaştırır). Gerçek WebView2'de (iş bilgisayarı) henüz denenmedi.
+- 2026-12-17 gece (giriş ekranı sohbeti): **Eleman 3.12.1**, uygulamaya dalış. Kullanıcı: "tıkladığımda animasyon yarıda kesilip
+  direkt AA sayfası açılıyor … açılışta Eleman simgesinin içine giriyormuşuz gibi olsun, AA ve ÖT sayfası yumuşak açılsın".
+  - Sahne: açma artık yay değil zaman çizelgesi (`DAL`, 0,95 sn): önce bir tık geri, nesne ekrana sığar (p .45), sonra hızlanarak
+    yüzeyin içine (uzaklık × e^(−3,1·d^1,6), görünen büyüklük 22 kat; görüş açısı biraz açılır, pozlama artar, ortadan dışa hız
+    bulanıklığı `zb`). Hedef AA'da pastalın ortasına en yakın, yazısı düz duran gövde parçası (L ÖN), ÖT'de seçili hücre (70).
+    Yolun %68'inde kabuğa `ac` gider; görünmez olsa da dalış bitene kadar çizer. Dönüşte içeriden dışarı (0,9 sn, hızlı çıkış),
+    yazılar kamera dışarı çıkınca belirir.
+  - Kabuk: `secimDalis(u)`: ana sayfa 460 ms'de öne doğru büyüyerek (1,06) söner (görünür kalır), uygulama katmanı 680 ms'de 1,14'ten
+    yerine oturur; üst çubuk 300 ms ana sayfa görünümünde kalır, renkleri 0,45 sn'de geçer.
 
 ## Sıradaki işler
 - Hatalı kumaş (kullanıcı, 11 Aralık): EILINAJA-URT-H'de kumaşın ortasında hata olduğu için parçaları iki kenara dizmiş; hatalı

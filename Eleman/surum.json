@@ -1,8 +1,7 @@
 {
- "surum": "3.12.0",
- "tarih": "2026-12-16",
+ "surum": "3.12.1",
+ "tarih": "2026-12-17",
  "notlar": [
-  "Eleman · Yeni ana sayfa: üretimden görüntülerin aktığı sahnede Asorti Aracı'nın pastalı ve Ölçü Tablosu'nun cam tableti. Üzerine gelince öne çıkar; tıklayınca kamera yaklaşır ve uygulama açılır, ana sayfaya dönünce geri çekilir",
-  "Eleman · Ana sayfa yalnız göründüğünde ve Eleman öndeyken çizilir: Asorti'de ya da Ölçü'de çalışırken, Eleman arkadayken ya da küçültülmüşken ekran kartını ve işlemciyi kullanmaz. Kalitesini bilgisayara göre kendisi ayarlar (ana sayfada F: ölçüm). Ekran kartı 3B çizemezse eski ana sayfa açılır"
+  "Eleman · Ana sayfada Asorti Aracı'na ya da Ölçü Tablosu'na tıklayınca kamera o nesnenin içine dalıyor (Eleman simgesinin açılışındaki gibi): Asorti'de bir kalıbın, Ölçü'de seçili hücrenin içine. Uygulama da onun içinden büyükten gelip yumuşakça açılıyor; ana sayfaya dönünce kamera içeriden dışarı çıkıyor"
  ]
 }
