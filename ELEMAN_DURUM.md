@@ -1265,6 +1265,13 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     yazılar kamera dışarı çıkınca belirir.
   - Kabuk: `secimDalis(u)`: ana sayfa 460 ms'de öne doğru büyüyerek (1,06) söner (görünür kalır), uygulama katmanı 680 ms'de 1,14'ten
     yerine oturur; üst çubuk 300 ms ana sayfa görünümünde kalır, renkleri 0,45 sn'de geçer.
+- 2026-12-17 gece (giriş ekranı sohbeti): **Eleman 3.12.2**, yumuşak geçiş (3.12.1'in dalışı yerine; 3.12.1 yalnız eleman dalına çıktı).
+  Kullanıcı dalışın önizlemesini görünce: "çok hızlı oluyor animasyon ve çok hareket ediyor. direkt soft bir şekilde animasyon geçişi olsun".
+  - Sahne: 1,2 sn, yavaş başlayıp yavaş biten (kosinüs) tek hareket: kamera seçilen nesneye doğru yolun %40'ı kadar yaklaşır, bakışı
+    nesneye %75 kayar; nesneye dönüp dik bakma, geri çekilme, içine dalma, hız bulanıklığı, pozlama ve görüş açısı oyunu YOK. Öteki nesne
+    söner ve biraz (0,45) geri gider. %40'ta kabuğa `ac`. Dönüş 1 sn, aynı yoldan; yazılar sonunda belirir.
+  - Kabuk (`secimDalis`): ana sayfa 780 ms'de söner (ölçek yok), uygulama 820 ms'de 1,025'ten belirir; ana sayfaya dönüşte ana sayfa
+    0,6 sn'de belirir. Kullanıcı geçişlerde az hareket ve yumuşaklık istiyor: bundan sonra da büyük kamera hareketi eklenmez.
 
 ## Sıradaki işler
 - Hatalı kumaş (kullanıcı, 11 Aralık): EILINAJA-URT-H'de kumaşın ortasında hata olduğu için parçaları iki kenara dizmiş; hatalı

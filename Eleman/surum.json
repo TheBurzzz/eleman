@@ -1,7 +1,7 @@
 {
- "surum": "3.12.1",
+ "surum": "3.12.2",
  "tarih": "2026-12-17",
  "notlar": [
-  "Eleman · Ana sayfada Asorti Aracı'na ya da Ölçü Tablosu'na tıklayınca kamera o nesnenin içine dalıyor (Eleman simgesinin açılışındaki gibi): Asorti'de bir kalıbın, Ölçü'de seçili hücrenin içine. Uygulama da onun içinden büyükten gelip yumuşakça açılıyor; ana sayfaya dönünce kamera içeriden dışarı çıkıyor"
+  "Eleman · Ana sayfadan Asorti Aracı'na ya da Ölçü Tablosu'na geçiş artık yumuşak: kamera seçtiğin nesneye yavaşça biraz yaklaşırken ana sayfa yavaşça söner ve uygulama hafifçe belirir. Ana sayfaya dönerken de aynı yumuşaklıkla geri gelir"
  ]
 }

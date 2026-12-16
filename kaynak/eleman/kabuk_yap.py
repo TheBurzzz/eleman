@@ -250,16 +250,16 @@ const secimHazirS=new Promise(r=>secimHazirC=r);
 function secimYolla(m){if(!SECIM)return;try{SECIM.contentWindow.postMessage(Object.assign({secim:1},m),'*')}catch(e){}}
 function secimDurum(){secimYolla({t:'durum',gorunur:UYG==='ana'&&secimAcilis&&!document.hidden,etkin:!document.documentElement.classList.contains('pasif')})}
 function secimAcildi(){if(secimAcilis)return;secimAcilis=true;secimDurum()}
-/* seçim ekranından uygulamaya dalış: sahnede kamera nesnenin içine girerken ana sayfa öne doğru büyüyerek söner, uygulama
-   da onun içinden çıkıyormuş gibi büyükten gelip yerine oturur (Eleman simgesinin açılışındaki gibi) */
+/* seçim ekranından uygulamaya yumuşak geçiş: sahnede kamera nesneye yavaşça yaklaşırken ana sayfa yavaşça söner, uygulama
+   hafifçe büyükten gelerek belirir (ikisi üst üste, acele yok) */
 function secimDalis(u){const h=document.documentElement,ana=$('ana'),hedef=u==='asorti'?$('sayfalar'):$('sayfalarO');
  if(AZ.matches){uygGit(u);return}
- h.classList.add('dalis');setTimeout(()=>h.classList.remove('dalis'),300);
+ h.classList.add('dalis');setTimeout(()=>h.classList.remove('dalis'),420);
  ana.style.visibility='visible';
- const a=ana.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],{duration:460,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+ const a=ana.animate([{opacity:1},{opacity:0}],{duration:780,easing:'cubic-bezier(.45,0,.25,1)',fill:'forwards'});
  a.onfinish=()=>{ana.style.visibility='';a.cancel()};
  uygGit(u);
- hedef.animate([{opacity:0,transform:'scale(1.14)'},{opacity:1,transform:'none'}],{duration:680,easing:'cubic-bezier(.16,.8,.3,1)'})}
+ hedef.animate([{opacity:0,transform:'scale(1.025)'},{opacity:1,transform:'none'}],{duration:820,easing:'cubic-bezier(.3,0,.2,1)'})}
 function secimKapat(){if(!SECIM)return;try{SECIM.remove()}catch(e){}SECIM=null;document.documentElement.classList.remove('secimVar');secimHazirC()}
 window.addEventListener('message',e=>{if(!SECIM||e.source!==SECIM.contentWindow)return;const d=e.data||{};if(d.secim!==1)return;
  if(d.t==='hazir'){secimHazirOldu=true;secimHazirC();secimDurum()}
@@ -493,6 +493,7 @@ html[data-theme=dark] #bosO{background:radial-gradient(55vmax 48vmax at 10% 6%,r
 html.secimVar #secim{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;background:#15181d;color-scheme:dark}
 html.secimVar #ana{top:0;background:#15181d}
 html.secimVar #ana .anaIc{display:none}
+html.secimVar[data-uyg=ana] #ana{transition:opacity .6s cubic-bezier(.3,0,.2,1),transform .6s cubic-bezier(.3,0,.2,1),visibility 0s}
 html.secimVar body #bar{transition:background-color .45s ease,border-color .45s ease,box-shadow .45s ease}
 html.secimVar:is([data-uyg=ana],.dalis) body #bar{background:transparent;border-bottom-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 html.secimVar:is([data-uyg=ana],.dalis) body #bar>:is(#logo,#sag,#pk){--ink:#f3f3f1;--mut:rgba(235,238,245,.62);--tabh:rgba(255,255,255,.1);--line:rgba(255,255,255,.14);--acc:#ffc93c;--accs:rgba(255,201,60,.18)}
