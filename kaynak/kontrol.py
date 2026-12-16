@@ -1,8 +1,10 @@
 # Eleman - yayından önce denetim (main'e itmeden önce çalıştır):  python3 kaynak/kontrol.py
 #
-# Üç sohbet (Asorti, Ölçü, Eleman) aynı depoya yazıyor. İki dosya elle değil, kaynağından üretilir:
+# Üç sohbet (Asorti, Ölçü, Eleman) aynı depoya yazıyor. Bu dosyalar elle değil, kaynağından üretilir:
 #   Eleman/uygulama.html           <- kaynak/eleman/asorti_kabugu.html + kaynak/eleman/kabuk_yap.py
 #   Eleman/olcu_tablosu_araci.html <- kaynak/olcu/src.html + kaynak/olcu/derle.py
+#   Eleman/sistem/secim/secim.js   <- kaynak/secim/secim.js + three.js (kaynak/secim/derle.py; ilk satırda kaynağın özeti)
+#   Eleman/sistem/secim/secim.html <- kaynak/secim/secim.html (aynen)
 # Üretilen dosya elle düzeltilirse, bir sonraki üretimde o düzeltme sessizce kaybolur (Kasım 2026'da iki kez oldu:
 # Ölçü sekmesinin ışığı / "Gönderiliyor…" düzeltmesi yalnız uygulama.html'de, kaldırılan bir açıklama yalnız
 # olcu_tablosu_araci.html'de kalmıştı). Bu betik ikisini yeniden üretip depodakiyle karşılaştırır, sürüm numaralarına
@@ -40,6 +42,28 @@ try:
     o = os.path.join(tmp, "olcu_tablosu_araci.html")
     if uret(os.path.join("kaynak", "olcu", "derle.py"), ["--cikti", o]):
         ayni(o, os.path.join(PROG, "olcu_tablosu_araci.html"), "Eleman/olcu_tablosu_araci.html", "kaynak/olcu/src.html")
+    # 2b) ana sayfa (3B seçim ekranı): sayfa kaynağıyla aynı, paketin ilk satırındaki özet kaynağınkiyle aynı.
+    #     kaynak/secim/node_modules varsa (npm ci) paket yeniden üretilip bayt bayt karşılaştırılır.
+    sk = os.path.join(KOK, "kaynak", "secim")
+    sp = os.path.join(PROG, "sistem", "secim")
+    if os.path.isdir(sk):
+        ayni(os.path.join(sk, "secim.html"), os.path.join(sp, "secim.html"), "Eleman/sistem/secim/secim.html", "kaynak/secim/secim.html")
+        try:
+            sys.path.insert(0, sk)
+            sys.dont_write_bytecode = True   # kaynak klasörüne __pycache__ bırakmasın
+            import derle as secim_derle
+            bas = open(os.path.join(sp, "secim.js"), encoding="utf-8").readline()
+            if bas != secim_derle.bas_satiri():
+                hata.append("Eleman/sistem/secim/secim.js kaynağından üretilmemiş (özet farklı): kaynak/secim/secim.js değişti ama "
+                            "python3 kaynak/secim/derle.py çalıştırılmadı ya da paket elle değiştirildi.")
+            elif os.path.isdir(os.path.join(sk, "node_modules", "esbuild")):
+                st = os.path.join(tmp, "secim")
+                if uret(os.path.join("kaynak", "secim", "derle.py"), ["--cikti", st]):
+                    ayni(os.path.join(st, "secim.js"), os.path.join(sp, "secim.js"), "Eleman/sistem/secim/secim.js", "kaynak/secim/secim.js")
+            if not os.path.exists(os.path.join(sp, "uretim.mp4.gz")):
+                hata.append("Eleman/sistem/secim/uretim.mp4.gz yok (ana sayfanın arka plan videosu).")
+        except Exception as e:
+            hata.append("Seçim ekranı denetlenemedi: " + str(e))
     # 3) sürüm: surum.json ile uygulamanın kendi sürümü aynı olmalı
     try:
         s = json.loads(open(os.path.join(PROG, "surum.json"), encoding="utf-8-sig").read())["surum"]
@@ -56,6 +80,11 @@ try:
             r = subprocess.run(["node", "-e", js, os.path.join(PROG, ad)], capture_output=True, text=True)
             if r.returncode != 0:
                 hata.append(ad + " içinde JavaScript sözdizimi hatası: " + r.stdout.strip()[:300])
+        sj = os.path.join(PROG, "sistem", "secim", "secim.js")
+        if os.path.exists(sj):
+            r = subprocess.run(["node", "-e", "try{new Function(require('fs').readFileSync(process.argv[1],'utf8'))}catch(e){console.log(e.message);process.exit(1)}", sj], capture_output=True, text=True)
+            if r.returncode != 0:
+                hata.append("sistem/secim/secim.js içinde JavaScript sözdizimi hatası: " + r.stdout.strip()[:300])
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

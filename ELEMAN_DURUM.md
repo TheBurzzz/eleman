@@ -75,6 +75,21 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   `title` ipucu. Uyarı / hata mesajları ve durum satırları kalır.
 - Eleman'ın ilk sürümünde **el yazısı okuma modeli** bulunacak (unutulmayacak).
 
+### Ana sayfa: 3B seçim ekranı (16 Aralık 2026, kullanıcı; 3.12.0'dan beri)
+- Açılışta uzun tanıtım videosu yok: Eleman doğrudan AA / ÖT seçim ekranıyla açılır. Eleman yalnız Asorti üstüne kurulu değil.
+- Koyu ve havalı ama "nargile cafe" kadar karanlık değil; parlak "teknolojik" deneme çok kötü bulundu. PS3 / eski işletim sistemi
+  havası (ışık dalgaları, yansıyan zemin) istenmedi; arkada üretimden hızlı tanıtım videosu (kumaş, plotter, kalıp, kesim, dikim,
+  kalite, paketleme) beğenildi.
+- Kutu / kart yok: iki nesne tek sahnede serbest durur; geçişler video gibi yumuşak, fareyle AA ↔ ÖT geçişi pratik (savrulma yok).
+- Yazı: Inter (eğik serif istenmedi); günün saatine göre selam ve soru ("İyi akşamlar / Bu akşam ne üzerinde çalışıyoruz?").
+- AA: pastal gerçek plotter çıktısı gibi (beyaz kâğıt, ince çizgi, çentik, boy ipliği, beden harfi, ÖN / ARKA / KOL); parçalar pastalın
+  boyuna yatar; ön / arka / kol kalıpları gerçeğe benzer. Kat sayısı, renk adı, beden çipleri (S 1 · M 2 …) yok; asorti yalnız
+  "işin içinde matematik var" diye sezdirilir (üzerine gelince parçalar beden beden kalkar).
+- ÖT: Excel tablosu şeffaf cam tablette (arkadaki video görünür; yansıma kötü bulundu), yanında düz ölçü föyü (kıvrık köşe yok).
+  Mezura istenmedi.
+- Kaldırılanlar: "Önizleme · …" alt yazısı, Ctrl 1 / Ctrl 2 etiketleri, "TR / EN". "Created by Şamil Yeşil" altta ortada.
+- Nesneler net (HD) olmalı; sabit 60 FPS, zorlanma görüntüsü olmasın. F tuşu ölçüm gösterir.
+
 ## Ölçü Tablosu kaynağı
 
 - Kaynak: `kaynak/olcu/src.html` + `kaynak/olcu/veri/` (ölçü sözlüğü vb.). Eleman içindeki hali:
@@ -90,6 +105,9 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   `python3 kaynak/eleman/kabuk_yap.py kaynak/eleman/asorti_kabugu.html Eleman/uygulama.html` (`uygulama.html` elle düzeltilmez).
 - **Ölçü Tablosu düzeltmesi** (Ölçü sohbeti): `kaynak/olcu/src.html` eleman dalında düzeltilir, `python3 kaynak/olcu/derle.py`
   çalıştırılır (Eleman/olcu_tablosu_araci.html yenilenir). Masaüstündeki tek başına hali gerekirse depo dışına derlenir.
+- **Ana sayfa (3B seçim ekranı) düzeltmesi**: `kaynak/secim/secim.js` (sahne) ya da `kaynak/secim/secim.html` düzeltilir,
+  `cd kaynak/secim && npm ci` (bir kez) ve `python3 kaynak/secim/derle.py` çalıştırılır (`Eleman/sistem/secim/` yenilenir).
+  Ayrıntı: `kaynak/secim/OKU.txt`. Kabuk tarafı (iframe, ileti, üst çubuğun saydamlığı) `kaynak/eleman/kabuk_yap.py`'de.
 - **Üretilen iki dosya ELLE DEĞİŞTİRİLMEZ** (hangi sohbet olursa olsun): `Eleman/uygulama.html` (kaynağı `kaynak/eleman/kabuk_yap.py`
   + `asorti_kabugu.html`) ve `Eleman/olcu_tablosu_araci.html` (kaynağı `kaynak/olcu/src.html`). Elle yapılan değişiklik bir sonraki
   üretimde sessizce kaybolur; 25 Kasım 2026'da iki tane bulundu (aşağıda "Son durum").
@@ -1214,6 +1232,30 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     bölümlerinde program hâlâ çok uzun: sıradaki model işi.
   - Sınandı: `t_hizar` 12/12, `t_hafiza` 16/16, `t_tire` 17/17, `t_gelismis` 11/11, `t_ek` 4/4, `kontrol.py`.
   - GitHub'a gönderme otomatik güvenlik denetimine takıldı (hassas bilgi); kullanıcı açıkça isterse gönderilecek.
+
+- 2026-12-16 akşam (giriş ekranı sohbeti, kullanıcının isteğiyle): **Eleman 3.12.0**, yeni ana sayfa: 3B seçim ekranı. Önizlemesi
+  aynı gün claude.ai'de birlikte geliştirildi (kararlar yukarıda "Tasarım kararları → Ana sayfa"); kullanıcı "bunu elemana ekle,
+  eksikleri ve performansı iyice gözden geçirerek ekle" dedi.
+  - Sahne: three.js r170 (`kaynak/secim/secim.js`), esbuild ile tek dosya (`Eleman/sistem/secim/secim.js`, ~630 KB); CDN yok,
+    Inter yerel (`sistem/inter-*.woff2`). Dış 3B model yok: kumaş serimi ve föy kâğıdı kodla çizilir (Tripo3D'nin ücretsiz planında
+    yapılan model ticari olmayan kullanım içindi; iş yerinde kullanıldığı için konmadı). Arka plan videosu Pexels kliplerinden kurgu
+    (27 sn, 1280×720, 4,8 MB) `sistem/secim/uretim.mp4.gz`: programın sunucusu .mp4 vermediği (Tipler) için .gz; sayfa
+    DecompressionStream ile çözüp bellekten oynatır. C# değişmedi.
+  - Kabuk: `#ana` içinde `iframe#secim` (aynı köken). Ana sayfadayken pencere boyu (üst çubuğun arkasına kadar), üst çubuk saydam,
+    yazı / düğmeler açık renk (`html.secimVar[data-uyg=ana]`). İleti: kabuk → `{secim:1,t:'durum',gorunur,etkin}` (MutationObserver:
+    `data-uyg` ve `html.pasif`); sayfa → `hazir` / `ac` / `hata`. Yerel açılış ekranı seçim ekranının ilk karesi hazır olunca kalkar
+    (en geç 2,5 sn); giriş animasyonu Eleman simgesinin açılışı uygulamayı gösterirken başlar. Tıklayınca kamera nesneye yaklaşır,
+    300 ms sonra kabuk uygulamaya geçer; Ctrl+1 ile dönünce kamera geri çekilir. WebGL yoksa ya da 12 sn'de hazır olmazsa eski kartlı
+    ana sayfa (yedek olarak duruyor).
+  - Başarım: pencere Chromium'un arka plan kısıtlamalarını kapattığı için (`Pencere.cs`: --disable-background-timer-throttling …)
+    sayfa kendisi durur: ana sayfa görünmüyorsa hemen, pencere arkadaysa / küçültülmüşse 1,2 sn sonra (kare istemez, video durur);
+    20 sn görünmezse son işlem ara belleklerini bırakır; kimse dokunmazsa 1,5 dk sonra 30 kare, 5 dk sonra durur. Alan derinliği geçişi
+    kaldırıldı (arka plan videosu kendi içinde mip'ten bulanık; nesneler hep net). Kenar yumuşatma yalnız sahnenin çizildiği hedefte;
+    eski önizlemede kalite değişince geçişlerin ara bellekleri sızıyordu, düzeltildi; GTAO yalnız en üst kademede kurulur.
+  - Sınandı (Linux, Chrome + SwiftShader, `uygulama.html` deneme sunucusuyla): açılış, ana sayfa, AA'yı tıklayınca Asorti'ye geçiş,
+    Ctrl+1 ile dönüş, iframe içinden Ctrl+3, pencere arkadayken kare isteği 0 ve video durmuş, 23 sn uygulamada kaldıktan sonra dönüşte
+    yeniden kurulum, WebGL kapalıyken eski ana sayfa; `kontrol.py` (seçim ekranı denetimi eklendi: sayfa kaynağıyla aynı, paketin
+    özeti kaynağınkiyle aynı, node_modules varsa yeniden üretip karşılaştırır). Gerçek WebView2'de (iş bilgisayarı) henüz denenmedi.
 
 ## Sıradaki işler
 - Hatalı kumaş (kullanıcı, 11 Aralık): EILINAJA-URT-H'de kumaşın ortasında hata olduğu için parçaları iki kenara dizmiş; hatalı

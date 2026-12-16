@@ -1,8 +1,8 @@
 {
- "surum": "3.11.6",
- "tarih": "2026-12-11",
+ "surum": "3.12.0",
+ "tarih": "2026-12-16",
  "notlar": [
-  "Asorti · Hızar önizlemesi: kavisli pervazların, mostraların, bazı yakaların ve patların dış çizgisi artık okunuyor (önce dikdörtgen sayılıyordu). Gerber'deki bütün URT hızar pastallarında her parçanın çizgisi okunuyor; bu parçaların olduğu bölümlerde program çok daha kısa diziyor",
-  "Asorti · Hızar hafızası yalnız üretim (URT) hızar pastallarından öğreniyor; birim (BRM) pastalları hafızadan çıkarıldı. Pastala sonradan eklediğin parçalar (Gerber'in pastal ek kaydında duranlar, ANDYA-BRM-H'nin ortasındaki ikinci L takımı gibi) artık okunuyor; hafızadaki URT pastalları arka planda bir kez yeniden okunacak"
+  "Eleman · Yeni ana sayfa: üretimden görüntülerin aktığı sahnede Asorti Aracı'nın pastalı ve Ölçü Tablosu'nun cam tableti. Üzerine gelince öne çıkar; tıklayınca kamera yaklaşır ve uygulama açılır, ana sayfaya dönünce geri çekilir",
+  "Eleman · Ana sayfa yalnız göründüğünde ve Eleman öndeyken çizilir: Asorti'de ya da Ölçü'de çalışırken, Eleman arkadayken ya da küçültülmüşken ekran kartını ve işlemciyi kullanmaz. Kalitesini bilgisayara göre kendisi ayarlar (ana sayfada F: ölçüm). Ekran kartı 3B çizemezse eski ana sayfa açılır"
  ]
 }

@@ -4,7 +4,8 @@
 #
 # Asorti'nin kendi kodu (sekmeler, Gerber, güncelleme, görünüm) olduğu gibi kalır; üstüne eklenenler:
 #   - sol üstte Eleman simgesi: basınca Ana sayfa / Asorti Aracı / Ölçü Tablosu menüsü
-#   - Apple tarzı ana sayfa; açılışta Eleman simgesi küçülüp büyüyerek uygulamayı açar (X / Twitter'ın iOS açılışı gibi)
+#   - ana sayfa: 3B seçim ekranı (sistem/secim/secim.html, kaynağı kaynak/secim; iframe). WebGL yoksa eski Apple tarzı kartlı sayfa.
+#     Açılışta Eleman simgesi küçülüp büyüyerek uygulamayı açar (X / Twitter'ın iOS açılışı gibi)
 #   - Ölçü Tablosu için Asorti'ninkiyle aynı tarzda sekmeler (ayrı kap: #sayfalarO, ayrı kayıt: eleman-olcu-sayfalar)
 #   - sayfa kendiliğinden açılmaz; açık sayfa yokken düzgün bir boş ekran
 #   - çok sayfada hız: sayfalar ilk açılınca yüklenir, uzun süredir bakılmayanlar uyutulur (kaydedilip kapatılır,
@@ -34,7 +35,7 @@ ELEMAN_SVG = open(os.path.join(SISTEM, "eleman.svg"), encoding="utf-8").read().s
 
 # ---------- başlık, simge ----------
 r("try{if(window.asortiPencere&&asortiPencere.baslik)document.documentElement.classList.add('pencere')}catch(e){}",
-  "document.documentElement.dataset.uyg='ana';try{if(sessionStorage.getItem('eleman-acildi'))document.documentElement.classList.add('acildi')}catch(e){}"
+  "document.documentElement.dataset.uyg='ana';document.documentElement.classList.add('secimVar');try{if(sessionStorage.getItem('eleman-acildi'))document.documentElement.classList.add('acildi')}catch(e){}"
   "try{if(window.asortiPencere&&asortiPencere.baslik)document.documentElement.classList.add('pencere')}catch(e){}")
 r("<title>Asorti Aracı</title>", "<title>Eleman</title>")
 r('href="sistem/asorti.png?v=2"', 'href="sistem/eleman.png?v=1"', 2)
@@ -240,6 +241,25 @@ $('olAyar').onclick=e=>{e.stopPropagation();menu(false);const f=document.querySe
 setInterval(()=>{if(UYG==='ana')$('anaSelam').textContent=selam()},60000);
 uygGit('ana');
 
+/* ---------- ana sayfa: 3B seçim ekranı (sistem/secim/secim.html, iframe) ----------
+   Seçim ekranı ancak ana sayfa görünürken ve pencere öndeyken çizer: kabuk ona her değişiklikte durumu yollar
+   (gorunur: ana sayfa açık ve açılış bitti; etkin: pencere önde). Uygulama seçilince kabuk o uygulamaya geçer.
+   Kurulamazsa (WebGL yok, dosya yok) eski kartlı ana sayfa gelir; programın geri kalanı etkilenmez. */
+let SECIM=$('secim'),secimHazirOldu=false,secimAcilis=false,secimHazirC=null;
+const secimHazirS=new Promise(r=>secimHazirC=r);
+function secimYolla(m){if(!SECIM)return;try{SECIM.contentWindow.postMessage(Object.assign({secim:1},m),'*')}catch(e){}}
+function secimDurum(){secimYolla({t:'durum',gorunur:UYG==='ana'&&secimAcilis&&!document.hidden,etkin:!document.documentElement.classList.contains('pasif')})}
+function secimAcildi(){if(secimAcilis)return;secimAcilis=true;secimDurum()}
+function secimKapat(){if(!SECIM)return;try{SECIM.remove()}catch(e){}SECIM=null;document.documentElement.classList.remove('secimVar');secimHazirC()}
+window.addEventListener('message',e=>{if(!SECIM||e.source!==SECIM.contentWindow)return;const d=e.data||{};if(d.secim!==1)return;
+ if(d.t==='hazir'){secimHazirOldu=true;secimHazirC();secimDurum()}
+ else if(d.t==='ac'){if(UYG==='ana'&&(d.u==='asorti'||d.u==='olcu'))uygGit(d.u)}
+ else if(d.t==='hata')secimKapat()});
+if(SECIM){kisayolBagla(SECIM);
+ new MutationObserver(secimDurum).observe(document.documentElement,{attributes:true,attributeFilter:['class','data-uyg']});
+ document.addEventListener('visibilitychange',secimDurum);
+ setTimeout(()=>{if(!secimHazirOldu)secimKapat()},12000)}   // 12 sn'de hazır olmadıysa (dosya yok, sayfa açılamadı) eski ana sayfa
+
 /* ---------- açılış: Eleman simgesinin içine dalış (X / Twitter'ın iOS açılışı gibi, daha güçlü) ----------
    Yerel açılış ekranı (pencerenin kendisi) ve bu katman aynı görüntü: düz zemin, ortada 104 px simge. Yerel ekran kalkınca
    (Eleman haber verir): simge geri çekilir, sonra hızlanarak üstümüze gelir; adamın yüzünün içine girilir, sarı ekranı
@@ -247,19 +267,19 @@ uygGit('ana');
 const KARE=__KARE__,ADAM=__ADAM__;
 let acilisKalkti=false,acilisBasladi=false,acilisBekliyor=false;
 if(PW)PW.addEventListener('message',e=>{if((e.data||{}).t==='acilis'){acilisKalkti=true;if(acilisBekliyor)requestAnimationFrame(acilisOyna)}});
-function acilisBekle(){const ov=$('acilis');if(!ov||document.documentElement.classList.contains('acildi'))return;
+function acilisBekle(){const ov=$('acilis');if(!ov||document.documentElement.classList.contains('acildi')){secimAcildi();return}
  if(!PW||acilisKalkti){setTimeout(acilisOyna,PW?0:350);return}
  acilisBekliyor=true;setTimeout(acilisOyna,1600)}   // Eleman haber vermezse de en geç 1,6 sn sonra
 function acilisOyna(){const ov=$('acilis');if(!ov||acilisBasladi)return;acilisBasladi=true;
  try{sessionStorage.setItem('eleman-acildi','1')}catch(e){}
- const bitir=()=>{ov.remove();document.documentElement.classList.add('acildi')};
+ const bitir=()=>{ov.remove();document.documentElement.classList.add('acildi');secimAcildi()};
  if(AZ.matches){const a=ov.animate([{opacity:1},{opacity:0}],{duration:260,easing:'ease-out',fill:'forwards'});a.onfinish=bitir;return}
  const cv=ov.querySelector('canvas'),ik=ov.querySelector('.aIk'),h=document.documentElement,cs=getComputedStyle(h);
  const dpr=window.devicePixelRatio||1,W=innerWidth,H=innerHeight,S0=104,cx=W/2,cy=H/2;
  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';
  const g=cv.getContext('2d'),bg=cs.getPropertyValue('--bg').trim()||'#eef0f6',ink=cs.getPropertyValue('--ink').trim()||'#1d1d1f';
  const kare=new Path2D(KARE),adam=ADAM.map(a=>({p:new Path2D(a.d),dolu:a.dolu})),pencere=h.classList.contains('pencere'),tam=h.classList.contains('tam');
- const T1=300,T2=640,FX=32,FY=28.6;   // FX,FY: adamın yüzünün ortası (simge birimi, 64'lük): içine buradan girilir
+ const T1=300,T2=640,FX=32,FY=28.6;setTimeout(secimAcildi,T1+T2*.5);   // FX,FY: adamın yüzünün ortası (simge birimi, 64'lük): içine buradan girilir
  const dk=Math.max(W/12,H/7.6)*64/S0*1.1,LK=Math.log(dk/.82)/Math.pow(.74,1.5);   // yüzün içi ekranı p≈0,74'te kaplasın
  const io=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
  const yumu=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
@@ -331,7 +351,7 @@ r('<div id="gbNot"></div></div>\n  <div class="alt">',
 r('title="Ayarlar: görünüm, gece ışığı, Excel kayıt klasörü, güncelleme"', 'title="Ayarlar: görünüm, gece ışığı, uygulama ayarları, güncelleme"')
 
 # ---------- ana sayfa, boş sayfa ekranları, Ölçü sayfalarının kabı ----------
-ANA = '''<main id="ana" aria-label="Ana sayfa"><div class="anaIc">
+ANA = '''<main id="ana" aria-label="Ana sayfa"><iframe id="secim" src="sistem/secim/secim.html" title="Ana sayfa"></iframe><div class="anaIc">
  <div class="anaUst"><svg class="anaIk" aria-hidden="true"><use href="#ikEleman"/></svg><h1 id="anaSelam">Merhaba</h1><p>Hangi işi yapalım?</p></div>
  <div class="kartlar">
   <button type="button" class="kart" data-u="asorti"><svg class="kIk" aria-hidden="true"><use href="#ikAsorti"/></svg>
@@ -457,6 +477,18 @@ html[data-theme=dark] #bosO{background:radial-gradient(55vmax 48vmax at 10% 6%,r
 #bosYeniO{background:linear-gradient(180deg,#3cc47c,#168a49);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px rgba(22,138,73,.30)}
 .bosYeni:hover{transform:translateY(-2px)}.bosYeni:active{transform:scale(.97)}
 .bosYeni svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+/* ana sayfa: 3B seçim ekranı (sistem/secim/secim.html). Pencerenin tamamını kaplar; ana sayfadayken üst çubuk saydam, yazı ve
+   düğmeleri açık renk (sahne hep koyu). WebGL yoksa ya da kurulamazsa secimVar kalkar, eski kartlı sayfa görünür */
+#secim{display:none}
+html.secimVar #secim{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;background:#15181d;color-scheme:dark}
+html.secimVar #ana{top:0;background:#15181d}
+html.secimVar #ana .anaIc{display:none}
+html.secimVar[data-uyg=ana] body #bar{background:transparent;border-bottom-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.secimVar[data-uyg=ana] body #bar>:is(#logo,#sag,#pk){--ink:#f3f3f1;--mut:rgba(235,238,245,.62);--tabh:rgba(255,255,255,.1);--line:rgba(255,255,255,.14);--acc:#ffc93c;--accs:rgba(255,201,60,.18)}
+html.secimVar[data-uyg=ana] body #pk button:hover{background:rgba(255,255,255,.08)}
+html.secimVar[data-uyg=ana] body #pk button:active{background:rgba(255,255,255,.13)}
+html.secimVar[data-uyg=ana] body #pk #pkK:hover{background:#c42b1c}
+html.secimVar[data-uyg=ana] body #logo::after{opacity:0}
 /* açılış: Eleman simgesi ortada; küçülüp büyüyerek uygulamayı açar */
 #acilis{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:var(--bg);pointer-events:none}
 #acilis .aIk{width:104px;height:104px;display:block}
@@ -547,7 +579,7 @@ r("(()=>{const f=document.querySelector('#sayfalar iframe[data-id=\"'+S.on+'\"]'
   "(()=>{const f=UYG==='ana'?null:document.querySelector('#sayfalar iframe[data-id=\"'+S.on+'\"]');let gitti=false;")
 r(" const gonder=()=>{if(gitti)return;gitti=true;fetch('/hazir',{method:'POST',body:'{}'}).catch(()=>{})},",
   " const gonder=()=>{if(gitti)return;gitti=true;fetch('/hazir',{method:'POST',body:'{}'}).catch(()=>{});acilisBekle()},")
-r(" if(!f)return bildir();", " if(!f)return Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,800))]).then(()=>setTimeout(bildir,40),bildir);")
+r(" if(!f)return bildir();", " if(!f)return Promise.race([Promise.all([document.fonts.ready,secimHazirS]),new Promise(r=>setTimeout(r,2500))]).then(()=>setTimeout(bildir,40),bildir);")
 JS += r'''
 /* ---------- ⚙ Gerber sipariş tabloları: yeni asortilerin varsayılanları (Asorti sayfasının localStorage kaydı, cfg) ---------- */
 const GT_K='asorti-gerber-v1',GT_V={a:'YAZ-DKSLI',b:'BAFIR-005',g:'P-NOTCH',ly:'TEK-AYNIYON-NES',ln:'TEK-FARKLIYON-NES'},

@@ -1,0 +1,9 @@
+{
+  "name": "eleman-secim",
+  "private": true,
+  "description": "Eleman ana sayfası (3B seçim ekranı) derleme araçları. Kurulum: npm ci (bu klasörde). Derleme: python3 kaynak/secim/derle.py",
+  "devDependencies": {
+    "esbuild": "0.24.2",
+    "three": "0.170.0"
+  }
+}

@@ -3,3 +3,6 @@ anahtar.txt
 guncelleme_anahtari.txt
 sablonlar.json
 olcu_sablonlar.json
+# ana sayfanın derleme araçları (npm ci ile kurulur)
+kaynak/secim/node_modules/
+__pycache__/

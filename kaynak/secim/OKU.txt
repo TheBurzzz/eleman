@@ -1,0 +1,35 @@
+Eleman ana sayfası (3B seçim ekranı)
+====================================
+
+Ne: Eleman açılınca gelen ana sayfa. Üretimden görüntülerin aktığı koyu bir sahnede iki nesne:
+Asorti Aracı = kumaş serimi üstünde plotter çıktısı gibi bir pastal, Ölçü Tablosu = müşterinin ölçü föyü ve cam tablet.
+Üzerine gelince nesne öne çıkar; tıklayınca kamera yaklaşır ve kabuk o uygulamayı açar.
+
+Dosyalar
+  kaynak/secim/secim.js     sahnenin kodu (three.js r170). ASIL KAYNAK BU.
+  kaynak/secim/secim.html   sayfa (yazılar, etiketler, stil)
+  kaynak/secim/derle.py     üretir: Eleman/sistem/secim/secim.js (three.js ile tek dosya) ve secim.html
+  kaynak/secim/video/       arka plan videosunun kurgu betiği (ham klipler depoda yok)
+  Eleman/sistem/secim/      programın kullandığı hali (ELLE DEĞİŞTİRİLMEZ; kontrol.py denetler)
+
+Derleme
+  cd kaynak/secim && npm ci          (bir kez; three.js ve esbuild, package.json'daki sürümler)
+  python3 kaynak/secim/derle.py
+  python3 kaynak/kontrol.py          ("Denetim tamam" demeli)
+
+Kabukla konuşma (kaynak/eleman/kabuk_yap.py, #ana içindeki iframe):
+  kabuk -> sayfa  {secim:1, t:'durum', gorunur, etkin}
+  sayfa -> kabuk  {secim:1, t:'hazir'} | {secim:1, t:'ac', u:'asorti'|'olcu'} | {secim:1, t:'hata'}
+  Ctrl+1/2/3'ü kabuk yakalar (kisayolBagla). WebGL yoksa sayfa 'hata' der, kabuk eski kartlı ana sayfayı gösterir.
+
+Başarım
+  - Yalnız ana sayfa görünürken ve pencere öndeyken çizer; pencere arkadaysa 1,2 sn sonra durur, uygulamaya geçince hemen durur.
+    (Eleman'ın penceresi Chromium'un arka plan kısıtlamalarını kapatıyor: durmayı sayfa kendisi yapmalı.)
+  - 20 sn'den uzun görünmezse son işlem ara belleklerini ve gölge haritalarını bırakır, dönünce kurar.
+  - Kimse dokunmazsa 1,5 dk sonra saniyede 30 kare, 5 dk sonra durur.
+  - Kalite kendiliğinden: 7 kademe (SEVIYE). Önce gölge, ışık parlaması, kenar yumuşatma iner; çözünürlük en son.
+    Ekran kartı ölçümü varsa (EXT_disjoint_timer_query) ona göre. Kayıt: localStorage 'eleman.secim.kalite.v3'.
+  - Alan derinliği geçişi yok: arka plan videosu kendi içinde, küçültülmüş kopyadan bulanıklaştırılır (ucuz).
+  - Video programın sunucusundan .gz olarak alınır (sunucu .mp4 vermez), sayfada çözülüp bellekten oynar.
+
+Kullanıcının bu ekrandaki kararları ELEMAN_DURUM.md'de (Tasarım kararları -> Ana sayfa).
