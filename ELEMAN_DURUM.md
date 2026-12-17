@@ -1285,6 +1285,8 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     o nesneye yaklaşır (önceden kamera sıçrıyordu).
   - Sınandı (SwiftShader, adımlı çekim): AA ve ÖT yaklaşma / dönüş, dönüşte öteki nesneye tıklama (kare farklarında sıçrama yok),
     `kontrol.py`. Önizleme videosu kullanıcıya gönderildi.
+  - 17 Aralık sabah kullanıcı iş bilgisayarındayken onayladı: main'e gönderildi, GitHub Release v3.12.3 oluştu (3.12.1 ve
+    3.12.2 yalnız eleman dalında kalmıştı; iş bilgisayarı 3.12.0'dan doğrudan 3.12.3'e geçer).
 
 ## Sıradaki işler
 - Hatalı kumaş (kullanıcı, 11 Aralık): EILINAJA-URT-H'de kumaşın ortasında hata olduğu için parçaları iki kenara dizmiş; hatalı
