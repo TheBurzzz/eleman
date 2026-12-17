@@ -1305,6 +1305,7 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     ilk karesini yükler; giriş başlarken video hazırsa `vHazir` hemen 1.
   - Sınandı: Playwright sahte saatiyle açılış 25 ms'lik karelerle (önce / sonra); `kabuk.py` (pencere arkada 0 kare, uygulamada geçiş
     bitince 0 kare, Ctrl+1 / Ctrl+3); dönüşte `#ana` dönüşümü `none`. `kontrol.py` tamam.
+  - Kullanıcının onayıyla main'e gönderildi (17 Aralık 10.22), GitHub Release v3.12.4 oluştu.
 
 ## Sıradaki işler
 - Hatalı kumaş (kullanıcı, 11 Aralık): EILINAJA-URT-H'de kumaşın ortasında hata olduğu için parçaları iki kenara dizmiş; hatalı
