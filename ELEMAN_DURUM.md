@@ -1307,6 +1307,29 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     bitince 0 kare, Ctrl+1 / Ctrl+3); dönüşte `#ana` dönüşümü `none`. `kontrol.py` tamam.
   - Kullanıcının onayıyla main'e gönderildi (17 Aralık 10.22), GitHub Release v3.12.4 oluştu.
 
+- 2026-12-17 akşam (Eleman sohbeti): **Eleman 3.13.0**, kat kutuları ve oksuz sayı kutuları. Kullanıcı: "kat adetlerini değiştirme
+  özelliği gelsin. kat adetini değiştirdiğimde yeniden hesaplansın"; ardından "sayıların yanında yukarı aşağı oklar var ya o sistemi
+  bütün her yerden çıkar onu kullanmıyorum ve hep yanlıslıkla tıklıyorum".
+  - Ana asorti (`katHucre`, `katEd`): kat hücreleri sayı kutusu. Yazılan kat pastalın `fk`'sına (renk → kat) girer ve "Katları yeniden
+    hesapla" yolundan (`fixMode`) çözülür: asortiler aynı, elle yazılan katlar sabit, öbürleri en az fazla kesimle. Kutu boşaltılınca
+    serbest. Sınırlar içinde olmuyorsa sınırlar gevşetilip yeniden (`katGevsek`: Max + = sipariş toplamı, % sınırsız, en az kat yok; not
+    çıkar); sipariş hiç karşılanamıyorsa katlar yazıldığı gibi kalır (`katDogrudan`, eksik kesim uyarısı). Elle yazılan kutu mavi.
+    Alt-üst takımda eş rengin (ALT) katı ana rengine yazılır (ikisi de değişir); toplam olan tek rengin katı yazılamaz. Yönlüde iki grup
+    ayrı çözülür, her grubun kendi sabit katlarıyla. "Katları yeniden hesapla" da sabit katları korur; Baştan hesapla, başka çözüm ve
+    yeniden hazırlanan tabloda sabit kat yok. Kayıtta (`getState().sol.pastals[].fk`) saklanır.
+  - Çözücü: `solve(..., fk)`: `col` sabit katın alt ve üst sınırını o değer yapar. Çıktı kata göre sıralandığı için fix modunda her pastal
+    kilitteki sırasını (`o`) taşır; `katTasi` sabit katları bununla yeni pastallara geçirir (yönlüde grup grup), `o` sonra silinir.
+    Ek tablolarda aynısı (`xKatHucre`, `xKatEd`, `xKatHesap` gevşek / doğrudan, `x.err` notu).
+  - Olay tablo yeniden çizilmeden önce alınır (pastal ve çözüm o anki); sayfadan kalkmış kutunun olayı ve eski çözümden gelen olay yok
+    sayılır. Tab ile sonraki kutuya geçince yeniden çizimden sonra imleç o kutuda kalır (`odakla`).
+  - Sayı kutularında oklar yok: `input[type=number]` `appearance:textfield` + spin düğmeleri gizli (bütün sayı kutuları yalnız Asorti
+    sayfasında; ÖT ve kabukta sayı kutusu yok). Kat kutusunun ortasına tıklayınca okun üstüne gelip sayının bir artması da böylece bitti.
+  - Denendi (sahte sunucu + Chrome; `/home/claude/test/t62.py`, açık ve koyu): +3 → öbür katlar ayarlanıyor, sınırlar içinde; kata göre
+    yeri değişen pastalda sabit kat onunla gidiyor; Katları yeniden hesapla koruyor; kayıt / açma; boşaltınca ilk çözüm; 500 → gevşek
+    + not; bir rengin bütün katları 0 → yazıldığı gibi + eksik kesim uyarısı; Tab'la sonraki kutuda kalma; alt-üst (ALT yazınca ÜST de);
+    yönlü (yönlü grubun pastalı); ek tablo (+2, 400 gevşek, boş). 50 sayı kutusunun hiçbirinde ok yok. t49, t53, t61 eskisi gibi
+    (`ac.py` 3.12 ana sayfası için `uygGit('asorti')` ile açıyor). `kontrol.py` tamam.
+
 ## Sıradaki işler
 - Hatalı kumaş (kullanıcı, 11 Aralık): EILINAJA-URT-H'de kumaşın ortasında hata olduğu için parçaları iki kenara dizmiş; hatalı
   kumaşlar için "sana bazı şeyler öğretmek zaten aklımdaydı ama önce hızar işini halletmemiz lazım". Hızar bitince sor.

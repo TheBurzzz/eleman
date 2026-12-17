@@ -15,11 +15,17 @@ main{max-width:1180px;margin:20px auto;padding:0 20px}
 .chips label{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:6px;padding:5px 10px;margin-right:6px;cursor:pointer}
 input[type=number],input:not([type]){border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;background:var(--inbg);color:var(--ink)}
 input[type=number]{width:72px}
+/* sayılarda yukarı / aşağı oklar yok: kullanılmıyordu, yanlışlıkla tıklanıp sayı değişiyordu */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;appearance:none;margin:0}
 button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--btn);color:var(--ink);cursor:pointer;margin:4px 8px 4px 0}
 button:hover:not(:disabled){background:var(--hov)}button:disabled{opacity:.5;cursor:default}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}button.pri:hover:not(:disabled){background:var(--accd)}input:focus{outline:2px solid #b9c3cf;outline-offset:1px}
 table{border-collapse:collapse}td,th{border:1px solid var(--tb);padding:5px 8px;text-align:center}td,th,input[type=number]{font-variant-numeric:tabular-nums}th{background:var(--th);font-weight:600}
-.red{color:var(--red);font-weight:700;text-align:left;white-space:nowrap}#res input[type=number]{width:42px;padding:4px 2px;text-align:center}.ib{width:84px}.il{width:104px}button.sm{display:block;width:100%;padding:3px 10px;font-size:12px;margin:2px 0}.m{color:var(--mut)}.e{color:var(--red)}#msg{margin:4px 0 20px;font-weight:600}
+.red{color:var(--red);font-weight:700;text-align:left;white-space:nowrap}#res input[type=number]{width:42px;padding:4px 2px;text-align:center}
+#res input.kat,.xc input.kat{width:50px;padding:6px 3px;border-radius:8px;font-weight:700;text-align:center}
+#res input.kat.fx,.xc input.kat.fx{border-color:rgba(0,113,227,.55);background:rgba(0,113,227,.08);color:#0062c4}
+html[data-theme=dark] #res input.kat.fx,html[data-theme=dark] .xc input.kat.fx{border-color:rgba(10,132,255,.55);background:rgba(10,132,255,.16);color:#a8d2ff}.ib{width:84px}.il{width:104px}button.sm{display:block;width:100%;padding:3px 10px;font-size:12px;margin:2px 0}.m{color:var(--mut)}.e{color:var(--red)}#msg{margin:4px 0 20px;font-weight:600}
 #araP:not(:empty){margin-top:12px}
 /* sipariş formu: aynı rengin müşterileri. Satırlar soldaki yuvarlaklarla işaretlenip toplanır; grubun altında TOPLAM satırı */
 #ng td.nga{border:0;white-space:nowrap;text-align:left}#ng td.nga button.sm{display:inline-block;width:auto;vertical-align:middle}
@@ -267,7 +273,7 @@ try{localStorage.removeItem('asorti-boy')}catch(e){}   // 3.5.0'da son kullanıl
   t=r=>{if(r.matches&&r.matches(S))k(r);if(r.querySelectorAll)r.querySelectorAll(S).forEach(k)};
  t(document);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)t(n)}))).observe(document.documentElement,{childList:true,subtree:true})})();
 function workerBody(){
- if(typeof WorkerGlobalScope!=='undefined')onmessage=e=>{const d=e.data;postMessage(d.x?solveX(d.n,d.O,d.P,d.T,d.cap,d.S,d.tmax,d.one,d.kmin,d.yok):solve(d.n,d.O,d.PC,d.T,d.S,d.tmax,d.lock,d.ban,d.fix,d.cap,d.kmin,d.plus,d.lw))};
+ if(typeof WorkerGlobalScope!=='undefined')onmessage=e=>{const d=e.data;postMessage(d.x?solveX(d.n,d.O,d.P,d.T,d.cap,d.S,d.tmax,d.one,d.kmin,d.yok):solve(d.n,d.O,d.PC,d.T,d.S,d.tmax,d.lock,d.ban,d.fix,d.cap,d.kmin,d.plus,d.lw,d.fk))};
  const pop=x=>{let c=0;while(x){x&=x-1;c++}return c};
  /* her pastalın tüm renklerinin toplam katı en az KM olsun: eksikse en az fazla kesimle bir rengin katını artır */
  const fixKat=(ks,cs,colF,m,KM)=>{const G=ks.length,mins=ks.map(()=>Array(m).fill(0));
@@ -276,7 +282,8 @@ function workerBody(){
    for(let g=0;g<G;g++){const mm=mins[g].slice();mm[w]=Math.max(mm[w],ks[g][w]+1);const r=colF(g,mm);if(r&&(!b||r.cost-cs[g]<b.d))b={g,mm,r,d:r.cost-cs[g]}}
    if(!b)return false;mins[b.g]=b.mm;ks[b.g]=b.r.k;cs[b.g]=b.r.cost}return false};
  /* lw (isteğe bağlı): {w:[beden başına tahmini boy, cm], max:cm}: tahmini boyu max'ı aşan asorti hiç kullanılmaz (en verimli asorti, metre sınırı) */
- function solve(n,O,PC,TOL,strict,tmax,lock,ban,fix,cap,kmin,plus,lw){const KM=kmin>0?kmin+1:0;let extra=null;
+ /* fk (isteğe bağlı, katları yeniden hesaplarken): renk başına, kilitli pastal sırasıyla elle yazılan kat (null: serbest); o katlar değişmez */
+ function solve(n,O,PC,TOL,strict,tmax,lock,ban,fix,cap,kmin,plus,lw,fk){const KM=kmin>0?kmin+1:0;let extra=null;
   const P=Math.max(...PC),bk=new Set(ban.map(a=>a.join()));
   const G=O.length,dl=Date.now()+tmax*1000,KEEP=15,need=[];let nm=0,timeout=false,cnt=0,foundM=0;
   for(let i=0;i<n;i++)if(O.some(o=>o[i]>0)){need.push(i);nm|=1<<i}
@@ -293,7 +300,7 @@ function workerBody(){
   const li=lock.map(a=>{let k=comps.findIndex(c=>c.a.join()==a.join());if(k<0){let mask=0;a.forEach((c,s)=>{if(c)mask|=1<<s});comps.push({a:a.slice(),pc:a.reduce((x,y)=>x+y,0),mask});k=comps.length-1}return k});
   const C=comps.length,sum=O.map(o=>o.reduce((a,b)=>a+b,0));
   function col(sel,g,ml){
-   const cs=sel.map(c=>comps[c]),cons=[];
+   const cs=sel.map(c=>comps[c]),cons=[],fg=fix&&fk?fk[g]:null,sb=j=>!!fg&&fg[j]!=null;
    for(let i=0;i<n;i++){const t=[];cs.forEach((c,j)=>{if(c.a[i])t.push([j,c.a[i]])});const L=O[g][i];
     if(!t.length){if(L>0)return null;continue}cons.push([t,L,L+TOL])}
    let best=null,bc=1e9;
@@ -305,7 +312,7 @@ function workerBody(){
     for(let j=0;j<lo.length;j++){cost+=lo[j]*cs[j].pc;if(hi[j]>lo[j]&&hi[j]-lo[j]<bs){bs=hi[j]-lo[j];b=j}}
     if(cost>=bc)return;if(b<0){bc=cost;best=lo.slice();return}
     for(let v=lo[b];v<=hi[b];v++){const l2=lo.slice(),h2=hi.slice();l2[b]=h2[b]=v;dfs(l2,h2)}};
-   const km=Math.max(...O[g])+TOL;dfs(sel.map((_,j)=>Math.max(strict?1:0,ml?ml[j]:0)),sel.map((_,j)=>Math.max(km,ml?ml[j]:0)));
+   const km=Math.max(...O[g])+TOL;dfs(sel.map((_,j)=>sb(j)?fg[j]:Math.max(strict?1:0,ml?ml[j]:0)),sel.map((_,j)=>sb(j)?fg[j]:Math.max(km,ml?ml[j]:0)));
    return best?{k:best,cost:bc}:null}
   const list=[];
   let dlm=dl,anyTO=false;
@@ -333,9 +340,10 @@ function workerBody(){
    if(extra)break}
   if(!extra&&!list.length&&seed.length){list.push(...seed);foundM=seedM}
   if(plus&&!extra&&list.length){extra={m:foundM,list:list.slice()};list.length=0}
-  const mk=L=>L.map(it=>{const pastals=it.sel.map((c,j)=>({a:comps[c].a,k:it.ks.map(kg=>kg[j])}));pastals.sort((x,y)=>y.k.reduce((a,b)=>a+b,0)-x.k.reduce((a,b)=>a+b,0));return{pastals,over:it.over}});
+  const mk=L=>L.map(it=>{const pastals=it.sel.map((c,j)=>Object.assign({a:comps[c].a,k:it.ks.map(kg=>kg[j])},fix?{o:j}:{}));pastals.sort((x,y)=>y.k.reduce((a,b)=>a+b,0)-x.k.reduce((a,b)=>a+b,0));return{pastals,over:it.over}});
   if(plus)return{m:foundM,list:extra?mk(extra.list):[],plus:mk(list),timeout:anyTO};
-  const out=list.map(it=>{const pastals=it.sel.map((c,j)=>({a:comps[c].a,k:it.ks.map(kg=>kg[j])}));
+  /* katları yeniden hesaplarken (fix) o: pastalın kilitteki sırası (çıktı kata göre sıralanır; elle yazılan katlar bununla taşınır) */
+  const out=list.map(it=>{const pastals=it.sel.map((c,j)=>Object.assign({a:comps[c].a,k:it.ks.map(kg=>kg[j])},fix?{o:j}:{}));
    pastals.sort((x,y)=>y.k.reduce((a,b)=>a+b,0)-x.k.reduce((a,b)=>a+b,0));return{pastals,over:it.over}});
   return{m:foundM,list:out,timeout:anyTO}}
   // Ek tablolar (hızar / tela / kontrast) için çözücü
@@ -572,17 +580,28 @@ function xNext(id){xSync();const x=xt.find(q=>q.id==id);x.cur=(x.cur+1)%x.res.le
 const xOver=(x,r)=>x.need.reduce((t,o,g)=>t+o.reduce((u,v,i)=>u+r.pastals.reduce((a,p)=>a+p.a[i]*(p.k[g]||0),0)-v,0),0);
 function xEd(id,j,i,v){xSync();const x=xt.find(q=>q.id==id);if(!x||!x.res)return;const r=x.res[x.cur],p=r.pastals[j];if(!p)return;
  p.a[i]=Math.max(0,Math.floor(+v||0));r.over=xOver(x,r);delete meas['x'+x.id+'|t'];x.err='';xDraw()}
+/* ek tabloda kat kutuları (ana asortideki gibi): yazılan kat sabit, öbürleri yeniden; boşaltınca serbest */
+function xKatHucre(x,p,j,g){const fx=!!(p.fk&&p.fk[g]!=null);
+ return '<td><input type="number" min="0" class="kat'+(fx?' fx':'')+'" data-xkat="'+x.id+','+j+','+g+'" value="'+p.k[g]+'"'+(fx?' title="Elle yazdın · boşaltınca yeniden hesaplanır"':'')+' onchange="xKatEd(this,'+x.id+','+j+','+g+')"></td>'}
+function xKatEd(el,id,j,g){if(!el.isConnected)return;const v0=el.value,x=xt.find(q=>q.id==id),r=x&&x.res&&x.res[x.cur],p=r&&r.pastals[j];setTimeout(()=>{if(!p||x.res[x.cur]!==r||x.busy){odakla(xDraw);return}const v=String(v0).trim();
+ p.fk=p.fk||{};if(v==='')delete p.fk[g];else p.fk[g]=Math.max(0,Math.floor(+v||0));if(!Object.keys(p.fk).length)delete p.fk;
+ if(!p.a.some(q=>q)){xKatUygula(x);odakla(xDraw);return}xKatHesap(id)},0)}
+function xKatUygula(x){const r=x.res[x.cur],N=x.need||xNeed(x).O;r.pastals.forEach(p=>{if(p.fk)Object.entries(p.fk).forEach(([g,v])=>p.k[+g]=v)});
+ r.over=N.reduce((t,o,g)=>t+o.reduce((u,v,i)=>u+r.pastals.reduce((a,p)=>a+p.a[i]*(p.k[g]||0),0)-v,0),0)}
 /* ek tabloda "Katları yeniden hesapla" (ana asortideki gibi): asortiler aynı kalır, katlar yeniden bulunur. Kendi asortisinde tablonun
    Max + ve fazla kesim %'si, tek asortide ve ana asortinin katında sınırsız (en az fazla kesim); en az kat ve "tüm renkler" Ayarlar'dan */
 async function xKatHesap(id){xSync();const x=xt.find(q=>q.id==id);if(!x||!x.res||x.busy)return;
- const A=x.res[x.cur].pastals.map(p=>p.a.slice()).filter(a=>a.some(v=>v));if(!A.length){x.err='Asorti kalmadı: kutulara asorti yaz ya da Hesapla\'ya bas.';xDraw();return}
+ const P0=x.res[x.cur].pastals.filter(p=>p.a.some(v=>v)),A=P0.map(p=>p.a.slice());if(!A.length){x.err='Asorti kalmadı: kutulara asorti yaz ya da Hesapla\'ya bas.';xDraw();return}
  const nd=xNeed(x),tot=nd.O.flat().reduce((a,b)=>a+b,0),ser=x.one||x.kat;let T=x.T===''?NaN:+x.T,Y=x.Y===''?NaN:+x.Y;
  if(!ser&&(isNaN(T)||isNaN(Y)||T<0||Y<0)){x.err='Max + değerini ve toplam fazla kesim %’sini yaz';xDraw();return}
- x.busy=true;x.err='';xDraw();
- const r=await gAraRun({n:info.n,O:nd.O,PC:[1],T:ser?Math.max(1,tot):T,S:$('S').checked,tmax:20,lock:A,ban:[],fix:true,cap:ser?1e9:Math.floor(Y/100*tot+1e-9),kmin:+$('K').value||0});
+ x.busy=true;x.err='';odakla(xDraw);
+ const fk=P0.some(p=>p.fk)?nd.O.map((_,g)=>P0.map(p=>p.fk&&p.fk[g]!=null?p.fk[g]:null)):null,m={n:info.n,O:nd.O,PC:[1],T:ser?Math.max(1,tot):T,S:$('S').checked,tmax:20,lock:A,ban:[],fix:true,cap:ser?1e9:Math.floor(Y/100*tot+1e-9),kmin:+$('K').value||0,fk};
+ let r=await gAraRun(m),gev=false;if(!r.list.length&&fk){gev=true;r=await gAraRun(Object.assign({},m,{T:Math.max(1,tot),cap:1e9,kmin:0}))}
  x.busy=false;
+ if(!r.list.length&&fk){xKatUygula(x);x.err='Elle yazdığın katlarla ihtiyaç karşılanamıyor; katlar yazdığın gibi bırakıldı. Kat kutularını düzelt ya da boşalt.';odakla(xDraw);return}
  if(!r.list.length){x.err='Bu asortilerle sınırlar içinde kat sayısı bulunamadı. Asorti kutularını düzelt ya da Max + / fazla kesim %’sini artır.';xDraw();return}
- const q=r.list[0];x.res[x.cur]={pastals:q.pastals.map(p=>({a:p.a.slice(),k:p.k.slice()})),over:q.over};x.need=nd.O;x.names=nd.names;x.tot=tot;x.sig=xSig(x);xDraw()}
+ const q=r.list[0];x.res[x.cur]={pastals:q.pastals.map(p=>{const e=p.o!=null?P0[p.o]:null;return Object.assign({a:p.a.slice(),k:p.k.slice()},e&&e.fk?{fk:Object.assign({},e.fk)}:{})}),over:q.over};x.need=nd.O;x.names=nd.names;x.tot=tot;x.sig=xSig(x);
+ if(gev)x.err='Elle yazdığın katlarla sınırlar içinde kalınamadı; öbür katlar en az fazla kesimle bulundu.';odakla(xDraw)}
 /* çizgili üründe ana asorti ve onun Gerber bölümü yok: ek asorti tablolarını Gerber'e göndermek için müşteri klasörü burada seçilir */
 function gCizUI(){if(OTO==='kapali')return'<div class="m" style="margin:0 0 8px">Bu bilgisayarda Gerber bağlantısı kapalı.</div>';if(!gAlan)gAlanYukle();
  return '<div class="gpb" style="margin:0 0 10px"><b>Gerber</b><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center"><label class="m">Müşteri klasörü <input id="gAr" list="gArL" style="width:150px" value="'+esc(gArDef())+'" placeholder="listeden seç" autocomplete="off" onclick="if(!gAlan)gAlanYukle()" oninput="this.value=this.value.toLocaleUpperCase(\'tr\');info.gAr=this.value.trim();gArNot()"></label><datalist id="gArL">'+gArOpts()+'</datalist><span id="gArN" class="m">'+gArNotH()+'</span></div></div>'}
@@ -607,7 +626,7 @@ function xDraw(){gCizCiz();const c=$('xt');if(!c)return;if(!info||!sols[cur]){c.
   if(x.res){const r=x.res[x.cur],names=x.mode=='tot'?[x.fab||'']:x.names;
    h+='<b>'+r.pastals.length+' asorti</b>'+(XL[x.kind]?' · Gerber\'de hepsi tek pastalda':'')+' · toplam fazla kesim '+r.over+' (ihtiyacın %'+(r.over/x.tot*100).toFixed(1).replace('.',',')+')'+(x.timeout?' <span class="e">(süre doldu, en iyi bulunan)</span>':'')+
    '<div style="overflow-x:auto"><table style="margin:10px 0"><tr><th>'+esc((x.base||'EK')+' ASORTİSİ')+'</th>'+sz.map(v=>'<th>'+esc(v)+'</th>').join('')+names.map(v=>'<th style="background:#f7f0dc">'+esc(v)+'</th>').join('')+'<th style="background:#e1e5ea">BİRİM</th><th style="background:#e1e5ea">PASTAL BOYU</th></tr>'+
-   r.pastals.map((p,j)=>{const mk='x'+x.id+'|t',N=r.pastals.length;return '<tr><td class="red">'+(j+1)+(XL[x.kind]?'. ASORTİ':'. PASTAL')+'</td>'+p.a.map((v,i)=>'<td><input type="number" class="xa" min="0" max="99" value="'+(v||'')+'" onchange="xEd('+x.id+','+j+','+i+',this.value)"></td>').join('')+p.k.map(v=>'<td><b>'+v+'</b></td>').join('')+(j==0?'<td rowspan="'+N+'"><input class="ib" value="'+((meas[mk]||{}).b||'')+'" oninput="sm(\''+mk+'\',\'b\',this.value)"></td><td rowspan="'+N+'"><input class="il" value="'+((meas[mk]||{}).l||'')+'" oninput="sm(\''+mk+'\',\'l\',this.value)"></td>'+((meas[mk]||{}).v?'<td rowspan="'+N+'" title="Gerber verimi"><b>%'+esc(meas[mk].v)+'</b></td>':''):'')+'</tr>'}).join('')+'</table></div>'+
+   r.pastals.map((p,j)=>{const mk='x'+x.id+'|t',N=r.pastals.length;return '<tr><td class="red">'+(j+1)+(XL[x.kind]?'. ASORTİ':'. PASTAL')+'</td>'+p.a.map((v,i)=>'<td><input type="number" class="xa" min="0" max="99" value="'+(v||'')+'" onchange="xEd('+x.id+','+j+','+i+',this.value)"></td>').join('')+p.k.map((v,g)=>xKatHucre(x,p,j,g)).join('')+(j==0?'<td rowspan="'+N+'"><input class="ib" value="'+((meas[mk]||{}).b||'')+'" oninput="sm(\''+mk+'\',\'b\',this.value)"></td><td rowspan="'+N+'"><input class="il" value="'+((meas[mk]||{}).l||'')+'" oninput="sm(\''+mk+'\',\'l\',this.value)"></td>'+((meas[mk]||{}).v?'<td rowspan="'+N+'" title="Gerber verimi"><b>%'+esc(meas[mk].v)+'</b></td>':''):'')+'</tr>'}).join('')+'</table></div>'+
    (()=>{const K=+$('K').value||0;if(!K)return'';return r.pastals.map((p,j)=>{const tk=p.k.reduce((a,b)=>a+b,0);return tk<=K?'<div class="e">⚠ '+(j+1)+'. pastal: toplam '+tk+' kat (az kat)</div>':''}).join('')})()+
    fzTab(names.map((nm,g)=>[nm||'Toplam',sz.map((_,i)=>r.pastals.reduce((a,p)=>a+p.a[i]*p.k[g],0)-x.need[g][i])]),x.one||x.kat||x.T===''?Infinity:+x.T)+
    (x.res.length>1?'<button onclick="xNext('+x.id+')">Başka çözüm ('+(x.cur+1)+'/'+x.res.length+')</button>':'')+'<button '+(x.busy?'disabled ':'')+'title="Asorti kutularını elle değiştirdiysen: asortiler aynı kalır, kat sayıları yeniden hesaplanır" onclick="xKatHesap('+x.id+')">Katları yeniden hesapla</button>'+xGerberUI(x)}
@@ -1503,7 +1522,7 @@ async function araDenemeY(prm,R0){const M=gMods(),r=araR(),sn=prm.sinir,max=sn.m
  if(!names.length){gJob={kind:'ara',faz:'deneme',base:'',map,names,cands,gc,R0,t:Date.now(),st:{asama:'bitti',pastallar:[]},ara,prm,olc,done:true};if(gAraBitir())show();araCiz();return}
  const base=araBase('ara');try{await kPut('gelen/'+base+'.txt',enc1254(L.join('\r\n')+'\r\n'))}catch(e){return hata('köprüye gönderilemedi: '+e.message)}
  gJob={kind:'ara',faz:'deneme',base,map,names,cands,gc,R0,t:Date.now(),st:{asama:'gonderildi'},ara,prm,olc};araKaydet();araCiz();gPoll();if(sols[cur])show()}
-function gAraRun(msg){return new Promise(res=>{const sv=()=>res(workerBody()(msg.n,msg.O,msg.PC,msg.T,msg.S,msg.tmax,msg.lock,msg.ban,msg.fix,msg.cap,msg.kmin,msg.plus,msg.lw));
+function gAraRun(msg){return new Promise(res=>{const sv=()=>res(workerBody()(msg.n,msg.O,msg.PC,msg.T,msg.S,msg.tmax,msg.lock,msg.ban,msg.fix,msg.cap,msg.kmin,msg.plus,msg.lw,msg.fk));
  try{const w=new Worker(URL.createObjectURL(new Blob(['('+workerBody+')()'],{type:'text/javascript'})));w.onmessage=e=>{w.terminate();res(e.data)};w.onerror=()=>{w.terminate();setTimeout(sv,50)};w.postMessage(msg)}catch(e){setTimeout(sv,50)}})}
 /* deneme pastallarının hangi ayarlarla yapıldığı: üretim pastalı aynı ayarlarla isteniyorsa yeniden yerleştirilmez, deneme pastalı kopyalanır */
 function gAsImza(M,WS,fab,MD){const c=gdb.cfg;return{alan:info.gAr,sz:info.sizes.join('|'),cfg:[gTb('a'),gTb('b'),gTb('g')].join('|'),mods:M.map(({m},k)=>Object.assign({m,w:WS[k],lay:gLay(k),fab:fab||''},MD&&MD[k]&&MD[k].ad!==m?{md:MD[k].ad}:{}))}}
@@ -1646,7 +1665,7 @@ const b64d=t=>new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0
 function getState(){exRd();xSync();const s=sols[cur];
  return{app:'asorti-araci',v:1,date:new Date().toISOString(),gA:info.gA||'',gU:info.gU||'',gW:info.gW||'',gW2:info.gW2||'',gFab:info.gFab||{},gWx:info.gWx||{},gY:info.gY||'',gY2:info.gY2||'',gAs:info.gAs||null,gSeri:info.gSeri||0,gHar:info.gHar||{},gKum:info.gKum||'',gTab:info.gTab||{},area:info.area||'',ord:Object.assign({},info.snap||{},{art:info.art||''}),
   set:{P:$('P').value,T:$('T').value,Y:$('Y').value,L:$('L').value,K:$('K').value,S:$('S').checked,O1:$('O1').checked,pc:[...document.querySelectorAll('.pc:checked')].map(x=>x.value)},
-  sol:s&&!info.asz?{pastals:s.pastals.map(p=>Object.assign({a:p.a.slice(),k:p.k.slice()},p.y?{y:1}:{})),over:s.over}:null,meas,extras,bgr,bgk:bkOn?bgk:null,pnB:info.panolu?pnB:null,pnK:info.panolu?pnK:null,
+  sol:s&&!info.asz?{pastals:s.pastals.map(p=>Object.assign({a:p.a.slice(),k:p.k.slice()},p.y?{y:1}:{},p.fk&&Object.keys(p.fk).length?{fk:Object.assign({},p.fk)}:{})),over:s.over}:null,meas,extras,bgr,bgk:bkOn?bgk:null,pnB:info.panolu?pnB:null,pnK:info.panolu?pnK:null,
   xt:xt.map(x=>({id:x.id,kind:x.kind,base:x.base,mode:x.mode,fab:x.fab,side:x.side,P:x.P,T:x.T,Y:x.Y,yok:x.yok||[],one:x.one,kat:!!x.kat,N:x.N||'2',Lt:x.Lt||'',W:x.W||'',ust:!!x.ust,seri:x.seri||0,oto:!!x.oto,gY:x.gY||'',job:x.job||null,okuMsg:x.okuMsg||'',res:x.res?[x.res[x.cur]]:null,cur:0,names:x.names,need:x.need,tot:x.tot,timeout:x.timeout,err:x.res?'':x.err}))}}
 function stateParts(){const id='{'+'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16)).toUpperCase()+'}',d=((new Date().getFullYear()-1980)<<9)|((new Date().getMonth()+1)<<5)|new Date().getDate();
  const E=(name,text)=>({name,text,flags:0,method:8,time:0,date:d});
@@ -1785,14 +1804,18 @@ $('rst').onclick=()=>{if(!confirm('Sayfa ilk açıldığı haline dönecek, gird
  window.sifirlaniyor=true;try{clearTimeout(gTimer);gJob=null;Object.values(xTim).forEach(clearTimeout)}catch(e){}
  try{if(SAYFA)localStorage.removeItem('asorti-sayfa-'+SAYFA);localStorage.removeItem(JK)}catch(e){}
  document.body.style.transition='opacity .2s';document.body.style.opacity='.45';document.body.style.pointerEvents='none';location.reload()};
-$('go').onclick=()=>{const tkE=setTk();if(tkE){$('act').innerHTML='';$('res').innerHTML='<div class="box e">'+esc(tkE)+'</div>';return}const bir=$('O1').checked;if(!bir&&!fixMode&&+$('P').value>PMAX){$('st').textContent=' Asorti sayısı en fazla '+PMAX+' olabilir. Daha fazlası için Tek asortide bitir\'i seç.';$('P').focus();return}
+$('go').onclick=()=>{const gev=fixMode&&katGevsek;katGevsek=false;const tkE=setTk();if(tkE){$('act').innerHTML='';$('res').innerHTML='<div class="box e">'+esc(tkE)+'</div>';return}const bir=$('O1').checked;if(!bir&&!fixMode&&+$('P').value>PMAX){$('st').textContent=' Asorti sayısı en fazla '+PMAX+' olabilir. Daha fazlası için Tek asortide bitir\'i seç.';$('P').focus();return}
  if(!(+$('P').value>=2)&&!fixMode){$('st').textContent=' Önce asorti sayısını yaz (örn. 4)';$('P').focus();return}$('st').textContent=' hesaplanıyor…';$('go').disabled=true;W&&W.terminate();
  const fin=r=>{$('go').disabled=false;$('st').textContent='';
+  if(!r.list.length&&lastFix&&sols[cur]&&katVar(sols[cur])){if(!gev){katGevsek=true;fixMode=true;setTimeout(()=>$('go').click(),0);return}
+   katDogrudan(sols[cur]);odakla(show);$('res').insertAdjacentHTML('afterbegin','<div class="box e" style="margin-bottom:10px">⚠ Elle yazdığın katlarla sipariş karşılanamıyor; katlar yazdığın gibi bırakıldı. Kat kutularını düzelt ya da boşalt.</div>');return}
   if(!r.list.length&&lastFix&&sols[cur]){show();$('res').insertAdjacentHTML('afterbegin','<div class="box e" style="margin-bottom:10px">⚠ Bu asortilerle, ayarlardaki sınırlar içinde kat sayısı bulunamadı. Tablo olduğu gibi duruyor; aşağıdaki uyarılara bakıp asorti kutularını düzelt ve tekrar <b>Katları yeniden hesapla</b>ya bas ya da <b>Baştan hesapla</b>. İstersen max + değerini artırabilir ya da en az kat sınırını düşürebilirsin.</div>');return}
   if(!r.list.length&&r.bir){$('act').innerHTML='';$('res').innerHTML='<div class="box e">'+(r.grp?'<b>'+r.grp+'</b>: ':'')+'Tek asortide bitmesi için asorti sayısı (en fazla parça) en az '+r.bir+' olmalı.</div>';return}
   if(!r.list.length){$('act').innerHTML='';$('res').innerHTML='<div class="box e">'+(r.grp?'<b>'+r.grp+'</b>: ':'')+(r.timeout?'Süre doldu, çözüm bulunamadı.':(lastFix?'Bu asortilerle sınırlar içinde kat sayısı bulunamadı (max + değerini artır ya da "Tüm renkler tüm pastalları kullansın" kutusunu kaldır).':'Bu sınırlarla çözüm bulunamadı.'))+' Asorti sayısını, max + değerini ya da toplam fazla kesim yüzdesini artırmayı dene'+((+$('K').value||0)>0?' ya da en az kat sınırını ('+$('K').value+') düşür':'')+'.</div>';return}
-  gMsg='';if(info.tk)r.list.forEach(q=>q.pastals.forEach(p=>p.k=expandK(p.k)));sols=r.list;cur=0;info.timeout=r.timeout;show();$('res').scrollIntoView({behavior:'smooth',block:'nearest'})};
- const msg=({n:info.n,O:info.mi.map(g=>info.O[g]),PC:Array.from({length:Math.max(0,+$('P').value-1)},(_,i)=>i+2).filter(v=>!(document.querySelector('.pc[value="'+v+'"]')||{}).checked),T:+$('T').value,S:$('S').checked,tmax:40,kmin:+$('K').value||0,lock:fixMode?sols[cur].pastals.filter(p=>p.a.some(x=>x)).map(p=>p.a.slice()):lock.map(k=>k.split(',').map(Number)),ban:ban.map(k=>k.split(',').map(Number)),fix:fixMode,cap:Math.floor((+$('Y').value||0)/100*info.mtotal+1e-9)});lastFix=fixMode;fixMode=false;
+  gMsg='';if(info.tk)r.list.forEach(q=>q.pastals.forEach(p=>p.k=expandK(p.k)));if(lastFix&&sols[cur])katTasi(sols[cur],r.list);sols=r.list;cur=0;info.timeout=r.timeout;
+  if(lastFix&&katVar(sols[0])){odakla(show);if(gev)$('res').insertAdjacentHTML('afterbegin','<div class="box e" style="margin-bottom:10px">⚠ Elle yazdığın katlarla ayarlardaki sınırlar içinde kalınamadı; öbür katlar en az fazla kesimle bulundu.</div>');return}
+  show();$('res').scrollIntoView({behavior:'smooth',block:'nearest'})};
+ const msg=({n:info.n,O:info.mi.map(g=>info.O[g]),PC:Array.from({length:Math.max(0,+$('P').value-1)},(_,i)=>i+2).filter(v=>!(document.querySelector('.pc[value="'+v+'"]')||{}).checked),T:+$('T').value,S:$('S').checked,tmax:40,kmin:+$('K').value||0,lock:fixMode?sols[cur].pastals.filter(p=>p.a.some(x=>x)).map(p=>p.a.slice()):lock.map(k=>k.split(',').map(Number)),ban:ban.map(k=>k.split(',').map(Number)),fix:fixMode,cap:Math.floor((+$('Y').value||0)/100*info.mtotal+1e-9)});if(fixMode&&sols[cur])msg.fk=katDizi(info.mi,sols[cur].pastals.filter(p=>p.a.some(x=>x)));if(gev){msg.T=Math.max(1,info.mtotal);msg.cap=1e9;msg.kmin=0}lastFix=fixMode;fixMode=false;
  /* tek asortide bitir: her grup tek pastal (fazla kesim sınırsız, en az fazla kesimli asorti); katlar yeniden hesaplanırken de sınırsız */
  if(bir&&!lastFix){const one=O=>({x:1,n:info.n,O,P:+$('P').value,T:0,cap:0,S:$('S').checked,tmax:5,one:1,kmin:+$('K').value||0}),bk=r=>{r.bir=r.list.length?0:(r.minP||info.n);return r};
   if(info.yon){Promise.all([info.yon.N,info.yon.Y].map(ci=>new Promise(ok=>runX(one(ci.map(g=>info.O[g])),r=>ok(bk(r)))))).then(rs=>{const r=yonBirles(rs),b=rs.find(q=>!q.list.length);if(b)r.bir=b.bir;fin(r)});return}
@@ -1800,8 +1823,8 @@ $('go').onclick=()=>{const tkE=setTk();if(tkE){$('act').innerHTML='';$('res').in
  if(bir){msg.T=Math.max(1,info.mtotal);msg.cap=1e9}
  if(info.yon){/* yönlü + yönsüz: iki grup aynı ayarlarla, ayrı asortiyle, aynı anda çözülür; fazla kesim sınırı her grubun kendi adedine göre */
   const Yp=+$('Y').value||0,eski=lastFix&&sols[cur]?sols[cur].pastals.filter(p=>p.a.some(x=>x)):[];
-  Promise.all([info.yon.N,info.yon.Y].map((ci,gi)=>gAraRun(Object.assign({},msg,{O:ci.map(g=>info.O[g]),lock:lastFix?eski.filter(p=>!!p.y===!!gi).map(p=>p.a.slice()):msg.lock,cap:bir?1e9:Math.floor(Yp/100*ci.reduce((t,g)=>t+info.O[g].reduce((a,b)=>a+b,0),0)+1e-9)})))).then(rs=>fin(yonBirles(rs)));return}
- const sv=()=>fin(workerBody()(msg.n,msg.O,msg.PC,msg.T,msg.S,msg.tmax,msg.lock,msg.ban,msg.fix,msg.cap,msg.kmin)),fb=()=>{$('st').textContent=' hesaplanıyor (sayfa bir süre donabilir)…';setTimeout(sv,50)};
+  Promise.all([info.yon.N,info.yon.Y].map((ci,gi)=>gAraRun(Object.assign({},msg,{O:ci.map(g=>info.O[g]),lock:lastFix?eski.filter(p=>!!p.y===!!gi).map(p=>p.a.slice()):msg.lock,fk:lastFix?katDizi(ci,eski.filter(p=>!!p.y===!!gi)):null,cap:bir||gev?1e9:Math.floor(Yp/100*ci.reduce((t,g)=>t+info.O[g].reduce((a,b)=>a+b,0),0)+1e-9)})))).then(rs=>fin(yonBirles(rs)));return}
+ const sv=()=>fin(workerBody()(msg.n,msg.O,msg.PC,msg.T,msg.S,msg.tmax,msg.lock,msg.ban,msg.fix,msg.cap,msg.kmin,undefined,undefined,msg.fk)),fb=()=>{$('st').textContent=' hesaplanıyor (sayfa bir süre donabilir)…';setTimeout(sv,50)};
  try{W=new Worker(URL.createObjectURL(new Blob(['('+workerBody+')()'],{type:'text/javascript'})));W.onmessage=e=>fin(e.data);W.onerror=()=>{W.terminate();fb()};W.postMessage(msg)}catch(x){fb()}};
 let lock=[],ban=[],meas={},fixMode=false,lastFix=false,xt=[],xid=0;
 /* asorti sayısı büyüyünce çözücü dakikalarca çalışıp bilgisayarı yoruyor (60'ta belleği dolduruyor): tek pastal için Tek asortide bitir */
@@ -1824,7 +1847,7 @@ function expandK(k){const t=info.tk,f=Array(info.G).fill(0);if(!t)return k.slice
    Seçenekler iki grubun seçenek çiftleri: önce az pastal, sonra az fazla kesim */
 function yonBirles(rs){const G=info.G,C=[info.yon.N,info.yon.Y],T=['YÖNSÜZ','YÖNLÜ'],bos=rs.findIndex(r=>!r.list.length);
  if(bos>=0)return{list:[],timeout:rs[bos].timeout,grp:T[bos]};
- const ac=(s,gi)=>({pastals:s.pastals.map(p=>{const k=Array(G).fill(0);C[gi].forEach((g,i)=>k[g]=p.k[i]);return gi?{a:p.a,k,y:1}:{a:p.a,k}}),over:s.over});
+ const ac=(s,gi)=>({pastals:s.pastals.map(p=>{const k=Array(G).fill(0);C[gi].forEach((g,i)=>k[g]=p.k[i]);return Object.assign(gi?{a:p.a,k,y:1}:{a:p.a,k},p.o!=null?{o:p.o}:{})}),over:s.over});
  const A=rs[0].list.map(s=>ac(s,0)),B=rs[1].list.map(s=>ac(s,1)),out=[];
  A.forEach((x,i)=>B.forEach((z,j)=>out.push({pastals:[...x.pastals,...z.pastals],over:x.over+z.over,r:i+j})));
  out.sort((x,y)=>x.pastals.length-y.pastals.length||x.over-y.over||x.r-y.r);
@@ -1838,6 +1861,30 @@ function mainBlocks(){if(info.yon)return[{id:'n',title:'YÖNSÜZ',yellow:true,ci
 function infoHtml(){const{colors,sizes,O,art,total}=info;$('info').innerHTML='<b id="artb">'+esc(art||'(model adı girilmedi)')+'</b> · '+colors.length+' renk · '+total+' adet'+(info.takim?' · alt-üst takım':'')+(info.yon?' · yönlü + yönsüz':'')+(info.cizgili?' · çizgili ürün':'')+(info.panolu?' · panolu iş':'')+'<table style="margin-top:6px"><tr><th></th>'+sizes.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+colors.map((c,g)=>'<tr><td class="red">'+esc(c)+(info.grp&&info.grp[g]?'<span class="gtag">'+info.grp[g]+'</span>':info.yon?'<span class="gtag">'+(info.yon.Y.includes(g)?'YÖNLÜ':'YÖNSÜZ')+'</span>':'')+'</td>'+O[g].map(v=>'<td>'+v+'</td>').join('')+'<td style="border:0;text-align:left" class="m">'+pt(g)+'</td></tr>').join('')+'</table>'}
 const pt=g=>{const p=info.parts[g];if(!p.length)return'';const bad=p.warn;
  return 'toplam = '+p.map(q=>esc(q.name)+' '+q.v.reduce((a,b)=>a+b,0)).join(' + ')+(bad?' <span class="e">⚠ dosyadaki toplam satırı müşteri toplamıyla uyuşmuyordu, müşteri toplamı kullanıldı</span>':'')};
+/* kat kutuları: yazılan kat sabit kalır (kutu boşaltılınca serbest kalır), öbür katlar aynı asortilerle yeniden bulunur (Katları yeniden
+   hesapla gibi). Ayarlardaki sınırlar içinde olmuyorsa sınırlar gevşetilip en az fazla kesimle bulunur; sipariş hiç karşılanamıyorsa katlar
+   yazıldığı gibi kalır, uyarılar tabloda. Alt-üst takımda eş rengin katı ana rengine yazılır; toplam olan tek rengin katı yazılamaz */
+let katGevsek=false;
+const katAna=g=>{const t=info.tk;if(t&&t.mode=='pair'){const i=t.other.indexOf(g);if(i>=0)return t.master[i]}return g};
+const katVar=s=>!!s&&s.pastals.some(p=>p.fk&&Object.keys(p.fk).length);
+const katDizi=(ci,P)=>P.some(p=>p.fk&&ci.some(g=>p.fk[g]!=null))?ci.map(g=>P.map(p=>p.fk&&p.fk[g]!=null?p.fk[g]:null)):null;
+/* yeni hesabın pastallarına eskisinin elle yazılmış katları: çözücü her pastalın kilitteki sırasını (o) verir; kilit asortisi olan
+   pastallar (yönlüde her grubun kendisininkiler) */
+function katTasi(s,L){const E=s.pastals.filter(p=>p.a.some(x=>x)),Ey=E.filter(p=>!!p.y),En=E.filter(p=>!p.y);
+ L.forEach(q=>q.pastals.forEach(p=>{const e=p.o==null?null:(info.yon?(p.y?Ey:En):E)[p.o],f=e&&e.fk;if(f&&Object.keys(f).length)p.fk=Object.assign({},f);delete p.o}))}
+const katFazla=s=>info.mi.reduce((t,g)=>t+info.O[g].reduce((u,x,ii)=>u+s.pastals.reduce((a,p)=>a+p.k[g]*p.a[ii],0)-x,0),0);
+function katDogrudan(s){const t=info.tk;s.pastals.forEach(p=>{if(!p.fk)return;Object.entries(p.fk).forEach(([g,v])=>p.k[+g]=v);if(t)p.k=expandK(t.master.map(g=>p.k[g]))});s.over=katFazla(s)}
+function katHucre(p,j,g){const t=info.tk;if(t&&t.mode=='sum'&&t.other.includes(g))return '<td><b>'+p.k[g]+'</b></td>';
+ const a=katAna(g),fx=!!(p.fk&&p.fk[a]!=null);
+ return '<td><input type="number" min="0" class="kat'+(fx?' fx':'')+'" data-kat="'+j+','+g+'" value="'+p.k[g]+'"'+(fx?' title="Elle yazdın · boşaltınca yeniden hesaplanır"':'')+' onchange="katEd(this,'+j+','+g+')"></td>'}
+/* kutunun pastalı olayın anında alınır; o arada tablo yeniden hesaplandıysa eski olay yok sayılır. Yeniden çizimde sayfadan kalkan kutunun
+   (yazılıp henüz onaylanmamış) değişikliği de yok sayılır: o sıra artık başka pastalın olabilir */
+function katEd(el,j,g){if(!el.isConnected)return;const v0=el.value,s=sols[cur],p=s&&s.pastals[j];setTimeout(()=>{if(!p||sols[cur]!==s||$('go').disabled){odakla(show);return}g=katAna(g);const v=String(v0).trim();
+ p.fk=p.fk||{};if(v==='')delete p.fk[g];else p.fk[g]=Math.max(0,Math.floor(+v||0));if(!Object.keys(p.fk).length)delete p.fk;
+ if(!p.a.some(x=>x)){if(p.fk)katDogrudan(s);odakla(show);return}fixMode=true;$('go').click()},0)}
+/* yeniden çizimde imleç aynı kat kutusunda kalsın (Tab ile kutudan kutuya geçerken) */
+function odakla(f){const e=document.activeElement,q=e&&e.dataset?(e.dataset.kat!=null?'[data-kat="'+e.dataset.kat+'"]':e.dataset.xkat!=null?'[data-xkat="'+e.dataset.xkat+'"]':''):'';f();
+ if(q){const n=document.querySelector(q);if(n){n.focus();try{n.select()}catch(x){}}}}
 const ed=(j,i,v)=>{const s=sols[cur];s.pastals[j].a[i]=Math.max(0,Math.floor(+v||0));s.over=info.mi.reduce((t,g)=>t+info.O[g].reduce((u,x,ii)=>u+s.pastals.reduce((a,p)=>a+p.k[g]*p.a[ii],0)-x,0),0);show()};
 const sm=(k,f,v)=>{(meas[k]=meas[k]||{})[f]=v;const c=$('chk');if(c&&sols[cur])c.innerHTML=chk(sols[cur])};
 const pl=s=>{s=String(s||'').trim();let m=s.match(/^(\d+)\s*m\s*([\d.,]+)\s*(cm)?$/i);if(m)return+m[1]*100+parseFloat(m[2].replace(',','.'));m=s.match(/^([\d.,]+)\s*(cm)?$/i);return m?parseFloat(m[1].replace(',','.')):NaN};
@@ -1857,7 +1904,7 @@ function chk(s){const{sizes,colors,O}=info,L=[],T=+$('T').value;
  return L.join('<br>')}
 /* yönlü + yönsüz: her grubun kendi asorti tablosu (Excel'deki gibi YÖNSÜZ / YÖNLÜ), pastallar grup içinde 1'den sayılır */
 function yonTablo(b,s,hasV){const{sizes,colors}=info,th='style="background:#e1e5ea"';let q=0,h='<div style="overflow-x:auto"><table style="margin:10px 0"><tr><th>'+esc(b.title)+'</th>'+sizes.map(x=>'<th>'+x+'</th>').join('')+b.ci.map(g=>'<th style="background:#f7f0dc">'+esc(colors[g])+'</th>').join('')+'<th '+th+'>BİRİM</th><th '+th+'>PASTAL BOYU</th>'+(hasV?'<th '+th+' title="Gerber\'den gelen verimlilik">VERİM</th>':'')+'</tr>';
- s.pastals.forEach((p,j)=>{if(!b.pf(p))return;q++;const mk=b.id+'|'+p.a.join(),m=meas[mk]||{};h+='<tr><td class="red">'+q+'. PASTAL</td>'+p.a.map((v,i)=>'<td><input type="number" min="0" max="9" value="'+(v||'')+'" style="text-align:center" onchange="ed('+j+','+i+',this.value)"></td>').join('')+b.ci.map(g=>'<td><b>'+p.k[g]+'</b></td>').join('')+
+ s.pastals.forEach((p,j)=>{if(!b.pf(p))return;q++;const mk=b.id+'|'+p.a.join(),m=meas[mk]||{};h+='<tr><td class="red">'+q+'. PASTAL</td>'+p.a.map((v,i)=>'<td><input type="number" min="0" max="9" value="'+(v||'')+'" style="text-align:center" onchange="ed('+j+','+i+',this.value)"></td>').join('')+b.ci.map(g=>katHucre(p,j,g)).join('')+
   '<td><input class="ib" value="'+esc(m.b||'')+'" oninput="sm(\''+mk+'\',\'b\',this.value)"></td><td><input class="il" value="'+esc(m.l||'')+'" oninput="sm(\''+mk+'\',\'l\',this.value)"></td>'+(hasV?'<td title="'+esc(m.nm||'')+'">'+(m.v?'<b>%'+esc(m.v)+'</b>':'')+'</td>':'')+'</tr>'});
  return h+'</table></div>'}
 /* sonuç özeti: sınır, Ayarlar'daki "Toplam fazla kesim en fazla %" (Y). Hesap bu sınırı zaten aşmaz; aşma, elle değişiklikten ya da hesaptan sonra Y düşürülünce olur */
@@ -1883,7 +1930,7 @@ function show0(){const s=sols[cur],{sizes,colors,O}=info,B=mainSira(),ord2=B.fla
  let h='<div class="box">'+fkOz(s);if(info.yon)h+=B.map(b=>yonTablo(b,s,hasV)).join('');else{h+=
  '<div style="overflow-x:auto"><table style="margin:10px 0"><tr><th>ASORTİ</th>'+sizes.map(x=>'<th>'+x+'</th>').join('')+B.map(b=>b.ci.map(g=>'<th style="background:#f7f0dc">'+esc(colors[g])+'</th>').join('')+'<th style="background:#e1e5ea">'+bt(b)+'BİRİM</th><th style="background:#e1e5ea">'+bt(b)+'PASTAL BOYU</th>'+(hasV?'<th style="background:#e1e5ea" title="Gerber\'den gelen verimlilik">'+bt(b)+'VERİM</th>':'')).join('')+'</tr>';
  s.pastals.forEach((p,j)=>{const k=p.a.join();h+='<tr><td class="red">'+(j+1)+'. PASTAL</td>'+p.a.map((v,i)=>'<td><input type="number" min="0" max="9" value="'+(v||'')+'" style="text-align:center" onchange="ed('+j+','+i+',this.value)"></td>').join('')+
-  B.map(b=>{const mk=b.id+'|'+k;return b.ci.map(g=>'<td><b>'+p.k[g]+'</b></td>').join('')+'<td><input class="ib" value="'+((meas[mk]||{}).b||'')+'" oninput="sm(\''+mk+'\',\'b\',this.value)"></td><td><input class="il" value="'+((meas[mk]||{}).l||'')+'" oninput="sm(\''+mk+'\',\'l\',this.value)"></td>'+(hasV?'<td title="'+esc((meas[mk]||{}).nm||'')+'">'+((meas[mk]||{}).v?'<b>%'+esc(meas[mk].v)+'</b>':'')+'</td>':'')}).join('')+
+  B.map(b=>{const mk=b.id+'|'+k;return b.ci.map(g=>katHucre(p,j,g)).join('')+'<td><input class="ib" value="'+((meas[mk]||{}).b||'')+'" oninput="sm(\''+mk+'\',\'b\',this.value)"></td><td><input class="il" value="'+((meas[mk]||{}).l||'')+'" oninput="sm(\''+mk+'\',\'l\',this.value)"></td>'+(hasV?'<td title="'+esc((meas[mk]||{}).nm||'')+'">'+((meas[mk]||{}).v?'<b>%'+esc(meas[mk].v)+'</b>':'')+'</td>':'')}).join('')+
   '</tr>'});
  h+='</table></div>'}h+=fzOz(s);
  $('res').innerHTML=h+'<div class="gpb">'+gOrdUI()+'<details style="margin-top:8px"'+(gElOpen?' open':'')+' ontoggle="gElOpen=this.open"><summary class="m" style="cursor:pointer">elle çizdirdiğin pastalları oku (Gerber raporu / kuyruk)</summary><div style="margin-top:6px"><button type="button" onclick="rRead()" title="AccuMark Explorer → Otomasyon → CSV Raporları → Pastal (ve Pastal Model) raporlarını okur; pastalları bedenlerine göre eşleştirir">Gerber raporunu oku</button><button type="button" onclick="qRead()" title="QueueSubmit\'in ultramrk.umq dosyasından bu modelin pastallarını okur">Gerber kuyruğundan oku</button><span class="m" style="margin-left:6px">'+(qh?'(dosya seçili: '+esc(qh.name)+' · tekrar basınca yeniden okur)':'(ultramrk.umq)')+'</span></div></details><div id="gpm">'+gMsg+'</div></div>'+estHtml()+'<div id="chk" style="margin-top:8px;padding:8px;background:#f4f5f7">'+chk(s)+'</div><div class="m">İstenmeyen asorti sayısı: '+([...document.querySelectorAll('.pc:checked')].map(x=>x.value).join(', ')||'yok')+'</div><br><button title="Ayarları uygulayıp asortiyi baştan hesaplar" onclick="$(\'go\').click()">↻ Baştan hesapla</button><button title="Tablodaki asorti sayılarını elle değiştirdiysen bunu kullan: asortiler aynı kalır, sadece kat sayıları yeniden hesaplanır" onclick="if(!$(\'go\').disabled){fixMode=true;$(\'go\').click()}">Katları yeniden hesapla</button></div>';

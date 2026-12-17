@@ -1,8 +1,8 @@
 {
- "surum": "3.12.4",
+ "surum": "3.13.0",
  "tarih": "2026-12-17",
  "notlar": [
-  "Eleman · Açılışta Eleman simgesi ekranı kaplayıp ana sayfa geldiğinde arkadaki video artık ekrana oturmuş geliyor: ana sayfa büyüyüp küçülmüyor, kenarlarında bir anlık beyaz çerçeve görünmüyor. Video simge ekranı kaplarken altta başlıyor, sarı sönünce yerinde",
-  "Eleman · Ana sayfaya dönerken de ana sayfa büyüyüp küçülmeden, yalnızca yumuşakça beliriyor"
+  "Asorti · Kat sayıları değiştirilebilir: yazdığın kat sabit kalır, öbür katlar ona göre yeniden hesaplanır (kutuyu boşaltınca yeniden araç bulur). Ek asorti tablolarında da",
+  "Asorti · Sayı kutularındaki yukarı / aşağı oklar kaldırıldı"
  ]
 }
