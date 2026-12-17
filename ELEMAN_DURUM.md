@@ -92,6 +92,8 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
 - Uygulamaya geçiş (3.12.3'ten beri): tek, yavaş başlayıp yavaş biten hareket (1,2 sn); kamera seçilen nesneye açılıştaki Eleman
   simgesi gibi iyice yaklaşır (AA: pastalda yazısı düz duran gövde kalıbı, ÖT: seçili hücre), ana sayfa yumuşakça söner. Hızlı dalış,
   nesneye dönme, geri çekilme, hız bulanıklığı istenmedi (3.12.1 "çok hızlı, çok hareket ediyor" bulundu). Hız ve yumuşaklık beğenildi.
+- Açılış (3.12.4'ten beri): simge ekranı kaplayıp sarı sönünce ana sayfa olduğu gibi görünür; arkadaki video o anda ekrana oturmuş ve
+  oynuyor olmalı. Ana sayfa katmanı açılışta da dönüşte de ölçeklenmez (küçülünce kenarda açık zemin beyaz çerçeve gibi görünüyordu).
 
 ## Ölçü Tablosu kaynağı
 
@@ -1287,6 +1289,22 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     `kontrol.py`. Önizleme videosu kullanıcıya gönderildi.
   - 17 Aralık sabah kullanıcı iş bilgisayarındayken onayladı: main'e gönderildi, GitHub Release v3.12.3 oluştu (3.12.1 ve
     3.12.2 yalnız eleman dalında kalmıştı; iş bilgisayarı 3.12.0'dan doğrudan 3.12.3'e geçer).
+- 2026-12-17 sabah (giriş ekranı sohbeti, kullanıcı iş bilgisayarında): **Eleman 3.12.4**, açılışta video ekrana oturmuş gelir. Kullanıcı:
+  "açılışta arka planda oynayan video ekrana tam oturmuyor ve çerçeve çok kısa bir süre beyaz oluyor ama göze çok batıyor. Eleman logosu
+  ekranı kaplayıp açılış menüsü ekrana geldiğinde video ekrana oturmuş olsun".
+  - Sebep (sahte saatle kare kare çekimde ölçüldü): kabuğun açılıştaki "çarpma" animasyonu `#ana`'yı 1,18'den 0,982'ye küçültüp
+    1,004'e büyütüyordu ve gecikmede saydamlığı 0,25'ti. Küçükken açık `--bg` kenarlarda ~250 ms beyaz çerçeve gibi görünüyordu (kenar
+    parlaklığı 204, içi 15). Sahne ve video simgenin yarısında başlıyor, video ve arka plan yavaşça beliriyordu.
+  - Kabuk (`acilisOyna`, `koyu` = secimVar ve ana sayfa): `#ana`'ya animasyon yok; `secimAcildi` simge animasyonunun başında (sahne,
+    giriş, video altta başlar; ilk ağır kareler simgenin yavaş geri çekilme anına düşer). Açık zemin simge ekranı tamamen kapladıktan
+    sonra kalkar (p .74–.76), sarı p .74–1'de söner; üst çubuk yalnız saydamlıkla gelir (420 ms, ölçek yok). Eski kartlı ana sayfada
+    (WebGL yok) eski çarpma animasyonu aynen. Dönüşte `html.secimVar:not([data-uyg=ana]) #ana{transform:none}`: ana sayfa yalnız
+    saydamlıkla gelir.
+  - Sahne: arka planın görünürlüğü (`gor`) nesnelerin girişinden (`gir`, yavaş yay) ayrıldı: `gorB` 0,4 sn'de gelir. Video ilk karesi
+    çözülünce hazır sayılır (`loadeddata`, en geç 2 sn); `hazir` haberi videoyu da bekler (en geç 1,5 sn daha), ısınma karesi videonun
+    ilk karesini yükler; giriş başlarken video hazırsa `vHazir` hemen 1.
+  - Sınandı: Playwright sahte saatiyle açılış 25 ms'lik karelerle (önce / sonra); `kabuk.py` (pencere arkada 0 kare, uygulamada geçiş
+    bitince 0 kare, Ctrl+1 / Ctrl+3); dönüşte `#ana` dönüşümü `none`. `kontrol.py` tamam.
 
 ## Sıradaki işler
 - Hatalı kumaş (kullanıcı, 11 Aralık): EILINAJA-URT-H'de kumaşın ortasında hata olduğu için parçaları iki kenara dizmiş; hatalı

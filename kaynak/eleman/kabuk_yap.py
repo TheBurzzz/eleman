@@ -289,7 +289,11 @@ function acilisOyna(){const ov=$('acilis');if(!ov||acilisBasladi)return;acilisBa
  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';
  const g=cv.getContext('2d'),bg=cs.getPropertyValue('--bg').trim()||'#eef0f6',ink=cs.getPropertyValue('--ink').trim()||'#1d1d1f';
  const kare=new Path2D(KARE),adam=ADAM.map(a=>({p:new Path2D(a.d),dolu:a.dolu})),pencere=h.classList.contains('pencere'),tam=h.classList.contains('tam');
- const T1=300,T2=640,FX=32,FY=28.6;setTimeout(secimAcildi,T1+T2*.5);   // FX,FY: adamın yüzünün ortası (simge birimi, 64'lük): içine buradan girilir
+ const T1=300,T2=640,FX=32,FY=28.6;   // FX,FY: adamın yüzünün ortası (simge birimi, 64'lük): içine buradan girilir
+ // koyu ana sayfa (3B seçim ekranı): sahne ve video simge geri çekilirken altta başlar; simge ekranı tamamen kaplayınca açık zemin
+ // kalkar, sarı söner ve ana sayfa olduğu gibi görünür (büyüyüp küçülmez: kenarında açık zemin görünmez, video ekrana oturmuş gelir)
+ const koyu=UYG==='ana'&&h.classList.contains('secimVar');
+ if(koyu)secimAcildi();else setTimeout(secimAcildi,T1+T2*.5);
  const dk=Math.max(W/12,H/7.6)*64/S0*1.1,LK=Math.log(dk/.82)/Math.pow(.74,1.5);   // yüzün içi ekranı p≈0,74'te kaplasın
  const io=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
  const yumu=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
@@ -314,14 +318,15 @@ function acilisOyna(){const ov=$('acilis');if(!ov||acilisBasladi)return;acilisBa
   dugmeler()};
  kare1(1,1,0,0,1);cv.style.display='block';ov.style.background='transparent';ik.style.display='none';
  // uygulama: simgenin içinden çıkınca ekrana çarpar (büyükten gelir, bir tık küçülür, oturur)
- for(const e of [$('bar'),UYG==='ana'?$('ana'):null]){if(!e)continue;const r=e.getBoundingClientRect();e.style.transformOrigin=(cx-r.left)+'px '+(cy-r.top)+'px';
+ if(koyu){const b=$('bar');if(b)b.animate([{opacity:0},{opacity:1}],{duration:420,delay:T1+T2*.76,easing:'cubic-bezier(.3,0,.2,1)',fill:'backwards'})}
+ else for(const e of [$('bar'),UYG==='ana'?$('ana'):null]){if(!e)continue;const r=e.getBoundingClientRect();e.style.transformOrigin=(cx-r.left)+'px '+(cy-r.top)+'px';
   const a=e.animate([{transform:'scale(1.18)',opacity:.25,easing:'cubic-bezier(.16,.8,.3,1)'},{offset:.58,transform:'scale(.982)',opacity:1,easing:'cubic-bezier(.4,0,.4,1)'},{offset:.82,transform:'scale(1.004)',opacity:1,easing:'ease-out'},{transform:'none',opacity:1}],{duration:620,delay:T1+T2*.64,fill:'backwards'});
   a.onfinish=()=>{e.style.transformOrigin=''}}
  let t0=0;
  const adim=now=>{if(!t0)t0=now;const t=now-t0;
   if(t<T1){kare1(1-.18*io(t/T1),1,0,0,1);requestAnimationFrame(adim);return}       // geri çekilir
   const p=Math.min(1,(t-T1)/T2),s=.82*Math.exp(LK*Math.pow(p,1.5));             // hızlanarak üstümüze gelir
-  kare1(s,1-yumu(.7,.93,p),yumu(0,.45,p),Math.sin(Math.PI*Math.min(1,p/.4))*.9,1-yumu(.6,.76,p));
+  kare1(s,1-(koyu?yumu(.74,1,p):yumu(.7,.93,p)),yumu(0,.45,p),Math.sin(Math.PI*Math.min(1,p/.4))*.9,1-(koyu?yumu(.74,.76,p):yumu(.6,.76,p)));
   if(p<1)requestAnimationFrame(adim);else bitir()};
  requestAnimationFrame(adim)}
 '''
@@ -494,6 +499,7 @@ html.secimVar #secim{display:block;position:absolute;inset:0;width:100%;height:1
 html.secimVar #ana{top:0;background:#15181d}
 html.secimVar #ana .anaIc{display:none}
 html.secimVar[data-uyg=ana] #ana{transition:opacity .6s cubic-bezier(.3,0,.2,1),transform .6s cubic-bezier(.3,0,.2,1),visibility 0s}
+html.secimVar:not([data-uyg=ana]) #ana{transform:none}
 html.secimVar body #bar{transition:background-color .45s ease,border-color .45s ease,box-shadow .45s ease}
 html.secimVar:is([data-uyg=ana],.dalis) body #bar{background:transparent;border-bottom-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 html.secimVar:is([data-uyg=ana],.dalis) body #bar>:is(#logo,#sag,#pk){--ink:#f3f3f1;--mut:rgba(235,238,245,.62);--tabh:rgba(255,255,255,.1);--line:rgba(255,255,255,.14);--acc:#ffc93c;--accs:rgba(255,201,60,.18)}

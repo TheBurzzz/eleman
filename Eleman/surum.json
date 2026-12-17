@@ -1,8 +1,8 @@
 {
- "surum": "3.12.3",
+ "surum": "3.12.4",
  "tarih": "2026-12-17",
  "notlar": [
-  "Eleman · Ana sayfadan Asorti Aracı'na ya da Ölçü Tablosu'na geçerken kamera artık seçtiğin nesneye iyice yaklaşıyor (açılıştaki Eleman simgesi gibi; yumuşaklık ve hız aynı): Asorti'de pastaldaki bir kalıbın, Ölçü Tablosu'nda seçili hücrenin üstüne iner. Ana sayfaya dönerken oradan yavaşça geri çıkar",
-  "Eleman · Ana sayfaya dönerken hemen öteki uygulamayı seçersen kamera artık sıçramıyor: dönüşü bitirip ona yaklaşıyor"
+  "Eleman · Açılışta Eleman simgesi ekranı kaplayıp ana sayfa geldiğinde arkadaki video artık ekrana oturmuş geliyor: ana sayfa büyüyüp küçülmüyor, kenarlarında bir anlık beyaz çerçeve görünmüyor. Video simge ekranı kaplarken altta başlıyor, sarı sönünce yerinde",
+  "Eleman · Ana sayfaya dönerken de ana sayfa büyüyüp küçülmeden, yalnızca yumuşakça beliriyor"
  ]
 }

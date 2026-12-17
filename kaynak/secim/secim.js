@@ -90,7 +90,7 @@ vid.style.display = 'none'; document.body.appendChild(vid);
 const vidTex = new THREE.VideoTexture(vid);
 vidTex.colorSpace = THREE.SRGBColorSpace; vidTex.magFilter = THREE.LinearFilter; vidTex.minFilter = THREE.LinearMipmapLinearFilter; vidTex.generateMipmaps = true;
 const arkaU = { pA: { value: new THREE.Vector3(.3, .35, .2) }, pO: { value: new THREE.Vector3(.72, .6, .2) }, T: { value: 0 }, R: { value: new THREE.Vector2(1, 1) }, M: { value: new THREE.Vector2() }, renk: { value: new THREE.Color(0x5aa7ff) }, renkGuc: { value: 0 }, gor: { value: 0 }, acik: { value: 0 }, vid: { value: vidTex }, vOran: { value: 16 / 9 }, vHazir: { value: 0 } };
-let vHedef = 0;
+let vHedef = 0, gorB = 0;   // gorB: arka planın görünürlüğü; nesnelerin girişinden bağımsız, kısa sürede (0,4 sn) gelir
 const ARKA_GLSL = /* glsl */`
       uniform sampler2D vid; uniform float T, renkGuc, gor, acik, vOran, vHazir; uniform vec2 R, M; uniform vec3 renk, pA, pO;
       // arkadaki görüntü odak dışında gibi yumuşak: küçültülmüş (mip) kopyadan disk şeklinde örnekler. Önde duran nesneler hep net kalır
@@ -1002,7 +1002,8 @@ function kare(dt, ciz = true) {
   kam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(tv)); kam.updateProjectionMatrix(); kam.updateMatrixWorld();
   // ortam
   const fm = Math.max(fA, fO), tint = fA >= fO ? C_MAVI : C_YESIL;
-  arkaU.T.value = T; arkaU.M.value.set(mx, my); arkaU.gor.value = gir; arkaU.acik.value = o;
+  if (H.gir > 0 && gorB < 1) gorB = AZ ? 1 : Math.min(1, gorB + dt / .4);
+  arkaU.T.value = T; arkaU.M.value.set(mx, my); arkaU.gor.value = TEST ? 1 : gorB * gorB * (3 - 2 * gorB); arkaU.acik.value = o;
   arkaU.renkGuc.value = fm; arkaU.renk.value.copy(tint);
   if (!TEST) arkaU.vHazir.value += (vHedef - arkaU.vHazir.value) * Math.min(1, dt * 2.2);
   if (vid.videoWidth) arkaU.vOran.value = vid.videoWidth / vid.videoHeight;
@@ -1106,6 +1107,7 @@ function videoOynat() { if (vid.src && vid.paused) vid.play().catch(() => {}); }
 function girisBaslat() {
   if (girisBasladi) return; girisBasladi = true;
   H.gir = 1;
+  if (vid.readyState >= 2) { vHedef = 1; arkaU.vHazir.value = 1; vidTex.needsUpdate = true; }   // video hazırsa yavaşça belirmeyi beklemez
   document.body.classList.remove('bas'); document.body.classList.add('hazir');
   if (AZ) { T = 9; Y.gir.koy(1); }
   baslangic = performance.now();
@@ -1137,6 +1139,9 @@ async function videoYukle() {
     const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).blob();
     vid.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' }));
     if (TEST || (gorunur && etkin && girisBasladi)) vid.play().catch(() => {});
+    // ilk kare çözülsün: açılışta ana sayfa göründüğünde video yerinde olsun
+    if (vid.readyState < 2) await new Promise(r => { vid.addEventListener('loadeddata', r, { once: true }); vid.addEventListener('error', r, { once: true }); setTimeout(r, 2000); });
+    if (vid.readyState >= 2) vidTex.needsUpdate = true;
   } catch (e) {}
 }
 
@@ -1183,7 +1188,8 @@ async function yukle() {
     document.title = 'HAZIR';
     return;
   }
-  kare(0);   // giriş başlamadan bir kare: gölgelendiriciler ve dokular ekran kartında hazır olsun
+  await Promise.race([vy, new Promise(r => setTimeout(r, 1500))]);   // açılışta video hazır gelsin (en geç 1,5 sn daha beklenir)
+  kare(0);   // giriş başlamadan bir kare: gölgelendiriciler, dokular ve videonun ilk karesi ekran kartında hazır olsun
   hazirYollandi = true; yolla({ t: 'hazir' });
   durumUygula();
 })();
