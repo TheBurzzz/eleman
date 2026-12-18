@@ -1,8 +1,7 @@
 {
- "surum": "3.13.0",
- "tarih": "2026-12-17",
+ "surum": "3.13.1",
+ "tarih": "2026-12-18",
  "notlar": [
-  "Asorti · Kat sayıları değiştirilebilir: yazdığın kat sabit kalır, öbür katlar ona göre yeniden hesaplanır (kutuyu boşaltınca yeniden araç bulur). Ek asorti tablolarında da",
-  "Asorti · Sayı kutularındaki yukarı / aşağı oklar kaldırıldı"
+  "Asorti · Hızar yerleşim önizlemesinde parçalar arası 1 mm artık kesin: hiçbir yerde 1 mm'den yakın parça kalmıyor (Clipper2)"
  ]
 }

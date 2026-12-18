@@ -1330,6 +1330,39 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     yönlü (yönlü grubun pastalı); ek tablo (+2, 400 gevşek, boş). 50 sayı kutusunun hiçbirinde ok yok. t49, t53, t61 eskisi gibi
     (`ac.py` 3.12 ana sayfası için `uygGit('asorti')` ile açıyor). `kontrol.py` tamam.
 
+- 2026-12-18 (Eleman sohbeti, kullanıcının isteğiyle AA'da): **Eleman 3.13.1**, hızar motorunda parçalar arası 1 mm kesin (Clipper2).
+  Kullanıcı: "Clipper2 deneyelim" (AA için GitHub önerilerinden; sparrow ve HiGHS denenip eklenmedi, ESICUP gereksiz bulundu). Sonuçta
+  boy kazancı olmadığı için önce beğenmedi; "bafır 005'e bağlı kalmalıyız" deyince Gerber'in 1 mm'sinin tam bu olduğu (kendi pastallarında
+  yan yana 2.566 çift tam 1 mm) ve eski motorun altına indiği gösterildi; "gerbere yazarken işimize yarayacak diyorsan yazalım" dedi ve
+  kütüphanenin depoya alınmasını istedi ("bu reponun sahibi yarın bir gün bu repoyu kaldırırsa bizim program hata vermez dimi").
+  - Neden: bant yerleşimi (`hzKoy`) parçanın sol / sağ kenarını 0,05 cm'lik örneklerin ortasında ölçüp yaklaşık bir disk çekirdeğiyle
+    (komşu örneğe 0,0866) 0,1 cm bırakıyordu; iki örnek arasında kalan uçlar yaklaşabiliyordu. Kullanıcının 322 URT hızar pastalında
+    (955 bölüm, programın kendi dizişi, hafızasız) 6.482 çift 1 mm'den yakındı, 619'u 0,8 mm'den, en yakını 0,47 mm. Onun kendi
+    pastallarında (Gerber) bütün çiftler ≥ 0,0995 cm (birleştirdiği 38 değen çift dışında): Gerber 1 mm'yi kesin tutuyor.
+  - `hzTampon(P)`: Clipper2 (clipper2-ts 3.0.1, Boost lisansı; yalnız `inflatePathsD`, ~90 KB; asorti_araci.html'de ayrı `<script>`,
+    `/* C2 */ … /* C2-SON */`, lisans metniyle) ile 0,05 + 0,0005 cm yuvarlak büyütme (yay hatası 0,0005, hassasiyet 6 basamak),
+    WeakMap'te; Clipper2 yoksa kutunun tamponu. Tamponları değmeyen iki parça arası en az 0,1 cm.
+  - Kütüphane depoda: `kaynak/clipper2/` (src = npm paketindeki TypeScript kaynağı, değiştirilmedi; LICENSE; `giris.ts`; `package.json`
+    `sideEffects:false`; OKU.txt). `python3 kaynak/clipper2/derle.py` (esbuild `kaynak/secim/node_modules`'dan) sayfadaki `<script>`'i
+    yeniden üretir; başlığında kaynak özeti. `kontrol.py` özeti her zaman, esbuild varsa sayfayı bayt bayt denetler (`derle` adı
+    seçim ekranınınkiyle karışmasın diye importlib ile yüklenir). Kaynaktan üretilen paket npm'deki dist'ten üretilenle 13.242 parça
+    şeklinde (düz, 180°, çevrilmiş) birebir aynı sonucu veriyor. Program internetten bir şey indirmez.
+  - `hzProf`: tamponun her yatay dilimdeki (`HZ.DP` = 0,0125 cm) en sol / en sağ noktası, dilimin tamamında. `hzKoy`: tamponlar dilim
+    dilim değmesin; çekirdek (`hzGD`) kalktı; yeni sağ kenar dizisi istenince kurulur (`get sag`, denenip bırakılan konuma kopya yok).
+    `HZ.DY` (0,05) aşağı yukarı kaydırma adımı olarak kaldı; `hzKoyK` adım başına DY/DP dilim kaydırır, kazanamayacak adımı erken bırakır.
+    DP 0,05 ile toplam boy +%0,25, 0,025 ile +%0,14 çıkmıştı (çapraz iç içe geçen pervazlarda dilim payı birikiyordu).
+  - Üst üste dizilen parçalar (`hzKoyS` istif, sütunda yan yana `yer1`): bir sonrakinin yeri `hzIst`: iki tampon aynı dilime düşmesin
+    (aralık 1 mm + en çok 0,0125 cm). Kayan nokta için +0,0001 (LUCIELLE apoletleri 0,05'lik dilimle ikinci sütuna taşıyordu).
+  - `hzEnSik`: kenarlar arası gerçek uzaklık denetimi (`yan`) yalnız kutuları ayrık yan komşulara değil, altta olmayan bütün komşulara
+    (iç içe kıvrımlar); sınır 0,1 − 0,0001 (önce 0,098). Sütunlarda ve hafıza dizişinde çevrilmiş şekil `hzTp` ile saklanır.
+  - Sonuç (aynı 955 bölüm): 1 mm'den yakın çift 6.482 → 0 (sıkıştırmadan önce de sonra da); toplam boy 37.184 → 37.197 cm (+%0,03;
+    380 bölüm aynı, ortanca +0,02 cm; 8 bölüm 0,5 cm'den çok uzun: ULIFI 1. bölüm +13,3, RYKKA 4. +5,6, eski dizişleri ancak 1 mm'nin
+    altına inerek sığıyordu; 9 bölüm 0,5 cm'den çok kısa: EHLINE −19,8, WIETA −7,1); ortalama boş en 16,70 → 16,76 cm; süre ortalama
+    167 → 169 ms, en çok 2,1 → 1,6 sn. Kullanıcının kendi boylarına göre önce %4,44, şimdi %4,48 uzun.
+  - Denendi: `/home/claude/c2/olc.js` (URT ham kayıtları iş bilgisayarından salt okunarak, `C:\AsortiAraci\hizar_analiz\urt_ham.jsonl`);
+    t_hizar 12/12, t_hafiza 16/16, t_tire 17/17, t_ek 4/4 (t_gelismis eski kartlı ana sayfayı arıyor, değişiklikten önce de geçmiyordu).
+    `kontrol.py` tamam (bozulmuş paketi yakaladığı da denendi).
+
 ## Sıradaki işler
 - Hatalı kumaş (kullanıcı, 11 Aralık): EILINAJA-URT-H'de kumaşın ortasında hata olduğu için parçaları iki kenara dizmiş; hatalı
   kumaşlar için "sana bazı şeyler öğretmek zaten aklımdaydı ama önce hızar işini halletmemiz lazım". Hızar bitince sor.
