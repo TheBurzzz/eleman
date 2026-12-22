@@ -3,8 +3,7 @@
 # Üç sohbet (Asorti, Ölçü, Eleman) aynı depoya yazıyor. Bu dosyalar elle değil, kaynağından üretilir:
 #   Eleman/uygulama.html           <- kaynak/eleman/asorti_kabugu.html + kaynak/eleman/kabuk_yap.py
 #   Eleman/olcu_tablosu_araci.html <- kaynak/olcu/src.html + kaynak/olcu/derle.py
-#   Eleman/sistem/secim/secim.js   <- kaynak/secim/secim.js + three.js (kaynak/secim/derle.py; ilk satırda kaynağın özeti)
-#   Eleman/sistem/secim/secim.html <- kaynak/secim/secim.html (aynen)
+#   Eleman/sistem/secim/           <- kaynak/secim (3B seçim ekranı). 3.14.0'da programdan çıktı; klasör geri konursa denetlenir.
 # Üretilen dosya elle düzeltilirse, bir sonraki üretimde o düzeltme sessizce kaybolur (Kasım 2026'da iki kez oldu:
 # Ölçü sekmesinin ışığı / "Gönderiliyor…" düzeltmesi yalnız uygulama.html'de, kaldırılan bir açıklama yalnız
 # olcu_tablosu_araci.html'de kalmıştı). Bu betik ikisini yeniden üretip depodakiyle karşılaştırır, sürüm numaralarına
@@ -42,11 +41,12 @@ try:
     o = os.path.join(tmp, "olcu_tablosu_araci.html")
     if uret(os.path.join("kaynak", "olcu", "derle.py"), ["--cikti", o]):
         ayni(o, os.path.join(PROG, "olcu_tablosu_araci.html"), "Eleman/olcu_tablosu_araci.html", "kaynak/olcu/src.html")
-    # 2b) ana sayfa (3B seçim ekranı): sayfa kaynağıyla aynı, paketin ilk satırındaki özet kaynağınkiyle aynı.
+    # 2b) 3B seçim ekranı (3.12.0-3.13.1 arası ana sayfaydı, şimdi kullanılmıyor: yalnız Eleman/sistem/secim varsa bakılır):
+    #     sayfa kaynağıyla aynı, paketin ilk satırındaki özet kaynağınkiyle aynı.
     #     kaynak/secim/node_modules varsa (npm ci) paket yeniden üretilip bayt bayt karşılaştırılır.
     sk = os.path.join(KOK, "kaynak", "secim")
     sp = os.path.join(PROG, "sistem", "secim")
-    if os.path.isdir(sk):
+    if os.path.isdir(sk) and os.path.isdir(sp):
         ayni(os.path.join(sk, "secim.html"), os.path.join(sp, "secim.html"), "Eleman/sistem/secim/secim.html", "kaynak/secim/secim.html")
         try:
             sys.path.insert(0, sk)

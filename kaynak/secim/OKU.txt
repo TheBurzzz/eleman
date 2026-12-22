@@ -1,7 +1,13 @@
 Eleman ana sayfası (3B seçim ekranı)
 ====================================
 
-Ne: Eleman açılınca gelen ana sayfa. Üretimden görüntülerin aktığı koyu bir sahnede iki nesne:
+DURUM (22 Aralık 2026, Eleman 3.14.0): KULLANILMIYOR. Kullanıcı açılış daha pratik olsun diye önceki kartlı ana sayfaya döndü.
+Sahnenin kaynağı burada duruyor; programdaki derlenmiş hali (Eleman/sistem/secim) kaldırıldı.
+Geri getirmek istenirse:  git checkout v3.13.1 -- Eleman/sistem/secim   (arka plan videosu yalnız orada)
+                          kabuk tarafı: git show v3.13.1:kaynak/eleman/kabuk_yap.py (3B seçim ekranı bölümleri)
+Bu klasördeki node_modules (npm ci) kaynak/clipper2 derlemesi için de kullanılıyor: package.json'daki esbuild kalsın.
+
+Ne: Eleman 3.12.0 ile 3.13.1 arasında açılınca gelen ana sayfa. Üretimden görüntülerin aktığı koyu bir sahnede iki nesne:
 Asorti Aracı = kumaş serimi üstünde plotter çıktısı gibi bir pastal, Ölçü Tablosu = müşterinin ölçü föyü ve cam tablet.
 Üzerine gelince nesne öne çıkar; tıklayınca kamera yaklaşır ve kabuk o uygulamayı açar.
 

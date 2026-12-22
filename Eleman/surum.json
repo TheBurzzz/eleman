@@ -1,7 +1,7 @@
 {
- "surum": "3.13.1",
- "tarih": "2026-12-18",
+ "surum": "3.14.0",
+ "tarih": "2026-12-22",
  "notlar": [
-  "Asorti · Hızar yerleşim önizlemesinde parçalar arası 1 mm artık kesin: hiçbir yerde 1 mm'den yakın parça kalmıyor (Clipper2)"
+  "Ana sayfa önceki sade haline döndü: Eleman iki kartla açılır, tek tıkla Asorti ya da Ölçü Tablosu"
  ]
 }

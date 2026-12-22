@@ -75,7 +75,12 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   `title` ipucu. Uyarı / hata mesajları ve durum satırları kalır.
 - Eleman'ın ilk sürümünde **el yazısı okuma modeli** bulunacak (unutulmayacak).
 
-### Ana sayfa: 3B seçim ekranı (16 Aralık 2026, kullanıcı; 3.12.0'dan beri)
+### Ana sayfa: iki kartlı sade sayfa (22 Aralık 2026, kullanıcı; 3.14.0'dan beri)
+- Kullanıcı: "bu uygulamanın açılışı daha pratik olması için bir önceki açılış ekranına geri dönmek istiyorum". Ana sayfa 3.11.6'daki
+  hali: selam, "Hangi işi yapalım?", Asorti ve Ölçü Tablosu kartları (canlı durum satırıyla). Eleman iş hızlandırmak için var:
+  açılışa bekleten, oyalayan bir şey eklenmez.
+
+### (Kaldırıldı, 3.14.0) Ana sayfa: 3B seçim ekranı (16 Aralık 2026, kullanıcı; 3.12.0 – 3.13.1)
 - Açılışta uzun tanıtım videosu yok: Eleman doğrudan AA / ÖT seçim ekranıyla açılır. Eleman yalnız Asorti üstüne kurulu değil.
 - Koyu ve havalı ama "nargile cafe" kadar karanlık değil; parlak "teknolojik" deneme çok kötü bulundu. PS3 / eski işletim sistemi
   havası (ışık dalgaları, yansıyan zemin) istenmedi; arkada üretimden hızlı tanıtım videosu (kumaş, plotter, kalıp, kesim, dikim,
@@ -110,9 +115,8 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   `python3 kaynak/eleman/kabuk_yap.py kaynak/eleman/asorti_kabugu.html Eleman/uygulama.html` (`uygulama.html` elle düzeltilmez).
 - **Ölçü Tablosu düzeltmesi** (Ölçü sohbeti): `kaynak/olcu/src.html` eleman dalında düzeltilir, `python3 kaynak/olcu/derle.py`
   çalıştırılır (Eleman/olcu_tablosu_araci.html yenilenir). Masaüstündeki tek başına hali gerekirse depo dışına derlenir.
-- **Ana sayfa (3B seçim ekranı) düzeltmesi**: `kaynak/secim/secim.js` (sahne) ya da `kaynak/secim/secim.html` düzeltilir,
-  `cd kaynak/secim && npm ci` (bir kez) ve `python3 kaynak/secim/derle.py` çalıştırılır (`Eleman/sistem/secim/` yenilenir).
-  Ayrıntı: `kaynak/secim/OKU.txt`. Kabuk tarafı (iframe, ileti, üst çubuğun saydamlığı) `kaynak/eleman/kabuk_yap.py`'de.
+- **Ana sayfa düzeltmesi**: kartlı ana sayfa `kaynak/eleman/kabuk_yap.py`'de (`ANA`, `.kart`); kabuk yeniden üretilir.
+  3B seçim ekranı 3.14.0'da kaldırıldı; kaynağı `kaynak/secim`'de, geri getirme yolu `kaynak/secim/OKU.txt`'de.
 - **Üretilen iki dosya ELLE DEĞİŞTİRİLMEZ** (hangi sohbet olursa olsun): `Eleman/uygulama.html` (kaynağı `kaynak/eleman/kabuk_yap.py`
   + `asorti_kabugu.html`) ve `Eleman/olcu_tablosu_araci.html` (kaynağı `kaynak/olcu/src.html`). Elle yapılan değişiklik bir sonraki
   üretimde sessizce kaybolur; 25 Kasım 2026'da iki tane bulundu (aşağıda "Son durum").
@@ -1362,6 +1366,17 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   - Denendi: `/home/claude/c2/olc.js` (URT ham kayıtları iş bilgisayarından salt okunarak, `C:\AsortiAraci\hizar_analiz\urt_ham.jsonl`);
     t_hizar 12/12, t_hafiza 16/16, t_tire 17/17, t_ek 4/4 (t_gelismis eski kartlı ana sayfayı arıyor, değişiklikten önce de geçmiyordu).
     `kontrol.py` tamam (bozulmuş paketi yakaladığı da denendi).
+
+- 2026-12-22 (Eleman sohbeti): **Eleman 3.14.0**, ana sayfa önceki kartlı haline döndü. Kullanıcı: "arayüzü değiştirmiştik … bu uygulamanın
+  açılışı daha pratik olması için bir önceki açılış ekranına geri dönmek istiyorum".
+  - `kabuk_yap.py` 3.11.6'daki haline alındı (3.12.0 – 3.12.4'ün 3B seçim ekranı bölümleri çıktı); üretilen `Eleman/uygulama.html`
+    3.11.6'nınkiyle bayt bayt aynı. O tarihten beri kabukta başka değişiklik yoktu; 3.13.0 ve 3.13.1 Asorti sayfasında, duruyor.
+  - `Eleman/sistem/secim/` (5,4 MB: sahne paketi ve video) programdan çıktı; kaynağı `kaynak/secim`'de, derlenmişi v3.13.1'de.
+    Güncelleme eski dosyaları silmediği için kurulu bilgisayarlarda `sistem\secim` kalır (kullanılmaz; 3.13.1'e geri dönülürse gerekir).
+  - Pencere artık sahnenin ilk karesini beklemez (en çok 2,5 sn'ydi), yalnız yazı tipini (en çok 0,8 sn).
+  - `kontrol.py`: 3B ekran yalnız `Eleman/sistem/secim` varsa denetlenir.
+  - Denendi: `t_ana` 8/8 (iki kart, tek tık, Ctrl+1/2/3, yenileme, koyu görünüm, 3B ekrandan istek yok), `t_gelismis` 11/11 (kartlı ana
+    sayfa dönünce yine geçiyor), `t_hizar` 12/12, `t_hafiza` 16/16, `t_tire` 17/17, `t_ek` 4/4, `kontrol.py`.
 
 ## Sıradaki işler
 - Hatalı kumaş (kullanıcı, 11 Aralık): EILINAJA-URT-H'de kumaşın ortasında hata olduğu için parçaları iki kenara dizmiş; hatalı
