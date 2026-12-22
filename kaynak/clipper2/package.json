@@ -1,6 +1,0 @@
-{
-  "name": "eleman-clipper2",
-  "private": true,
-  "description": "Clipper2 (clipper2-ts 3.0.1, Boost lisansı) kaynağının Eleman'daki kopyası. Derleme: python3 kaynak/clipper2/derle.py (esbuild kaynak/secim/node_modules'dan)",
-  "sideEffects": false
-}

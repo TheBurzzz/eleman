@@ -1378,14 +1378,25 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   - Denendi: `t_ana` 8/8 (iki kart, tek tık, Ctrl+1/2/3, yenileme, koyu görünüm, 3B ekrandan istek yok), `t_gelismis` 11/11 (kartlı ana
     sayfa dönünce yine geçiyor), `t_hizar` 12/12, `t_hafiza` 16/16, `t_tire` 17/17, `t_ek` 4/4, `kontrol.py`.
 
+- 2026-12-22 (Eleman sohbeti, kullanıcının isteğiyle AA'da): **Eleman 3.15.0**, otomatik hızar dizme kaldırıldı; ana asortide OTOPASTAL'sız pastal.
+  - Kullanıcı: "otomatik hızar çizme mantıgını tamamen kaldıralım onu öğretmek çok çok olacak. ben kendim çizmekle devam edicem". Çıkanlar:
+    yerleşim motoru ve önizleme (`hz*`), hızar hafızası (`hzh*`, 20 dakikada bir arka planda okuma), Clipper2 (sayfadaki betik ve
+    `kaynak/clipper2`), sunucuda `/pastal-veri`, `/hizar-liste`, `/hizar-hafiza` (`MextBolumu`, `PastalEkleri`, `PastalCizgileri`).
+    3.10.0 – 3.13.1 kayıtları geçmiş olarak duruyor; kod v3.14.0 etiketinde. Hızar otomatik dizme, video ile öğretme ve hatalı kumaş
+    işleri listeden çıktı; kullanıcı istemeden yeniden açma.
+  - Kalanlar: hızar asorti tablosu, "Gerber'de pastalını oluştur" (boş pastal), "Gerber'den boy ve verimi al" (3.9.6'daki halleri).
+  - Kurulu bilgisayarda `hizar_hafiza.json`, `hizar_hafiza.onceki.json` artık kullanılmaz (güncelleme silmez).
+  - Kullanıcı: "bazen bu asortide pastal yerleşiminde kendi elimle bir şeyler yapmam gerekiyor ama otopastala göndermeden pastallar
+    oluşmuyor. sadece pastalları oluşturma butonu da olsun". Ana Gerber bölümüne "Sadece pastalları oluştur" (`gSend(null,1)`) ve
+    "Gerber'den boy ve verimi al" (`gOku`, önceden yalnız OTOPASTAL'sız kurulumda) eklendi. `gBuild(bos)`: bütün pastallar
+    `# kuyruksuz:`, `# kopya:` yok; bu asortinin yerleşmiş deneme pastalları (`info.gAs`) varsa `# temizle-deneme` yazılmaz ve `gAs`
+    kalır (sonra Gerber'e gönder yine kopyalar). `gJob.bos`: aynı ad varken üzerine yaz / yeni ad da OTOPASTAL'sız sürer. Köprüde
+    değişiklik yok (ek tablolardaki yolun aynısı: amsubmit MED, kuyruğa eklenmez).
+  - Denendi: `t_pastal` 20/20 (yeni; iki gönderme yolu, aynı ad, okuma, hızar tablosu, arka planda okuma yok), `t_kayitlar` (kullanıcının 73
+    kayıtlı işi 3.14.0 ile aynı açılıyor, 27'si hızar tablolu), `t_ana` 8/8, `t_gelismis` 11/11, `t_ek` 4/4, `t_tire` 17/17; `/pastal`
+    okuması 189 gerçek kayıtta eskisiyle aynı (C# 5 derlemesiyle); tanımsız ad yok (eslint).
+
 ## Sıradaki işler
-- Hatalı kumaş (kullanıcı, 11 Aralık): EILINAJA-URT-H'de kumaşın ortasında hata olduğu için parçaları iki kenara dizmiş; hatalı
-  kumaşlar için "sana bazı şeyler öğretmek zaten aklımdaydı ama önce hızar işini halletmemiz lazım". Hızar bitince sor.
-- Hızar karşılaştırmaları ve öğrenme yalnız URT hızar pastallarıyla (BRM = birim pastalı, kullanıcı ortalama dizer).
-- Hızar (kullanıcının isteği, 8 Aralık gece): videolarını izleyip kuralları pekiştir; iş bilgisayarı bağlanınca `hizar_hafiza.json`'u
-  alıp bütün hızar pastallarına toplu bak (hangi yapı hangi parçada, programın dizişi nerede ayrılıyor). Yeni modeller için: yaka
-  parçaları takım takım aynı sırada, ayaklar sıranın sonunda, dikdörtgenler bölüm sonunda eni boyunca sütun (KIM-JACKET, ANDYLINA);
-  ay parçası (AYPARC) dış çizgisini çöz.
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve
    Release oluşturulamıyor (git vekili etiket itmeye 403, API Release yazmaya izin vermiyor); işi Actions yapar:

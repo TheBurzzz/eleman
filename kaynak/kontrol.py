@@ -64,26 +64,6 @@ try:
                 hata.append("Eleman/sistem/secim/uretim.mp4.gz yok (ana sayfanın arka plan videosu).")
         except Exception as e:
             hata.append("Seçim ekranı denetlenemedi: " + str(e))
-    # 2c) Clipper2 (hızar motorunun bafır payı): Asorti sayfasına gömülü paket depodaki kaynaktan (kaynak/clipper2) üretilmiş olmalı.
-    #     Özet her zaman denetlenir; esbuild varsa (kaynak/secim'de npm ci) sayfa yeniden üretilip bayt bayt karşılaştırılır.
-    ck = os.path.join(KOK, "kaynak", "clipper2")
-    if os.path.isdir(ck):
-        try:
-            import importlib.util
-            sys.dont_write_bytecode = True
-            sp_ = importlib.util.spec_from_file_location("c2_derle", os.path.join(ck, "derle.py"))   # seçim ekranının derle'siyle karışmasın
-            c2_derle = importlib.util.module_from_spec(sp_)
-            sp_.loader.exec_module(c2_derle)
-            sayfa = open(os.path.join(PROG, "asorti_araci.html"), encoding="utf-8").read()
-            if "kaynak özeti " + c2_derle.ozet() + "." not in sayfa or "/* C2-SON */" not in sayfa:
-                hata.append("Eleman/asorti_araci.html içindeki Clipper2 paketi kaynağından üretilmemiş (özet farklı): kaynak/clipper2 "
-                            "değişti ama python3 kaynak/clipper2/derle.py çalıştırılmadı ya da paket elle değiştirildi.")
-            elif c2_derle.esbuild():
-                ca = os.path.join(tmp, "asorti_araci.html")
-                if uret(os.path.join("kaynak", "clipper2", "derle.py"), ["--cikti", ca]):
-                    ayni(ca, os.path.join(PROG, "asorti_araci.html"), "Eleman/asorti_araci.html (Clipper2 paketi)", "kaynak/clipper2")
-        except Exception as e:
-            hata.append("Clipper2 paketi denetlenemedi: " + str(e))
     # 3) sürüm: surum.json ile uygulamanın kendi sürümü aynı olmalı
     try:
         s = json.loads(open(os.path.join(PROG, "surum.json"), encoding="utf-8-sig").read())["surum"]
