@@ -241,6 +241,9 @@ html[data-theme=dark] .seg button.on{background:#6a6f7e}
 .obas{margin:12px 2px 2px;font-size:11.5px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
 .oara{width:100%;margin-top:6px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--inbg);color:var(--ink);font:inherit}
 .okline{margin-top:10px;font-size:13px;font-weight:550;color:var(--ok)}
+.adSor .adB{font-size:15.5px;line-height:1.45;overflow-wrap:anywhere}.adSor .adA{color:var(--mut);font-size:13px;margin-top:4px}.adSor .adA b{color:var(--chk);font-weight:600}
+.adSor .fld{margin-top:16px}.adK{display:flex;align-items:center;gap:8px}.adK input{flex:1;min-width:0}.adK i{font-style:normal;color:var(--mut);font-size:13px}
+.adSor .adD{justify-content:flex-end;margin-top:18px}
 .form{display:flex;flex-direction:column;gap:12px}.form input[type=text]{width:100%}
 @media (max-width:900px){.grid3{grid-template-columns:1fr}.cr{display:none}.mrow{grid-template-columns:1fr}.mrow .bt{justify-content:flex-start}}
 @media (max-width:640px){header.top{flex-wrap:wrap}.ttl span{display:none}.card{padding:16px;border-radius:22px}.tara{flex-basis:100%}}
@@ -871,15 +874,16 @@ const PLAT={
     if(EXE){try{const j=await exeJson("POST","/olcu/klasor-sec?musteri="+enc(cust));return !j.iptal&&!!j.var}catch(e){toast("Klasör seçilemedi: "+e.message);return false}}
     if(!window.showDirectoryPicker){toast("Bu tarayıcı klasör seçmeyi desteklemiyor. Chrome ya da Edge kullan.");return false}
     try{const h=await showDirectoryPicker({id:"ota-"+(cust.replace(/[^A-Za-z0-9]/g,"").slice(0,20)||"musteri"),mode:"readwrite"});await IDB.set("dir:"+cust,h);return true}catch(e){return false}},
-  // mod: "" = dosya varsa sor, "ustune" = üzerine yaz. Cevap: {ok,ad,klasor} | {var} | {kilitli} | {klasoryok} | {izin} | {hata}
+  // mod: "" = dosya varsa sor, "ustune" = üzerine yaz. Cevap: {ok,ad,klasor,tarih} | {var,ad,yeni,tarih} | {kilitli,ad,yeni} |
+  // {klasoryok} | {izin} | {hata}. yeni: ilk boş ad ("X (2).xlsx"), tarih: dosyanın son değişikliği (ms)
   async kaydet(cust,ad,blob,mod){
     if(EXE){try{const r=await fetch(`/olcu/kaydet?musteri=${enc(cust)}&ad=${enc(ad)}&mod=${mod||""}`,{method:"POST",headers:{"X-Olcu":"1"},body:blob});if(!r.ok)return {hata:"Sunucu "+r.status};return await r.json()}catch(e){return {hata:e.message}}}
     const dir=await IDB.get("dir:"+cust).catch(()=>null);if(!dir)return {klasoryok:true};
     try{if((await dir.queryPermission({mode:"readwrite"}))!=="granted"&&(await dir.requestPermission({mode:"readwrite"}))!=="granted")return {izin:true}}catch(e){}
-    let varmi=false;try{await dir.getFileHandle(ad);varmi=true}catch(e){}
-    if(varmi&&mod!=="ustune")return {var:true,ad};
-    try{const fh=await dir.getFileHandle(ad,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();return {ok:true,ad,klasor:dir.name}}
-    catch(e){if(e&&e.name==="NotFoundError")return {klasoryok:true};return /NoModification|InvalidState|lock|busy/i.test(e.name+e.message)?{kilitli:true,ad}:{hata:e.message}}},
+    const tarih=async a=>{try{return (await (await dir.getFileHandle(a)).getFile()).lastModified}catch(e){return 0}},bos=async()=>{let a=sonrakiAd(ad);while(await tarih(a))a=sonrakiAd(a);return a};
+    const t=await tarih(ad);if(t&&mod!=="ustune")return {var:true,ad,klasor:dir.name,yeni:await bos(),tarih:t};
+    try{const fh=await dir.getFileHandle(ad,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();return {ok:true,ad,klasor:dir.name,tarih:await tarih(ad)}}
+    catch(e){if(e&&e.name==="NotFoundError")return {klasoryok:true};return /NoModification|InvalidState|lock|busy/i.test(e.name+e.message)?{kilitli:true,ad,yeni:await bos()}:{hata:e.message}}},
   async ac(cust,ad,nasil){if(!EXE)return;try{const j=await exeJson("POST",`/olcu/ac?musteri=${enc(cust)}&ad=${enc(ad||"")}&nasil=${nasil||"dosya"}`);if(j&&j.hata)toast(j.hata)}catch(e){toast("Açılamadı: "+e.message)}},
   async tara(o){ // taranan kağıt (File) ya da hata
     const r=await fetch(`/olcu/tara?dpi=${+o.dpi||300}&renk=${enc(o.renk||"renkli")}&cihaz=${enc(o.cihaz||"")}`,{method:"POST",headers:{"X-Olcu":"1"},body:"{}"});
@@ -2453,7 +2457,7 @@ async function handleFile(files,o={}){if(!Array.isArray(files))files=[files];con
     LAST_SCANNED=true;LAST_SIZE=sizeLbl||null;pickSize(LAST_SIZE,!!SZ.kag);kagitBeden(bdn,bdnL);
     LAST_QUAL_RAW=info.qualRaw||"";
     $("#fArt").value=info.art||"";$("#fQual").value=info.qual||"";$("#fDate").value=today();
-    $("#saveInfo").innerHTML="";
+    $("#saveInfo").innerHTML="";SON_KAYIT=null;
     const nu=ROWS.filter(r=>r.status==="unread").length;
     const yonNotu=donen?` Kağıt ${donen===180?"ters":"yan"} taranmıştı, düz çevrilip okundu.`:"";
     setProg(1,`${ROWS.length-nu} satır okundu${bosL.length?`, ölçüsü kağıtta boş olan ${bosL.length} satır alınmadı${bosL.length<4?` (${bosL.map(x=>up(x)).join(", ")})`:""}`:""}${nu?`, ${nu} satır okunamadı (kırmızı, kağıda bakıp doldur ya da ✕ ile sil)`:""}. Renkli işaretli satırları kontrol et.${yonNotu}`);
@@ -2591,7 +2595,7 @@ $("#blankBtn").onclick=async()=>{if(needCust())return;
   if(DEGISTI&&ROWS.length&&!(await ask("Kaydedilmemiş bir tablo açık. Boş tabloyla başlanırsa bu tablo kapanır. Devam edilsin mi?","Boş tabloyla başla")))return;
   LAST_SCANNED=false;LAST_SIZE=null;LAST_QUAL_RAW="";pickSize(null,true);nameEdited=false;
   ROWS=TPL.map((t,i)=>newRow({en:t.en,tr:trFor(t.en,t.tr),trOto:true,grp:t.grp||"",status:"ok",paperIdx:i}));PAGES=[];
-  $("#fArt").value="";$("#fQual").value="";$("#fDate").value=today();$("#saveInfo").innerHTML="";$("#ocrMsg").textContent="";$("#prog").classList.add("hidden");
+  $("#fArt").value="";$("#fQual").value="";$("#fDate").value=today();$("#saveInfo").innerHTML="";SON_KAYIT=null;$("#ocrMsg").textContent="";$("#prog").classList.add("hidden");
   openEdit();DEGISTI=false;KAYDEDILDI=false;taslakSil();durumBildir()};
 
 /* ---------------- kayıtlı Excel'i aç (Asorti Aracı'ndaki gibi) ----------------
@@ -2673,6 +2677,7 @@ async function excelAc(f){
     return newRow({en:r.en.toUpperCase(),tr:r.tr?up(r.tr):"",m,grp:r.grp,status:r.tr||!r.en?"ok":"new",paperIdx:i,...(cok?{olc}:{})})});
   $("#fArt").value=artUp(x.art);$("#fQual").value=x.qual;$("#fDate").value=x.date||today();$("#saveInfo").innerHTML="";$("#prog").classList.add("hidden");
   // dosya adı: kendi adıyla kaydedilsin (aynı klasördeyse üstüne yazmadan önce sorulur)
+  SON_KAYIT={m:CUR.name,ad:f.name,t:f.lastModified||0,ac:true};
   const ad=f.name.replace(/\.[^.]+$/,"");nameEdited=false;autoName();if($("#fnameIn").value!==ad){$("#fnameIn").value=ad;nameEdited=true}
   $("#ocrMsg").textContent=f.name+" açıldı";
   openEdit();DEGISTI=false;KAYDEDILDI=true;if(SEKMELI)taslakYaz(true);else taslakSil();durumBildir();toast(f.name+" açıldı")}
@@ -2793,14 +2798,14 @@ tbody.addEventListener("mouseout",e=>{if(e.target.classList.contains("snip"))zoo
 /* ---------------- dosya adı / kaydet ---------------- */
 let nameEdited=false;
 function autoName(){if(nameEdited)return;const art=artUp($("#fArt").value.trim());$("#fnameIn").value=art?(CUR?CUR.prefix:"")+art:""}
-function fileName(){const v=$("#fnameIn").value.trim().replace(/\.xlsx$/i,"").replace(/[\\/:*?"<>|]+/g,"-");return v?v+".xlsx":""}
+function fileName(){return temizAd($("#fnameIn").value)}
 function updName(){autoName()}
 $("#fArt").addEventListener("input",e=>{const p=e.target.selectionStart;e.target.value=artUp(e.target.value);e.target.setSelectionRange(p,p);autoName();degisti()});
 $("#fnameIn").addEventListener("input",()=>{nameEdited=!!$("#fnameIn").value.trim();degisti()});
 $("#fQual").addEventListener("input",degisti);$("#fDate").addEventListener("input",degisti);
 $("#fQual").addEventListener("change",e=>{e.target.value=normQual(e.target.value,true)});
 function tabloKapat(){ROWS=[];PAGES=[];if(typeof KP!=="undefined"&&KP.acik)kpCiz();nameEdited=false;LAST_SCANNED=false;LAST_SIZE=null;LAST_QUAL_RAW="";DELETED_UNREAD=[];
-  $("#fnameIn").value="";$("#fArt").value="";$("#fQual").value="";$("#saveInfo").innerHTML="";$("#editArea").classList.add("hidden");$("#prog").classList.add("hidden");$("#ocrMsg").textContent="";
+  $("#fnameIn").value="";$("#fArt").value="";$("#fQual").value="";$("#saveInfo").innerHTML="";SON_KAYIT=null;$("#editArea").classList.add("hidden");$("#prog").classList.add("hidden");$("#ocrMsg").textContent="";
   DEGISTI=false;KAYDEDILDI=false;taslakSil();durumBildir()}
 $("#sifirlaBtn").onclick=async()=>{if(OKUYOR){toast("Bir kağıt okunuyor, bitmesini bekle.");return}
   if((ROWS.length||CUR)&&!(await ask(ROWS.length&&DEGISTI?"Sayfa sıfırlansın mı? Kaydetmediğin tablo silinir (Excel'e kaydettiklerin durur).":"Sayfa sıfırlansın mı? Açık tablo kapanır (Excel'e kaydettiklerin durur).","Sıfırla")))return;
@@ -2868,6 +2873,31 @@ function memInfo(){const n=Object.keys(MEM.names).length+Object.keys(MEM.extra).
   if(GOMULU)try{parent.postMessage({t:"hafiza",uygulama:"olcu",id:SAYFA,durum:SYNC_STATE==="salt"?"ok":SYNC_STATE==="ok"?(pq||HW_WAIT?"gonder":"ok"):SYNC_STATE==="err"?"err":"yok",yazi:t?t.textContent:"",ipucu:st},"*")}catch(e){}
   hafizaCiz()}
 $("#syncPill").onclick=()=>ayarAc("hafiza");
+/* ---------- klasörde aynı adda dosya varsa ----------
+   Üzerine yazmak tek yol değil: yeni ad da verilebilir (önerilen "X (2)", değiştirilebilir). SON_KAYIT: bu tablonun en son kaydedildiği
+   (ya da Excel'den açıldığı) dosya; klasördeki hâlâ oysa üzerine yazmak olağandır, başka dosyaysa ya da sonradan değiştirildiyse
+   (Excel'de elle düzeltilmiş olabilir) öne yeni ad çıkar. */
+let SON_KAYIT=null; // {m: müşteri, ad, t: dosyanın o andaki tarihi, k: klasör, ac: Excel'den açıldı (klasörü bilinmez)}
+const sonrakiAd=ad=>{const m=ad.match(/^(.*?)(?: \((\d{1,3})\))?(\.xlsx)$/i);return m?`${m[1]} (${m[2]?+m[2]+1:2})${m[3]}`:ad};
+const temizAd=v=>{const a=String(v||"").trim().replace(/\.xlsx$/i,"").replace(/[\\/:*?"<>|]+/g,"-").replace(/[. ]+$/,"");return a?a+".xlsx":""};
+function zamanYazi(t){const z=new Date(t),b=new Date(),dun=new Date(b.getFullYear(),b.getMonth(),b.getDate()-1);
+  return (z.toDateString()===b.toDateString()?"bugün":z.toDateString()===dun.toDateString()?"dün":z.toLocaleDateString("tr-TR",{day:"numeric",month:"long",...(z.getFullYear()!==b.getFullYear()?{year:"numeric"}:{})}))+" "+z.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}
+/* r: kayıt cevabı ({var} ya da {kilitli}). Dönen: null (vazgeç) | {ustune:true} | {ad: yeni dosya adı} */
+function adSor(r,ad,klasor){return new Promise(res=>{
+  const x=SON_KAYIT,son=x&&CUR&&x.m===CUR.name&&x.ad.toLowerCase()===ad.toLowerCase()&&(!x.k||!r.klasor||x.k===r.klasor)?x:null,ayni=!!(son&&r.tarih&&son.t&&Math.abs(son.t-r.tarih)<2500);
+  const z=r.tarih?zamanYazi(r.tarih):"",alt=r.kilitli?"Kapatıp tekrar dene ya da yeni adla kaydet. Ortak klasördeyse başka bir bilgisayarda açık olabilir.":
+    [ayni?(son.ac?"Bu tabloyu bu dosyadan açmıştın":"Bu tabloyu bu adla kaydetmiştin"):son&&!son.ac&&z?"<b>Sen kaydettikten sonra değiştirilmiş</b>":klasor?`${esc(klasor)} klasöründe`:"",z&&(son&&!son.ac?z:"son değişiklik "+z)].filter(t=>t).join(" · ");
+  const oneri=(r.yeni||sonrakiAd(ad)).replace(/\.xlsx$/i,""),kok=ad.replace(/\.xlsx$/i,"").replace(/ \(\d{1,3}\)$/,""),ustOnce=!!r.kilitli||ayni;
+  const m=document.createElement("div");m.className="modal";
+  m.innerHTML=`<div class="box adSor"><div class="adB"><b>${esc(ad)}</b> ${r.kilitli?"yazılamadı, Excel'de açık görünüyor":"zaten var"}</div>${alt?`<div class="adA">${alt}</div>`:""}
+    <label class="fld"><span>Yeni ad</span><div class="adK"><input type="text" id="yeniAd" value="${esc(oneri)}" autocomplete="off" spellcheck="false" maxlength="180"><i>.xlsx</i></div></label>
+    <div class="row adD"><button type="button" class="btn" data-v="no">Vazgeç</button><button type="button" class="btn${ustOnce?" pri":""}" data-v="ustune">${r.kilitli?"Tekrar dene":"Üzerine yaz"}</button><button type="button" class="btn${ustOnce?"":" pri"}" data-v="yeni">Yeni adla kaydet</button></div></div>`;
+  const g=m.querySelector("#yeniAd"),yb=m.querySelector('[data-v="yeni"]'),yeni=()=>temizAd(g.value),bak=()=>{const y=yeni();yb.disabled=!y||y.toLowerCase()===ad.toLowerCase()};
+  const bit=v=>{if(v==="yeni"){if(yb.disabled)return;v={ad:yeni()}}else v=v==="ustune"?{ustune:true}:null;m.remove();res(v)};
+  m.onclick=e=>{const b=e.target.closest("[data-v]");if(b)bit(b.dataset.v)};g.oninput=bak;
+  m.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();bit("no")}else if(e.key==="Enter"&&e.target===g){e.preventDefault();bit("yeni")}};
+  document.body.appendChild(m);bak();
+  if(ustOnce)m.querySelector('[data-v="ustune"]').focus();else{g.focus();g.setSelectionRange(oneri.startsWith(kok)?kok.length:0,oneri.length)}})}   // eki seçili: doğrudan "-V2" yazılabilir
 /* kaydet: önce şablon sırası, sonra boş satır uyarıları, sonra klasöre yaz (klasör bir kez sorulur, sonra hatırlanır) */
 let KAYDEDIYOR=false;
 $("#saveBtn").onclick=async()=>{
@@ -2888,12 +2918,15 @@ $("#saveBtn").onclick=async()=>{
     const blob=await buildXlsx(CUR.buf,sheetData());
     let r=await PLAT.kaydet(CUR.name,name,blob,"");
     if(r.klasoryok){toast("Kayıt klasörü bulunamadı, yeniden seç.");if(!(await PLAT.klasorSec(CUR.name)))return;await showDir();r=await PLAT.kaydet(CUR.name,name,blob,"")}
-    if(r.var){const k=await PLAT.klasor(CUR.name);if(!(await ask(`<b>${esc(r.ad||name)}</b>${k&&k.ad?` <b>${esc(k.ad)}</b> klasöründe`:""} zaten var. Üzerine yazılsın mı?`,"Üzerine yaz")))return;r=await PLAT.kaydet(CUR.name,name,blob,"ustune")}
+    // aynı adda dosya var ya da dosya Excel'de açık: üzerine yaz / yeni adla kaydet / vazgeç
+    for(let dosya=name;r.var||r.kilitli;){const k=await PLAT.klasor(CUR.name),c=await adSor(r,dosya,k&&k.ad);if(!c)return;
+      if(c.ad)dosya=c.ad;r=await PLAT.kaydet(CUR.name,dosya,blob,c.ustune?"ustune":"")}
     if(r.izin){toast("Klasöre yazma izni verilmedi.");return}
-    if(r.kilitli){toast("Kaydedilemedi: dosya Excel'de açık olabilir, kapatıp tekrar dene.",7000);return}
     if(!r.ok){toast("Kaydedilemedi: "+(r.hata||"bilinmeyen hata"),7000);return}
     learn();
-    const ad=r.ad||name,saat=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+    const ad=r.ad||name;SON_KAYIT={m:CUR.name,ad,t:r.tarih||0,k:r.klasor||""};
+    if(ad!==name){$("#fnameIn").value=ad.replace(/\.xlsx$/i,"");nameEdited=true}   // sonraki kayıt da bu dosyaya
+    const saat=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
     $("#saveInfo").innerHTML=`<div class="bildir ok"><span class="bik">✓</span><div class="bmt"><b>Kaydedildi:</b> ${esc(ad)}<div class="balt">${esc(r.yol||((r.klasor?r.klasor+"\\":"")+ad))} · ${saat}</div></div>${EXE?`<div class="row"><button type="button" class="btn sm yesil" data-ac="dosya">Excel'de aç</button><button type="button" class="btn sm" data-ac="klasor">Klasörde göster</button></div>`:""}</div>`;
     $("#saveInfo").onclick=e=>{const b=e.target.closest("[data-ac]");if(b)PLAT.ac(CUR.name,ad,b.dataset.ac)};
     DEGISTI=false;KAYDEDILDI=true;if(SEKMELI)taslakYaz(true);else taslakSil();durumBildir();
@@ -3210,13 +3243,11 @@ let DEGISTI=false,KAYDEDILDI=false,TASLAK_T=0;   // KAYDEDILDI: tablo Excel'e ka
 function degisti(){DEGISTI=true;KAYDEDILDI=false;taslakZamanla();durumBildir()}
 function taslakZamanla(){clearTimeout(TASLAK_T);TASLAK_T=setTimeout(taslakYaz,1200)}
 async function taslakYaz(zorla){clearTimeout(TASLAK_T);if(!CUR||!ROWS.length||(!DEGISTI&&!zorla)||sekmeKapandi())return;
-  try{await IDB.set(TASLAK_K,{v:1,ts:Date.now(),degisti:DEGISTI,kaydedildi:KAYDEDILDI&&!DEGISTI,cust:CUR.name,art:$("#fArt").value,qual:$("#fQual").value,date:$("#fDate").value,fname:$("#fnameIn").value,nameEdited,rows:ROWS,sz:SZ,lastSize:LAST_SIZE,scanned:LAST_SCANNED,qualRaw:LAST_QUAL_RAW,pages:PAGES,deleted:DELETED_UNREAD})}catch(e){console.warn(e)}}
+  try{await IDB.set(TASLAK_K,{v:1,ts:Date.now(),degisti:DEGISTI,kaydedildi:KAYDEDILDI&&!DEGISTI,cust:CUR.name,art:$("#fArt").value,qual:$("#fQual").value,date:$("#fDate").value,fname:$("#fnameIn").value,nameEdited,rows:ROWS,sz:SZ,lastSize:LAST_SIZE,scanned:LAST_SCANNED,qualRaw:LAST_QUAL_RAW,pages:PAGES,deleted:DELETED_UNREAD,son:SON_KAYIT})}catch(e){console.warn(e)}}
 async function taslakSil(){clearTimeout(TASLAK_T);$("#taslakBar").innerHTML="";try{await IDB.del(TASLAK_K)}catch(e){}}
 async function taslakSor(){let d=null;try{d=await IDB.get(TASLAK_K)}catch(e){}
   if(!d||!d.rows||!d.rows.length||!CUSTS.some(x=>x.name===d.cust))return;
-  const z=new Date(d.ts),bugun=z.toDateString()===new Date().toDateString();
-  const zaman=(bugun?"bugün ":z.toLocaleDateString("tr-TR",{day:"numeric",month:"long"})+" ")+z.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
-  $("#taslakBar").innerHTML=`<div class="bildir soru taslak"><span class="bik">!</span><div class="bmt"><b>Kaydedilmemiş bir tablon var:</b> ${esc(d.art||"(adsız)")} · ${esc(d.cust)}<div class="balt">${zaman} · ${d.rows.length} satır</div></div><div class="row"><button type="button" class="btn sm pri" data-t="devam">Kaldığın yerden devam et</button><button type="button" class="btn sm kirmizi" data-t="sil">Sil</button></div></div>`;
+  $("#taslakBar").innerHTML=`<div class="bildir soru taslak"><span class="bik">!</span><div class="bmt"><b>Kaydedilmemiş bir tablon var:</b> ${esc(d.art||"(adsız)")} · ${esc(d.cust)}<div class="balt">${zamanYazi(d.ts)} · ${d.rows.length} satır</div></div><div class="row"><button type="button" class="btn sm pri" data-t="devam">Kaldığın yerden devam et</button><button type="button" class="btn sm kirmizi" data-t="sil">Sil</button></div></div>`;
   $("#taslakBar").onclick=async e=>{const b=e.target.closest("[data-t]");if(!b)return;
     if(b.dataset.t==="sil"){if(await ask("Kaydedilmemiş tablo silinsin mi? Bu geri alınamaz.","Sil"))taslakSil();return}
     if(DEGISTI&&ROWS.length&&!(await ask("Şu an açık olan tablo kapanacak. Devam edilsin mi?","Devam")))return;
@@ -3229,7 +3260,7 @@ async function taslakAc(d,sessiz){
   if(d.sz&&d.sz.list&&d.sz.list.length){SZ={list:d.sz.list.slice(),sample:d.sz.sample,base:(d.sz.base&&d.sz.base.length?d.sz.base:d.sz.list).slice(),elle:!!d.sz.elle,kag:!!d.sz.kag};renderSizes();sizeNote("")}
   $("#fArt").value=d.art||"";$("#fQual").value=d.qual||"";$("#fDate").value=d.date||today();
   nameEdited=!!d.nameEdited;$("#fnameIn").value=d.fname||"";if(!nameEdited)autoName();
-  $("#taslakBar").innerHTML="";$("#saveInfo").innerHTML="";DEGISTI=sessiz?d.degisti!==false:true;KAYDEDILDI=!!(sessiz&&d.kaydedildi&&!DEGISTI);openEdit(sessiz);durumBildir();if(!sessiz)toast("Tablo kaldığın yerden açıldı.")}
+  $("#taslakBar").innerHTML="";$("#saveInfo").innerHTML="";SON_KAYIT=d.son||null;DEGISTI=sessiz?d.degisti!==false:true;KAYDEDILDI=!!(sessiz&&d.kaydedildi&&!DEGISTI);openEdit(sessiz);durumBildir();if(!sessiz)toast("Tablo kaldığın yerden açıldı.")}
 /* Eleman'ın Ölçü sekmesi: sekmenin tablosu sormadan, sessizce geri gelir */
 async function taslakDevam(){let d=null;try{d=await IDB.get(TASLAK_K)}catch(e){}
   if(!d||!d.rows||!d.rows.length||!CUSTS.some(x=>x.name===d.cust))return;await taslakAc(d,true)}

@@ -1,10 +1,9 @@
 {
- "surum": "3.16.0",
+ "surum": "3.16.1",
  "tarih": "2026-12-24",
  "notlar": [
-  "Ölçü · Kağıdı okuyan bölüm baştan yazıldı. Artık önce kağıda bakıyor: tablonun satırlarını, sütunlarını, bedenlerini ve ölçü adlarını kendisi buluyor, tek bir tablo biçimine bağlı değil",
-  "Ölçü · Numune bedenini kağıttan buluyor (renkli sütun, işaretlenmiş sütun ya da yazı). Başka bedene tıklarsan ölçüler kağıttaki o sütundan geliyor",
-  "Ölçü · Ölçülerin yanına elle yazılan Türkçe adları da okuyor; emin olmadıklarını sarı gösteriyor",
-  "Ölçü · Kağıt yanda açıkken satırla birlikte ölçünün okunduğu kutu da işaretleniyor"
+  "Ölçü · Kaydederken klasörde aynı adda dosya varsa artık yeni adla da kaydedebiliyorsun: ad kutusunda X (2) gibi boş bir ad hazır geliyor, istediğin gibi değiştirebilirsin (-V2, UZUN KOL…)",
+  "Ölçü · Aynı pencerede klasördeki dosyanın en son ne zaman değiştiği yazıyor. Sen kaydettikten sonra değiştirilmişse uyarıyor",
+  "Ölçü · Dosya Excel'de açık olduğu için yazılamazsa kapatıp tekrar deneyebiliyor ya da yeni adla kaydedebiliyorsun"
  ]
 }

@@ -1424,6 +1424,24 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     Deneme araçları: `/home/claude/is_olcu` (`hz.py` önbellekteki okumalarla, `sen.py`, `son_deneme.py`). Müşteri kağıtları depoya girmez.
   - Bilinen sınır: siyah kalemle üstü kapatılmış sayı boş kalır; elle yazılan sayılar okunur ama hep sarı.
 
+- 2026-12-24 (Ölçü sohbeti): **Eleman 3.16.1**, aynı adda dosya varken yeni adla kaydetme. Kullanıcı: "öt da aynı klasörde aynı isimle
+  baska dosya varsa sadece üstüne yazmasın baska seçenekte olsun".
+  - `adSor` (src.html): "X.xlsx zaten var" penceresinde ad kutusu (ilk boş ad "X (2)"; eki seçili gelir, doğrudan "-V2" yazılabilir) ve
+    Vazgeç / Üzerine yaz / Yeni adla kaydet. Yazılan ad da varsa yeniden sorar. Yeni adla kaydedilince ad kutusu o ada geçer, sonraki
+    kayıt da o dosyaya gider.
+  - Öndeki (yeşil) düğme: dosya bu tablonun kendi kaydıysa ya da tablo o dosyadan açıldıysa "Üzerine yaz"; başka dosyaysa ya da sonradan
+    değiştirildiyse (Excel'de elle düzeltilmiş olabilir) "Yeni adla kaydet". Bunu `SON_KAYIT` (müşteri, ad, tarih, klasör) bilir; taslakla saklanır.
+  - Dosya Excel'de açıksa yalnız uyarı yazısı yerine aynı pencere: Vazgeç / Tekrar dene / Yeni adla kaydet.
+  - `SunucuOlcu.cs`: `var` ve `kilitli` cevaplarında `yeni` (ilk boş ad), `var` ve `ok` cevaplarında `tarih` (son değişiklik, ms). Sayfa
+    bunlar olmadan da (eski exe) çalışır. Klasöre yazma izni yoksa artık "Excel'de açık" denmiyor.
+  - Ölçüsü kağıtta hiç yazmayan satırın tabloya alınmaması (3.16.0) yerinde: ortak klasördeki son 700 tablonun gerçek olanlarında böyle
+    satır 1000'de 1 (yalnız okundu, bir şey yazılmadı).
+  - Denendi: C# sunucusu mono ile (`mcs -langversion:5`) gerçekten çalıştırılıp sayfa ona karşı (24 durum: yeni dosya, kendi dosyası, başka
+    dosya, sonradan değişmiş, yazılan ad da var, boş / aynı / geçersiz ad, Excel'de açık, eski exe, taslaktan ve Excel'den açılan) ve
+    tarayıcı dalı; koyu görünüm, dar pencere.
+  - **Dikkat (deneme yaparken):** exe sunucusu programın içindeki gerçek hafıza anahtarını verir; sayfa deneme kaydını ortak hafızaya
+    göndermeye kalkar. Denemede `api.github.com` ve `/olcu/anahtar` mutlaka kapatılmalı (bu sefer istekler 401 döndü, hafızaya bir şey girmedi).
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve

@@ -336,7 +336,24 @@ namespace AsortiAraci
             return r;
         }
 
-        // ---------- Excel'e kaydet: {ok,ad,klasor,yol} | {var} | {kilitli} | {klasoryok} | {hata} ----------
+        // ---------- Excel'e kaydet: {ok,ad,klasor,yol,tarih} | {var,ad,yeni,tarih} | {kilitli,ad,yeni} | {klasoryok} | {hata} ----------
+        // yeni: aynı adda dosya varken kullanılabilecek ilk boş ad, "X (2).xlsx"; tarih: dosyanın son değişikliği (1970'ten beri ms, UTC)
+        static string OlcuBosAd(string k, string ad)
+        {
+            string kok = Path.GetFileNameWithoutExtension(ad), uz = Path.GetExtension(ad);
+            int i = 2;
+            Match m = Regex.Match(kok, "^(.+) \\((\\d{1,3})\\)$");
+            if (m.Success) { kok = m.Groups[1].Value; i = int.Parse(m.Groups[2].Value) + 1; }
+            while (File.Exists(Path.Combine(k, kok + " (" + i + ")" + uz))) i++;
+            return kok + " (" + i + ")" + uz;
+        }
+
+        static long OlcuTarih(string yol)
+        {
+            try { return (long)(File.GetLastWriteTimeUtc(yol) - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds; }
+            catch { return 0; }
+        }
+
         static bool OlcuKilitliMi(Exception ex)
         {
             int h = System.Runtime.InteropServices.Marshal.GetHRForException(ex) & 0xFFFF;
@@ -354,7 +371,7 @@ namespace AsortiAraci
             byte[] veri = Govde(ctx);
             if (veri.Length < 100) return Json.H("hata", "Dosya boş geldi.");
             string hedef = Path.Combine(k, ad);
-            if (File.Exists(hedef) && mod != "ustune") return Json.H("var", true, "ad", ad, "klasor", k);
+            if (File.Exists(hedef) && mod != "ustune") return Json.H("var", true, "ad", ad, "klasor", k, "yeni", OlcuBosAd(k, ad), "tarih", OlcuTarih(hedef));
             string gecici = Path.Combine(k, "~olcu_" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp");
             try
             {
@@ -374,11 +391,13 @@ namespace AsortiAraci
             catch (Exception ex)
             {
                 try { File.Delete(gecici); } catch { }
-                if (OlcuKilitliMi(ex) || ex is UnauthorizedAccessException) return Json.H("kilitli", true, "ad", ad);
+                bool izinYok = ex is UnauthorizedAccessException;
+                if (izinYok && !File.Exists(hedef)) return Json.H("hata", "bu klasöre yazma izni yok.");
+                if (izinYok || OlcuKilitliMi(ex)) return Json.H("kilitli", true, "ad", ad, "yeni", OlcuBosAd(k, ad));
                 return Json.H("hata", ex.Message);
             }
             Kayit.Yaz("olcu tablosu kaydedildi: " + hedef);
-            return Json.H("ok", true, "ad", ad, "klasor", k, "yol", hedef);
+            return Json.H("ok", true, "ad", ad, "klasor", k, "yol", hedef, "tarih", OlcuTarih(hedef));
         }
 
         // Excel'de aç / klasörde göster (yalnız o müşterinin kayıt klasöründeki dosya)
