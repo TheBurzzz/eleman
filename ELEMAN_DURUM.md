@@ -106,6 +106,8 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   `python kaynak/olcu/derle.py` → `Eleman/olcu_tablosu_araci.html` (anahtarsız, şablonsuz).
 - Masaüstündeki tek başına hali depo dışına derlenir: `derle.py --sablonlar <gizli> --anahtar <gizli> --cikti <depo dışı>`.
 - Sunucu tarafı: `Eleman/sistem/uygulama/SunucuOlcu.cs` (yalnız `/olcu/...` adresleri), kitaplıklar `Eleman/sistem/olcu/`.
+- Kağıdı okuyan bölüm (3.16.0'dan beri): `kaynak/olcu/okuyucu/` (oku.js, tablo.js, kagit.js; derle.py sayfaya koyar), motoru
+  `Eleman/sistem/olcu/lib/ocr/` (modeller, onnxruntime-web; `okuyucu.js` kaynaktan kopya, kontrol.py bakar).
 
 ## Asorti ya da Ölçü değişince (9 Kasım 2026'dan beri)
 
@@ -1396,6 +1398,32 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     kayıtlı işi 3.14.0 ile aynı açılıyor, 27'si hızar tablolu), `t_ana` 8/8, `t_gelismis` 11/11, `t_ek` 4/4, `t_tire` 17/17; `/pastal`
     okuması 189 gerçek kayıtta eskisiyle aynı (C# 5 derlemesiyle); tanımsız ad yok (eslint).
 
+- 2026-12-24 (Ölçü sohbeti): **Eleman 3.16.0**, kağıdı okuyan bölüm baştan yazıldı. Kullanıcı (BEANTINE kağıdı yanlış okununca): "farklı
+  bir öt geldiğinde okuyamıyor. uygulamanın kafasına tek bir ölçü tablosu şekli var. ölçü tablosu nasıl olursa olsun önce baksın bu ölçü
+  tablosu nasılmış bakan bir zeka olsun. ezbere tabloyu yerleştiren bir şey istemiyorum."
+  - Eski yol (`sayfaOku`: Tesseract + `analyse()`, tek "M" sütunu varsayan) yalnız yedek: motor açılamazsa (dosyası eksik) çalışır.
+  - Motor: PP-OCRv6 small (PaddleOCR, Apache 2.0) yazı bulma + okuma, onnxruntime-web (MIT) ile tarayıcının içinde; internet, servis yok.
+    Okuma modelinin son katmanı 18.710 harften 182'ye (Latin, Türkçe, Almanca, rakam) indirildi, ağırlıklar float16 (`model_yap.py`).
+    Arka plan işçileri: çekirdek − 1, en çok 3; 90 sn boşta kalınca kapanır (3 işçi ~650 MB). Paket ~13 MB büyüdü (zip).
+  - `tablo.js`: zemin/mürekkep haritası (siyah baskı, mavi/kırmızı kalem), çizgi izleme (eğri, eğik kağıt), satır ve sütunlar, sütunların
+    rolü (ad, Türkçesi, kod, tolerans, seri, beden, "at sample / required", RECEIVED / SPEC), başlık ve bedenler (soluk başlık yeniden
+    okunur), numune sütunu (boyalı → yazı "Measurements M" → tik'lenmiş sütun → M/38), kutular (tik'in, düzeltmenin altındaki baskı renkli
+    mürekkep silinip yeniden okunur; adaylar arasından bedenler boyunca tutarlı dizi seçilir, uymayan boş bırakılır), adlar solda ya da
+    sağda, yan duran tablo (adlar üstte), sayfada birden çok tablo, iki dilli adlar, el yazısı (eski tablolardaki ~1270 Türkçe ad CTC ile sınanır).
+  - `kagit.js`: yön (ters yazıda okuma güveni düşer), eğrilik, model/kumaş (etiket + değer, etiketsiz kumaş, tek başına duran ad),
+    satırlar. El yazısı: ad sözlükte kesinse sözlük kalır; yeni ya da benzerine eşlenen adda el yazısı belirler (sarı, `r.elden`).
+    Hiçbir bedende ölçüsü olmayan satır tabloya alınmaz, sayısı durum satırında söylenir.
+  - `r.kag={beden:[ölçü, şüpheli, x0, x1]}`: kağıttaki bütün bedenler. Excel'e yalnız numune bedeni yazılır (25 Kasım kararı aynı); beden
+    düğmesine basınca ölçüler ve satır görüntüleri o sütundan gelir (`kagGecis`, `kagResim`). Numune bedeni şablonun dizisinde yoksa
+    (kağıt 36 38 40…) dizi kağıttan alınır (`SZ.kag`; yeni kağıtta şablona döner). Kağıt panelinde okunan kutu işaretli (`.kpHucre`).
+  - Sözlük: ölçü + "nasıl ölçüldüğü" (CHEST WIDTH 2 CM BELOW ARMHOLE) ölçünün kendisine, BICEP, HEM SWEEP, X FRONT… bilinen karşılığına
+    sarı öneri (`olcuBasi`, `ES_OLCU`); CB LENGTH = ARKA ORTADAN BOY; "100% COTTON, SLUB" kısalmıyor.
+  - Denendi: BEANTINE (16 satır × 7 beden, 112 ölçünün hepsi doğru), 23 üretim sayfası (9 müşteri; baskı ölçüleri tik ve düzeltmelerin
+    altından), JARA, INSKAI, 5 eski yapay kağıt, 9 yeni yapay düzen (çizgisiz, adlar sağda, Almanca numaralı, yan duran, çift ölçülü, iki
+    tablo, tek sütun liste, kodlu, zebra), ters / yan / eğik kopyalar, çok sayfalı PDF, model ya da işçi dosyası yokken eski yola düşme.
+    Deneme araçları: `/home/claude/is_olcu` (`hz.py` önbellekteki okumalarla, `sen.py`, `son_deneme.py`). Müşteri kağıtları depoya girmez.
+  - Bilinen sınır: siyah kalemle üstü kapatılmış sayı boş kalır; elle yazılan sayılar okunur ama hep sarı.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve
@@ -1415,7 +1443,7 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
 3. ✓ (3.2.5) Ölçü: birden çok sekme açıkken eşitleme sırayla, kayıtlar kimlikli (çift sayım yok).
 4. ⚙ menüsünde Ölçü'nün ayarları (şimdilik düğme Ölçü'nün kendi ayar penceresini açıyor).
 5. ✓ 9 Kasım 2026: kullanıcı "programı tamamen Eleman'a çevirelim" dedi; 3.2.0 main'e geçti, iş bilgisayarı güncellemeyle Eleman'a geçer.
-6. El yazısı okuma modeli (Eleman'ın ilk sürümünde olacak). Hâlâ yok: öğreneceği örnek yok. 19 Kasım 2026'da defterde 2 örnek;
+6. El yazısı okuma modeli: 3.16.0'da Türkçe ölçü adları sözlükle sınanarak okunuyor; ayrı model gerekirse aşağıdaki plan. Örnek azdı: 19 Kasım 2026'da defterde 2 örnek;
    3.3.3'ten beri düzeltilen sayılar da giriyor. Kullanıcıya söylenen: ~300 örnek birikince ilk okuyucu kurulur (Tesseract'ı
    defterdeki satır/hücre görüntüleriyle ince ayar ya da rakam için küçük model; sözlük ve tipik ölçü aralığıyla birlikte),
    sonra örnek arttıkça iyileşir. Sayıyı `eleman-hafiza` → `olcu-tablosu/el_yazisi/` altından say.

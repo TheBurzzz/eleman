@@ -1,8 +1,10 @@
 {
- "surum": "3.15.0",
- "tarih": "2026-12-22",
+ "surum": "3.16.0",
+ "tarih": "2026-12-24",
  "notlar": [
-  "Asorti · Ana asortide \"Sadece pastalları oluştur\": pastallar Gerber'de boş oluşur, OTOPASTAL'a gitmez. Yerleştirip kaydedince \"Gerber'den boy ve verimi al\"a bas",
-  "Asorti · Hızar yerleşim önizlemesi kaldırıldı; hızar pastalı yine Gerber'de boş oluşur, sen dizersin"
+  "Ölçü · Kağıdı okuyan bölüm baştan yazıldı. Artık önce kağıda bakıyor: tablonun satırlarını, sütunlarını, bedenlerini ve ölçü adlarını kendisi buluyor, tek bir tablo biçimine bağlı değil",
+  "Ölçü · Numune bedenini kağıttan buluyor (renkli sütun, işaretlenmiş sütun ya da yazı). Başka bedene tıklarsan ölçüler kağıttaki o sütundan geliyor",
+  "Ölçü · Ölçülerin yanına elle yazılan Türkçe adları da okuyor; emin olmadıklarını sarı gösteriyor",
+  "Ölçü · Kağıt yanda açıkken satırla birlikte ölçünün okunduğu kutu da işaretleniyor"
  ]
 }

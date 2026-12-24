@@ -293,7 +293,8 @@ html.yanyana .card{padding-left:20px;padding-right:20px}
 .kpSn{font-size:12px;color:var(--mut);margin:0 4px 6px}
 .kpSf img{width:100%;display:block;border-radius:10px;border:1px solid var(--line);background:#fff}
 .kpVurgu{position:absolute;left:-5px;right:-5px;border-radius:8px;border:2px solid var(--acc);background:rgba(var(--accrgb),.10);box-shadow:0 0 0 3px rgba(var(--accrgb),.14);pointer-events:none;transition:top .28s cubic-bezier(.2,.8,.2,1),height .28s cubic-bezier(.2,.8,.2,1)}
-.kpVurgu[hidden]{display:none}
+.kpHucre{position:absolute;border-radius:5px;border:2px solid var(--acc);background:rgba(var(--accrgb),.12);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 2px 8px rgba(0,0,0,.25);pointer-events:none;transition:top .28s cubic-bezier(.2,.8,.2,1),height .28s}
+.kpHucre[hidden],.kpVurgu[hidden]{display:none}
 .kpTut{position:absolute;top:0;bottom:0;right:-3px;width:8px;cursor:ew-resize}
 .kpTut::after{content:"";position:absolute;top:50%;left:2px;width:4px;height:44px;margin-top:-22px;border-radius:2px;background:var(--tb);opacity:0;transition:opacity .2s}
 #kpanel:hover .kpTut::after{opacity:1}
@@ -722,12 +723,13 @@ const SYN=[
  [/^WAIST (SEAM )?POSITION \(?(FROM|FM|FR) HPS ?\)?$/, "WAIST SEAM POSITION FROM HPS"],
  [/^HIP POSITION (FROM|FM|FR) HPS$/, "HIP POSITION"],
  [/^BOTTOM WIDTH$/, "BOTTOM STRAIGHT"], [/^BOTTOM WIDTH \((STRETCHED|RELAXED)\)$/, m=>"BOTTOM STRAIGHT ("+m[1].replace("STRETCHED","STRECHED")+")"],
- [/^SLEEVE LENGTH\b.*$/, "SLEEVE LENGTH"],
+ [/^CB (BODY )?LENGTH\b.*$/, "BACK LENGTH CB"],
+ [/^SLEEVE LENGTH\b(?!.*\b(UNDER ?ARM|INNER|INSIDE|INSEAM)\b).*$/, "SLEEVE LENGTH"],
  [/^ARMHOLE( - )?( STRAIGHT)?$/, "ARMHOLE STRAIGHT"], [/^ARMHOLE STRAIGHT$/, "ARMHOLE STRAIGHT"],
  [/^MUSCLE WIDTH\b.*$/, "UPPER SLEEVE WIDTH"],
  [/^SLEEVE OPENING\b.*$/, "BOTTOM SLEEVE WIDTH"],
  [/^NECK WIDTH - SEAM TO SEAM$/, "NECK WIDTH (SEAM TO SEAM)"],
- [/^FRONT NECK DROP\b.*$/, "NECK DROP FRONT"], [/^BACK NECK DROP\b.*$/, "NECK DROP BACK"],
+ [/^FRONT NECK DROP\b.*\bBUTTON\b.*$/, "NECK DROP FRONT BUTTON"], [/^FRONT NECK DROP\b.*$/, "NECK DROP FRONT"], [/^BACK NECK DROP\b.*$/, "NECK DROP BACK"],
  [/^DART POSITION (FROM|FM|FR) ARMHOLE$/, "POSITION CHEST DART FR ARMHOLE"],
  [/^DART POSITION (FROM|FM|FR) HPS$/, "POSITION CHEST DART FR HPS"],
  [/^DART LENGTH$/, "CHEST DART LENGTH"],
@@ -804,13 +806,19 @@ function yakaKurali(r,kagit){const k=normEn(r.en);if(!/^NECK WIDTH( \((INSIDE|SE
   const P=normEn(kagit),v=(YAKA_DIKIS.test(P)&&!YAKA_IC.test(P))?"SEAM TO SEAM":"INSIDE",hedef=`NECK WIDTH (${v})`;if(k===hedef)return r;
   const e=DICT.get(hedef);r.en=e?e.en:hedef;r.tr=e?e.tr:(v==="INSIDE"?"YAKA ACIKLIGI (İÇTEN İÇE)":"YAKA ACIKLIGI (DİKİŞTEN DİKİŞE)");
   if(e){r.grp=e.grp||r.grp||"";r.after=e.after||""}return r}
+/* adın başındaki ölçü: "(" ya da sayı/AT/BELOW/FROM… ile başlayan "nasıl ölçüldüğü" bölümü atılır */
+function olcuBasi(k){const w=k.replace(/^((?:1\/2 )?X) - /,"$1 ").replace(/\(/g," (").replace(/\s+/g," ").trim().split(" ");let i=w[0]==="1/2"||w[0]==="HALF"?1:0;const b=i;
+  while(i<w.length&&!(i>b&&/^(\(|\d|@|(AT|BELOW|BELLOW|UNDER|DOWN|ABOVE|FROM|FR|FM|MEASURED|INCL|INCLUDING|ALONG|ON|IN|-|UNTER|AB|VON|BEI|GEMESSEN|CM|CMS)\.?$)/.test(w[i])))i++;
+  return i>b?w.slice(0,i).join(" "):""}
+const ES_OLCU=new Map(Object.entries({"BUST":"CHEST WIDTH","BUST WIDTH":"CHEST WIDTH","CHEST":"CHEST WIDTH","BICEP":"UPPER SLEEVE WIDTH","BICEPS":"UPPER SLEEVE WIDTH","BICEP WIDTH":"UPPER SLEEVE WIDTH","TOP SLEEVE WIDTH":"UPPER SLEEVE WIDTH","ELBOW":"ELBOW WIDTH","HEM SWEEP":"BOTTOM WIDTH","HEM WIDTH":"BOTTOM WIDTH","SWEEP":"BOTTOM WIDTH","STRAIGHT BOTTOM SKIRT":"BOTTOM WIDTH",
+  "SLEEVE END":"BOTTOM SLEEVE WIDTH","SLEEVE HEM":"BOTTOM SLEEVE WIDTH","SLEEVE HEM WIDTH":"BOTTOM SLEEVE WIDTH","CUFF OPENING":"BOTTOM SLEEVE WIDTH","X FRONT":"FRONT WIDTH","CROSS FRONT":"FRONT WIDTH","X BACK":"BACK WIDTH","CROSS BACK":"BACK WIDTH","BACK NECK":"NECK WIDTH","THIGH":"UPPER LEG WIDTH","INSIDE LEG":"INNER LEG LENGTH","SHOULDER POINT TO POINT":"SHOULDER TO SHOULDER"}));
 /* harfleri katlanmış (Ä=A, Ö=O, Ü=U, ß=SS) eşleşme: kağıtta BANDLÄNGE, öğrenilen BANDLANGE (ya da tersi) */
 let KATLI=null,KATLI_N=-1;
 function katliBul(k){const f=deKanon(k);
   for(const [kk,L] of Object.entries(learned()))if(deKanon(kk)===f)return {status:"ok",en:L.en,tr:trFor(L.en,L.tr),grp:L.grp||"",after:L.after||"",src:"öğrenilen"};
   if(!KATLI||KATLI_N!==DICT.size){KATLI=new Map();for(const kk of DICT.keys()){const x=deKanon(kk);if(!KATLI.has(x))KATLI.set(x,kk)}KATLI_N=DICT.size}
   const kk=KATLI.get(f),e=kk&&DICT.get(kk);return e?{status:"ok",en:e.en,tr:e.tr,grp:e.grp,after:e.after}:null}
-function lookup0(raw,almancaYok){
+function lookup0(raw,almancaYok,basYok){
   let k=normEn(raw); if(!k) return {status:"new",en:"",tr:""};
   if(!learned()[k]&&!DICT.has(k))k=fixTokens(k);
   const L=learned()[k]; if(L) return {status:"ok",en:L.en,tr:trFor(L.en,L.tr),grp:L.grp||"",after:L.after||"",src:"öğrenilen"};
@@ -827,6 +835,10 @@ function lookup0(raw,almancaYok){
   // sona karışmış Türkçe/çöp kelimeleri atıp tekrar dene
   const tw=k.split(" ");for(let c=1;c<=3&&tw.length-c>=2;c++){const k2=tw.slice(0,tw.length-c).join(" ");const e2=DICT.get(k2);if(e2)return {status:"chk",en:e2.en,tr:e2.tr,grp:e2.grp,after:e2.after,orig:raw};
     for(const [re,to] of SYN){const m=k2.match(re);if(m){const en=typeof to==="function"?to(m):to;const e3=DICT.get(normEn(en));return {status:"chk",en:e3?e3.en:en,tr:e3?e3.tr:"",grp:e3?e3.grp:"",after:e3?e3.after:"",orig:raw}}}}
+  // ölçü + nereden/nasıl ölçüldüğü ("CHEST WIDTH 2 CM BELOW ARMHOLE", "1/2 BUST (MEASURED…)", "ELBOW ( 27 CM FROM CUFF)"): ölçünün kendisi
+  // biliniyorsa o önerilir (sarı, kontrol için). Müşterilerin başka söylediği temel ölçüler de (BICEP = pazu, HEM SWEEP = etek…)
+  if(!almancaYok&&!basYok){const h=olcuBasi(k);if(h){const r4=h===k?null:lookup0(h,false,true),t=(r4&&(r4.status==="ok"||(r4.status==="chk"&&((r4.skor||0)>=.9||r4.src==="almanca")))?normEn(r4.en):null)||ES_OLCU.get(h.replace(/^1\/2 /,"").replace(/ - /g," "));const e=t&&DICT.get(t);
+    if(e)return {status:"chk",en:e.en,tr:e.tr,grp:e.grp||"",after:e.after||"",orig:raw,skor:.8}}}
   return {status:"new",en:k,tr:"",grp:"",after:"",orig:raw,ipucu:de||""};   // ipucu: Almancanın İngilizcesi (Türkçe önerisi için)
 }
 
@@ -1045,7 +1057,7 @@ function pickSize(lbl,sifirla){if(!CUR)return;
 $("#szChips").onclick=e=>{const t=e.target.closest("span");if(!t)return;const v=t.textContent;
   // dizideki bir bedene basılınca kağıttan eklenen beden geri alınır (ör. M yerine 38 seçildi: 40 geri gelir)
   if(SZ.base&&SZ.base.length&&SZ.base.includes(v)&&!dzEsit(SZ.list,SZ.base))SZ.list=SZ.base.slice();
-  const eski=SZ.sample;SZ.sample=v;sizeNote(ROWS.some(r=>r.olc)?"Öteki bedenlerin ölçüleri de korunur":"");renderSizes();olcGecis(eski,SZ.sample);taslakZamanla()};
+  const eski=SZ.sample;SZ.sample=v;sizeNote(ROWS.some(r=>r.olc)?"Öteki bedenlerin ölçüleri de korunur":nSz(eski)!==nSz(v)&&ROWS.some(r=>r.kag&&r.kag[nSz(v)])?`Ölçüler kağıttaki ${v} sütunundan`:"");renderSizes();olcGecis(eski,SZ.sample);taslakZamanla()};
 function szMenuCiz(){const tpl=tplSizes();const gor=[];
   const satir=(ad,d)=>{gor.push(d);return `<button type="button" data-d="${esc(JSON.stringify(d))}" class="${dzEsit(d,SZ.base)?"on":""}"><span class="ad">${esc(ad)}</span><span class="dz">${esc(d.join("  "))}</span></button>`};
   let h=tpl.length?satir("Şablondaki",tpl):"";
@@ -1116,22 +1128,23 @@ async function pdfSayfaSec(pdf,ad){
     const v=e.target.closest("[data-v]");if(v&&!v.disabled){m.remove();res(v.dataset.v==="1"?[...secili].sort((a,b)=>a-b):null)}};
     m.addEventListener("dblclick",e=>{const t=e.target.closest(".pgt");if(t){m.remove();res([+t.dataset.n])}})})
 }
-/* eğik taranmış/çekilmiş kağıdı düzelt (yatay izdüşümün en keskin olduğu açı) */
-function deskew(src){
+/* eğik taranmış/çekilmiş kağıdın açısı, derece (yatay izdüşümün en keskin olduğu açı) */
+function egimBul(src){
   const W=src.width,H=src.height,g=src.getContext("2d");const d=g.getImageData(0,0,W,H).data;
   const pts=[];const st=3;
   for(let y=0;y<H;y+=st)for(let x=0;x<W;x+=st){const i=(y*W+x)*4;if(d[i]+d[i+1]+d[i+2]<330)pts.push(x,y)}
-  if(pts.length<200)return src;
+  if(pts.length<200)return 0;
   let best=0,bv=-1;const bins=new Float64Array(Math.ceil(H/2)+Math.ceil(W/2)+10);
   const score=a=>{const t=Math.tan(a*Math.PI/180);bins.fill(0);const off=Math.ceil(W/2)*Math.abs(t)+5;
     for(let k=0;k<pts.length;k+=2){const yy=Math.round((pts[k+1]-pts[k]*t+off)/2);if(yy>=0&&yy<bins.length)bins[yy]++}
     let s=0;for(let k=0;k<bins.length;k++)s+=bins[k]*bins[k];return s};
   for(let a=-3;a<=3.0001;a+=.25){const v=score(a);if(v>bv){bv=v;best=a}}
   for(let a=best-.25;a<=best+.25;a+=.05){const v=score(a);if(v>bv){bv=v;best=a}}
-  if(Math.abs(best)<.05)return src;
-  const c=document.createElement("canvas");c.width=W;c.height=H;const cg=c.getContext("2d");cg.fillStyle="#fff";cg.fillRect(0,0,W,H);
-  cg.translate(W/2,H/2);cg.rotate(-best*Math.PI/180);cg.drawImage(src,-W/2,-H/2);return c;
+  return best;
 }
+function dondur(src,aci){const W=src.width,H=src.height,c=document.createElement("canvas");c.width=W;c.height=H;const cg=c.getContext("2d");cg.fillStyle="#fff";cg.fillRect(0,0,W,H);
+  cg.translate(W/2,H/2);cg.rotate(aci*Math.PI/180);cg.drawImage(src,-W/2,-H/2);return c}
+function deskew(src){const a=egimBul(src);return Math.abs(a)<.05?src:dondur(src,-a)}
 /* renkli mürekkebi (el yazısı, işaretler) ve tablo çizgilerini sil, sadece siyah baskı kalsın */
 function cleanCanvas(src){
   const W=src.width,H=src.height,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.drawImage(src,0,0);
@@ -1462,7 +1475,9 @@ function normQual(q,elle){
   const parts=[];const re=/(\d+(?:[.,]\d+)?)\s*%\s*([A-Za-zÄÖÜäöüßÇĞİÖŞÜçğıöşü\-() .\/&'®]+?)(?=,|;|\s*\d+(?:[.,]\d+)?\s*%|$)/g;let m;
   while((m=re.exec(q)))parts.push(m[1]+"% "+m[2].replace(/\s*\(\s*/g," (").replace(/\s*\)\s*/g,") ").replace(/\s+/g," ").trim());
   const yuzde=(q.match(/%/g)||[]).length;
-  let s=parts.length&&parts.length>=yuzde?parts.join(", "):q;
+  // yüzdesiz ek ("100% COTTON, SLUB") parçalara girmez: her kelimesi parçalarda yoksa yazı olduğu gibi kalır
+  const kl=x=>(String(x).toUpperCase().match(/[A-ZÄÖÜÇĞİŞ]{3,}/g)||[]),pk=new Set(kl(parts.join(" ")));
+  let s=parts.length&&parts.length>=yuzde&&kl(q).every(w=>pk.has(w))?parts.join(", "):q;
   s=s.toUpperCase().replace(/[A-ZÄÖÜİ]{3,}/g,fixFiber).replace(/ELASTHAN\b/g,"ELASTANE").replace(/ELASTAN\b/g,"ELASTANE").replace(/VOSKOSE/g,"VISKOSE");
   return s;
 }
@@ -1472,6 +1487,8 @@ function cropSnip(src,y0,y1,x1){
   const c=document.createElement("canvas");const sc=Math.min(1,560/sw);c.width=sw*sc;c.height=sh*sc;c.getContext("2d").drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.8);
 }
 function needCust(){if(CUR)return false;toast("Önce 1. adımda müşteriyi seç.");const c=$("#cust");c.closest(".card").scrollIntoView({behavior:"smooth",block:"center"});c.classList.remove("blink");void c.offsetWidth;c.classList.add("blink");return true}
+/*__OKUYUCU__*/
+
 /* okuma: seçilen her sayfa ayrı okunur, satırlar kağıttaki sırayla art arda eklenir */
 let OKUYOR=false;
 const EKLENEN=1e6; // elle eklenen satırın "kağıttaki yeri" (kağıttaki sırada en sona)
@@ -1486,33 +1503,46 @@ async function handleFile(files,o={}){if(!Array.isArray(files))files=[files];con
     const sayfalar=[];
     for(const f of files){const c=await dosyaSayfalari(f);if(c)sayfalar.push(...c)}
     if(!sayfalar.length){$("#ocrMsg").textContent="";$("#prog").classList.add("hidden");return}
-    const w=await getWorker();
-    const rows=[],pages=[];let info=null,sizeLbl=null,donen=0;
+    const rows=[],pages=[];let info=null,sizeLbl=null,donen=0,bdn=null,bdnL=[],bosL=[];
     for(let s=0;s<sayfalar.length;s++){
       PROG_ON=sayfalar.length>1?`Sayfa ${s+1}/${sayfalar.length} · `:"";
-      const r=await sayfaOku(w,sayfalar[s],s*1000);
-      if(r.yon&&!donen)donen=r.yon;
+      const r=await sayfayiOku(sayfalar[s],s*1000,sizeLbl?{l:sizeLbl}:null);
+      if(r.yon&&!donen)donen=r.yon;bosL.push(...(r.bosAd||[]));
       pages.push(r.img);rows.push(...r.rows);
-      if(!info||(!info.art&&r.info.art))info=r.info;
-      if(!sizeLbl&&r.sizeLbl)sizeLbl=r.sizeLbl;
+      if(!info)info=r.info;else for(const k of ["art","qual","qualRaw"])if(!info[k]&&r.info[k])info[k]=r.info[k];
+      if(!sizeLbl&&r.sizeLbl){sizeLbl=r.sizeLbl;bdn=r.beden||null}
+      if(r.bedenler&&r.bedenler.length>bdnL.length)bdnL=r.bedenler;
     }
     PROG_ON="";
-    if(!rows.length)toast("Tablo okunamadı. Kağıdı düz ve net tarayıp tekrar dene ya da boş tabloyla başla.",6000);
+    if(!rows.length)toast("Bu sayfada ölçü tablosu bulunamadı. Doğru sayfa mı, bak; kağıdı düz ve net tarayıp tekrar dene ya da boş tabloyla başla.",7000);
     rows.sort((a,b)=>a.paperIdx-b.paperIdx);
     nameEdited=false;
     ROWS=kapsonGrubu(rows);PAGES=pages;KAYDEDILDI=false; // önce kağıttaki sırayla; şablon sırası düğmeyle
-    LAST_SCANNED=true;LAST_SIZE=sizeLbl||null;pickSize(LAST_SIZE);
+    LAST_SCANNED=true;LAST_SIZE=sizeLbl||null;pickSize(LAST_SIZE,!!SZ.kag);kagitBeden(bdn,bdnL);
     LAST_QUAL_RAW=info.qualRaw||"";
     $("#fArt").value=info.art||"";$("#fQual").value=info.qual||"";$("#fDate").value=today();
     $("#saveInfo").innerHTML="";
     const nu=ROWS.filter(r=>r.status==="unread").length;
     const yonNotu=donen?` Kağıt ${donen===180?"ters":"yan"} taranmıştı, düz çevrilip okundu.`:"";
-    setProg(1,`${ROWS.length-nu} satır okundu${nu?`, ${nu} satır okunamadı (kırmızı, kağıda bakıp doldur ya da ✕ ile sil)`:""}. Renkli işaretli satırları kontrol et.${yonNotu}`);
+    setProg(1,`${ROWS.length-nu} satır okundu${bosL.length?`, ölçüsü kağıtta boş olan ${bosL.length} satır alınmadı${bosL.length<4?` (${bosL.map(x=>up(x)).join(", ")})`:""}`:""}${nu?`, ${nu} satır okunamadı (kırmızı, kağıda bakıp doldur ya da ✕ ile sil)`:""}. Renkli işaretli satırları kontrol et.${yonNotu}`);
     openEdit();DEGISTI=true;taslakZamanla();
   }catch(e){console.error(e);toast("Okuma sırasında hata: "+e.message,6000);$("#ocrMsg").textContent="";$("#prog").classList.add("hidden")}
   finally{OKUYOR=false;PROG_ON="";durumBildir()}
 }
-/* tek sayfayı oku: base = bu sayfanın satırlarının kağıttaki sıra başlangıcı (2. sayfa 1000'den başlar) */
+/* sayfa: önce kağıda bakıp tabloyu anlayan okuyucu (okuyucu/kagit.js). Motoru bu bilgisayarda açılamazsa (dosyası eksik,
+   tek başına açılan sayfa) aşağıdaki eski yol: Tesseract + tek biçimli tablo */
+async function sayfayiOku(canvas,base,onceki){
+  if(KHTTP){try{return await KAGIT.oku(canvas,base,onceki)}catch(e){console.error(e)}}
+  return sayfaOku(await getWorker(),canvas,base)}
+/* kağıtta birden çok bedenin ölçüsü varsa: numune bedeni nasıl bulundu, hangi bedene basınca ne olur */
+function kagitBeden(b,L){if(!b||L.length<2)return;const s=nSz(LAST_SIZE);
+  // numune bedeni şablonun dizisinde yok (kağıt 36 38 40 42…, şablon XS S M…): diziyi kağıttan al
+  if(L.length>=3&&s&&!SZ.base.some(x=>nSz(x)===s)&&L.every((x,i)=>L.findIndex(y=>nSz(y)===nSz(x))===i)){
+    const d=DIZILER.concat([LS.get("ota_beden_son",[])[0]||[]]).find(d=>L.every(x=>d.some(y=>nSz(y)===nSz(x)))&&d.length<=L.length+2)||L.map(String);
+    SZ={list:d.slice(),sample:d.find(x=>nSz(x)===s)||d[0],base:d.slice(),elle:true,kag:true};renderSizes()}
+  if(!b.sure)sizeNote(b.neden==="işaretli"?`Kağıtta ${SZ.sample} sütunu işaretlenmiş, o alındı. Başkaysa üstüne tıkla, ölçüler o sütundan gelir`:`Kağıtta numune bedeni işaretli değil, ${SZ.sample} alındı. Başkaysa üstüne tıkla, ölçüler o sütundan gelir`,true);
+  else sizeNote(b.neden==="boyalı"?"kağıttaki renkli sütun":"kağıttan okundu")}
+/* tek sayfayı oku (eski yol): base = bu sayfanın satırlarının kağıttaki sıra başlangıcı (2. sayfa 1000'den başlar) */
 async function sayfaOku(w,canvas,base){
     setProg(.1,"Kağıdın yönüne bakılıyor…");
     const yon=await yonBul(w,canvas);
@@ -1715,7 +1745,18 @@ async function excelAc(f){
   $("#ocrMsg").textContent=f.name+" açıldı";
   openEdit();DEGISTI=false;KAYDEDILDI=true;if(SEKMELI)taslakYaz(true);else taslakSil();durumBildir();toast(f.name+" açıldı")}
 /* numune bedeni değişince: seri atılmış tabloda düzenlenen ölçüler o bedeninkiler olur (yazdıkların saklanır) */
-function olcGecis(eski,yeni){if(nSz(eski)===nSz(yeni)||!ROWS.some(r=>r.olc))return;const e=nSz(eski),y=nSz(yeni);
+/* taranmış tabloda (r.kag: kağıttaki bütün bedenlerin ölçüleri) başka bedene tıklanınca ölçüler kağıtta o bedenin sütunundan gelir;
+   kağıtta olmayan bir bedene tıklanırsa yalnız başlık değişir, ölçüler kalır */
+function kagGecis(e,y){if(!ROWS.some(r=>r.kag&&r.kag[y]))return false;
+  for(const r of ROWS){if(!r.kag)continue;const o=e&&r.kag[e];if(o){o[0]=r.m;o[1]=r.mChk?1:0}
+    const v=r.kag[y];r.m=v?v[0]:"";r.mChk=!!(v&&v[1]);r.mTyped=false;r.mOku=r.m;if(v&&r.yer)r.yer={...r.yer,x0:v[2],x1:v[3]}}
+  renderTable();kagResim();return true}
+/* beden değişince satır görüntüleri de o bedenin ölçüsüne kadar uzanır (taranan sayfanın resminden yeniden kesilir) */
+async function kagResim(){const L=ROWS.filter(r=>r.kag&&r.yer&&r.yer.sx!=null&&PAGES[r.yer.pg]),R=ROWS;for(const pg of new Set(L.map(r=>r.yer.pg))){
+    const im=new Image();im.src=PAGES[pg];try{await im.decode()}catch(e){return}if(R!==ROWS)return;const W=im.naturalWidth,H=im.naturalHeight;
+    for(const r of L){const q=r.yer;if(q.pg!==pg)continue;r.snip=KAGIT.satirResmi(im,(q.sz?q.x0:q.sx)*W,(q.sz||q.x1)*W,q.a*H,q.b*H)||r.snip;r.mImg=KAGIT.hucreResmi(im,q,W,H)}}
+  renderTable()}
+function olcGecis(eski,yeni){if(nSz(eski)===nSz(yeni))return;if(!ROWS.some(r=>r.olc)){kagGecis(nSz(eski),nSz(yeni));return}const e=nSz(eski),y=nSz(yeni);
   for(const r of ROWS){r.olc=r.olc||{};if(e)r.olc[e]=r.m;const v=r.olc[y];r.m=v==null?"":v;r.mChk=false}renderTable()}
 $("#excelBtn").onclick=async()=>{
   if(window.showOpenFilePicker){try{const [h]=await showOpenFilePicker({id:"olcu-tablolari",startIn:"desktop",types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"],"application/vnd.ms-excel.sheet.macroEnabled.12":[".xlsm"]}}]});
@@ -1743,7 +1784,7 @@ function renderTable(){
   // boş kutuya geçildiyse ya da kutunun hepsi seçiliyse (Tab ile gelince) yeni yazı da hepsi seçili gelir: yazınca öneri değişir
   const od=atr&&a.dataset&&a.dataset.k?{id:+atr.dataset.id,k:a.dataset.k,s:a.selectionStart,e:a.selectionEnd,tum:typeof a.value==="string"&&(!a.value.length||(a.selectionStart===0&&a.selectionEnd===a.value.length))}:null;
   const tb=$("#tbl tbody");const GL0=groupList();
-  const stBaslik=r=>r.status==="chk"?(r.orig?"Kağıtta: "+esc(r.orig):r.enOneri?"İngilizcesi Türkçesinden önerildi (eski tablolardan): doğruysa ✓ Onayla":r.trOto?"Türkçesi benzerinden önerildi: doğruysa ✓ Onayla":"Benzerine eşlendi, kontrol et"):r.status==="unread"?"Okunamadı":r.status==="new"?"Sözlükte yok":"Sözlükte var";
+  const stBaslik=r=>r.status==="chk"?(r.elden?"Türkçesi kağıttaki el yazısından okundu, kontrol et"+(r.orig?" · Kağıtta: "+esc(r.orig):""):r.orig?"Kağıtta: "+esc(r.orig):r.enOneri?"İngilizcesi Türkçesinden önerildi (eski tablolardan): doğruysa ✓ Onayla":r.trOto?"Türkçesi benzerinden önerildi: doğruysa ✓ Onayla":"Benzerine eşlendi, kontrol et"):r.status==="unread"?"Okunamadı":r.status==="new"?"Sözlükte yok":"Sözlükte var";
   tb.innerHTML=ROWS.map((r,i)=>`<tr data-i="${i}" data-id="${r.id}" draggable="false" class="${r.status==="unread"&&!r.en?"unread":""}">
     <td class="drag${r.elle?" elle":""}" title="${r.elle?"Yerini sen verdin: şablona göre sıralayınca da burada kalır, kaydedince öğrenilir":"Sürükle"}">⋮⋮</td>
     <td><i class="st ${stCls(r.status)}" title="${stBaslik(r)}"></i></td>
@@ -2253,7 +2294,7 @@ async function taslakAc(d,sessiz){
   ROWS=[];await custSec(d.cust);if(!CUR)return;
   nextId=Math.max(nextId,...d.rows.map(r=>(r.id||0)+1));
   ROWS=d.rows;PAGES=d.pages||[];
-  if(d.sz&&d.sz.list&&d.sz.list.length){SZ={list:d.sz.list.slice(),sample:d.sz.sample,base:(d.sz.base&&d.sz.base.length?d.sz.base:d.sz.list).slice(),elle:!!d.sz.elle};renderSizes();sizeNote("")}
+  if(d.sz&&d.sz.list&&d.sz.list.length){SZ={list:d.sz.list.slice(),sample:d.sz.sample,base:(d.sz.base&&d.sz.base.length?d.sz.base:d.sz.list).slice(),elle:!!d.sz.elle,kag:!!d.sz.kag};renderSizes();sizeNote("")}
   $("#fArt").value=d.art||"";$("#fQual").value=d.qual||"";$("#fDate").value=d.date||today();
   nameEdited=!!d.nameEdited;$("#fnameIn").value=d.fname||"";if(!nameEdited)autoName();
   $("#taslakBar").innerHTML="";$("#saveInfo").innerHTML="";DEGISTI=sessiz?d.degisti!==false:true;KAYDEDILDI=!!(sessiz&&d.kaydedildi&&!DEGISTI);openEdit(sessiz);durumBildir();if(!sessiz)toast("Tablo kaldığın yerden açıldı.")}
@@ -2488,7 +2529,7 @@ const KP={acik:false,z:1};
 (()=>{const w=+LS.get("ota_kpw",0);if(w>=320)document.documentElement.style.setProperty("--kpw",w+"px")})();
 function kpCiz(){const ic=$("#kpIc");
   if(!PAGES.length){ic.innerHTML=`<div class="muted small" style="padding:24px;text-align:center;line-height:1.6">Bu tabloda taranmış kağıt yok.<br>Kağıt okutunca burada açık kalır.</div>`;$("#kpNot").textContent="";return}
-  ic.innerHTML=PAGES.map((u,i)=>`<div class="kpSf" data-p="${i}">${PAGES.length>1?`<div class="kpSn">Sayfa ${i+1}</div>`:""}<img src="${u}" alt="Taranan kağıt"><div class="kpVurgu" hidden></div></div>`).join("");
+  ic.innerHTML=PAGES.map((u,i)=>`<div class="kpSf" data-p="${i}">${PAGES.length>1?`<div class="kpSn">Sayfa ${i+1}</div>`:""}<img src="${u}" alt="Taranan kağıt"><div class="kpVurgu" hidden></div><div class="kpHucre" hidden></div></div>`).join("");
   $("#kpNot").textContent=PAGES.length>1?PAGES.length+" sayfa":"";kpZoom();
   const r=kpSecili();if(r)ic.querySelectorAll("img").forEach(im=>im.addEventListener("load",()=>kpSatir(r,true),{once:true}))}
 function kpAc(ac){KP.acik=!!ac;$("#kpanel").hidden=!KP.acik;document.documentElement.classList.toggle("yanyana",KP.acik);LS.set("ota_yanyana",KP.acik);
@@ -2496,9 +2537,10 @@ function kpAc(ac){KP.acik=!!ac;$("#kpanel").hidden=!KP.acik;document.documentEle
   if(KP.acik){kpCiz();const r=kpSecili();if(r)kpSatir(r,true)}}
 function kpZoom(){$("#kpIc").style.setProperty("--kpz",KP.z);$("#kpSig").textContent=Math.round(KP.z*100)+"%"}
 function kpSecili(){const tr=document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#tbl tbody tr");return tr?ROWS[+tr.dataset.i]:null}
-function kpSatir(r,hemen){if(!KP.acik)return;const ic=$("#kpIc");ic.querySelectorAll(".kpVurgu").forEach(v=>v.hidden=true);if(!r||!r.yer)return;
+function kpSatir(r,hemen){if(!KP.acik)return;const ic=$("#kpIc");ic.querySelectorAll(".kpVurgu,.kpHucre").forEach(v=>v.hidden=true);if(!r||!r.yer)return;
   const sf=ic.querySelector(`.kpSf[data-p="${r.yer.pg}"]`);if(!sf)return;const v=sf.querySelector(".kpVurgu"),im=sf.querySelector("img");const h=im.clientHeight;if(!h)return;
   const p=.004,ust=im.offsetTop+(r.yer.a-p)*h;v.style.top=ust+"px";v.style.height=Math.max(14,(r.yer.b-r.yer.a+2*p)*h)+"px";v.hidden=false;
+  if(r.yer.x1>r.yer.x0){const k=sf.querySelector(".kpHucre"),w=im.clientWidth;k.style.top=(im.offsetTop+r.yer.a*h)+"px";k.style.height=Math.max(10,(r.yer.b-r.yer.a)*h)+"px";k.style.left=(im.offsetLeft+r.yer.x0*w)+"px";k.style.width=(r.yer.x1-r.yer.x0)*w+"px";k.hidden=false}
   ic.scrollTo({top:Math.max(0,sf.offsetTop+ust-ic.clientHeight*.38),behavior:hemen?"auto":"smooth"})}
 $("#tbl tbody").addEventListener("focusin",e=>{const tr=e.target.closest("tr");if(tr)kpSatir(ROWS[+tr.dataset.i])});
 $("#kpKapat").onclick=()=>kpAc(false);

@@ -30,12 +30,19 @@ s = open(os.path.join(D, "src.html"), encoding="utf-8").read()
 s = s.replace("/*__DICT__*/null", v("dict.json")).replace("/*__TYP__*/null", v("tipik_olculer.json"))
 s = s.replace("/*__GLOSS__*/null", v("sozluk.json"))
 s = s.replace("/*__TREN__*/null", v("tr_en.json"))   # Türkçe → İngilizce öneri (eski tablolardan, tr_en_yap.py)
+# kağıdı okuyan betikler (okuyucu/): motorun sayfa tarafı, tabloyu anlama, satırları kurma. Motorun kendisi (işçi, modeller)
+# sistem/olcu/lib/ocr klasöründe; okuyucu.js oraya olduğu gibi kopyalanır (kontrol.py aynı olduklarına bakar)
+ok = lambda f: open(os.path.join(D, "okuyucu", f), encoding="utf-8").read()
+s = s.replace("/*__OKUYUCU__*/", ok("oku.js").replace("/*__HARF__*/null", ok("harfler.json").strip()) + ok("tablo.js") + ok("kagit.js"))
+if not arg("--cikti"):   # kontrol.py ve deneme çıktıları depodaki dosyalara dokunmaz
+    with open(os.path.join(SISTEM, "olcu", "lib", "ocr", "okuyucu.js"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(ok("okuyucu.js"))
 s = s.replace("/*__INTER1__*/", b64(os.path.join(SISTEM, "inter-latin.woff2")))
 s = s.replace("/*__INTER2__*/", b64(os.path.join(SISTEM, "inter-latin-ext.woff2")))
 sab = arg("--sablonlar")
 if sab:
     s = s.replace("/*__TPLS__*/null", open(sab, encoding="utf-8").read())
-for k in ["/*__DICT__*/", "/*__TYP__*/", "/*__GLOSS__*/", "/*__TREN__*/", "/*__INTER1__*/", "/*__INTER2__*/"]:
+for k in ["/*__DICT__*/", "/*__TYP__*/", "/*__GLOSS__*/", "/*__TREN__*/", "/*__INTER1__*/", "/*__INTER2__*/", "/*__OKUYUCU__*/", "/*__HARF__*/"]:
     assert k not in s, k
 assert s.count("/*__TOKEN__*/") == 1
 anahtar = arg("--anahtar")

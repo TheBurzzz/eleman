@@ -40,7 +40,13 @@ try:
     # 2) Ölçü Tablosu (anahtarsız, şablonsuz: depodaki hali)
     o = os.path.join(tmp, "olcu_tablosu_araci.html")
     if uret(os.path.join("kaynak", "olcu", "derle.py"), ["--cikti", o]):
-        ayni(o, os.path.join(PROG, "olcu_tablosu_araci.html"), "Eleman/olcu_tablosu_araci.html", "kaynak/olcu/src.html")
+        ayni(o, os.path.join(PROG, "olcu_tablosu_araci.html"), "Eleman/olcu_tablosu_araci.html", "kaynak/olcu/src.html ya da kaynak/olcu/okuyucu/")
+    # 2a) Ölçü Tablosu'nun okuma motoru: işçi kaynağıyla aynı, modeller ve motor dosyaları yerinde (biri eksikse kağıt eski yolla okunur)
+    lo = os.path.join(PROG, "sistem", "olcu", "lib", "ocr")
+    ayni(os.path.join(KOK, "kaynak", "olcu", "okuyucu", "okuyucu.js"), os.path.join(lo, "okuyucu.js"), "Eleman/sistem/olcu/lib/ocr/okuyucu.js", "kaynak/olcu/okuyucu/okuyucu.js")
+    for ad, enaz in (("ort.js", 50000), ("ort.wasm", 10000000), ("bul.onnx.gz", 3000000), ("oku.onnx.gz", 5000000)):
+        if not os.path.exists(os.path.join(lo, ad)) or os.path.getsize(os.path.join(lo, ad)) < enaz:
+            hata.append("Eleman/sistem/olcu/lib/ocr/" + ad + " yok ya da eksik (Ölçü Tablosu'nun okuma motoru).")
     # 2b) 3B seçim ekranı (3.12.0-3.13.1 arası ana sayfaydı, şimdi kullanılmıyor: yalnız Eleman/sistem/secim varsa bakılır):
     #     sayfa kaynağıyla aynı, paketin ilk satırındaki özet kaynağınkiyle aynı.
     #     kaynak/secim/node_modules varsa (npm ci) paket yeniden üretilip bayt bayt karşılaştırılır.
