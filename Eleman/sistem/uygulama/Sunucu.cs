@@ -251,6 +251,7 @@ namespace AsortiAraci
                         return;
                     case "pastal": Pastal(ctx); return;
                     case "model": Model(ctx); return;
+                    case "modeller": Modeller(ctx); return;
                     case "gerber-tablo": GerberTablo(ctx); return;
                     case "gerber/tara": GerberTara(ctx, m); return;
                     case "gerber/uygula":
@@ -495,6 +496,14 @@ namespace AsortiAraci
             catch (Exception ex) { JsonYanit(ctx, Json.H("var", false, "mesaj", ex.Message)); }
         }
 
+        // bütün müşteri klasörleri ve içlerindeki modeller, o anki hâliyle. ad=A|B: bu modellerin kumaş harfleri ve son kayıt zamanı da;
+        // alan: göndermeden önce sorulan klasör (bellekten değil, dosyasından okunur)
+        void Modeller(HttpListenerContext ctx)
+        {
+            try { JsonYanit(ctx, GerberModel.Alanlar(Path.Combine(A.Depo, "storage"), Sorgu(ctx, "ad"), Sorgu(ctx, "alan"))); }
+            catch (Exception ex) { JsonYanit(ctx, Json.H("var", false, "mesaj", ex.Message)); }
+        }
+
         // Gerber sipariş tabloları (serim limiti, yazdırım, blok bafır): bir müşteri klasörünün, alan boşsa hepsinin
         void GerberTablo(HttpListenerContext ctx)
         {
@@ -696,24 +705,9 @@ namespace AsortiAraci
                 if (n == ad && Regex.IsMatch(s, "^[a-z]{3}$")) { ek = s; slot = c[i + 23]; }
             }
             if (ek == null) return Json.H("var", false, "mesaj", ad + " modeli bu klasorde yok");
-            string mf = Path.Combine(dd, "model" + ek + ".mod");
-            if (!File.Exists(mf)) return Json.H("var", false, "mesaj", "model dosyasi yok");
-            byte[] m = Dosya.PaylasimliOku(mf);
-            int e = 16 + 64 * slot;
-            if (e + 8 > m.Length) return Json.H("var", false, "mesaj", "model kaydi okunamadi");
-            long o = BitConverter.ToUInt32(m, e), u = BitConverter.ToUInt32(m, e + 4);
-            if (o <= 0 || o + u > m.Length) return Json.H("var", false, "mesaj", "model kaydi okunamadi");
-            int son = (int)(o + u), j = -1;
-            for (int k = (int)o; k + 1 < son; k++) if (m[k] == 0x3D && m[k + 1] == 0x2B) { j = k; break; }
-            List<object> L = new List<object>();
-            for (; j >= 0 && j + 41 <= son && m[j] == 0x3D && m[j + 1] == 0x2B; j += 41)
-            {
-                string p = tr.GetString(m, j + 9, 21).Split('\0')[0].Trim();
-                if (p.Length == 0) break;
-                L.Add(Json.H("ad", p, "i", (int)m[j + 30], "x", (int)m[j + 31], "y", (int)m[j + 32], "r", (int)m[j + 33], "h", (int)m[j + 34],
-                    "d", (int)m[j + 35], "a", (int)m[j + 36], "f", tr.GetString(m, j + 37, 4).Split('\0')[0].Trim()));
-            }
-            if (L.Count == 0) return Json.H("var", false, "mesaj", "modelde parca bulunamadi");
+            string mesaj;
+            List<object> L = Parcalar(dd, ek, slot, tr, out mesaj);
+            if (L == null) return Json.H("var", false, "mesaj", mesaj);
             OrderedDictionary r = Json.H("var", true, "ad", ad, "parcalar", L);
             try
             {
@@ -724,6 +718,113 @@ namespace AsortiAraci
             }
             catch { }
             return r;
+        }
+
+        // modelin parçaları, model dosyasındaki kaydından; okunamazsa null (sebebi mesajda)
+        static List<object> Parcalar(string dd, string ek, int slot, Encoding tr, out string mesaj)
+        {
+            mesaj = "";
+            string mf = Path.Combine(dd, "model" + ek + ".mod");
+            if (!File.Exists(mf)) { mesaj = "model dosyasi yok"; return null; }
+            byte[] m = Dosya.PaylasimliOku(mf);
+            int e = 16 + 64 * slot;
+            mesaj = "model kaydi okunamadi";
+            if (e + 8 > m.Length) return null;
+            long o = BitConverter.ToUInt32(m, e), u = BitConverter.ToUInt32(m, e + 4);
+            if (o <= 0 || o + u > m.Length) return null;
+            int son = (int)(o + u), j = -1;
+            for (int k = (int)o; k + 1 < son; k++) if (m[k] == 0x3D && m[k + 1] == 0x2B) { j = k; break; }
+            List<object> L = new List<object>();
+            for (; j >= 0 && j + 41 <= son && m[j] == 0x3D && m[j + 1] == 0x2B; j += 41)
+            {
+                string p = tr.GetString(m, j + 9, 21).Split('\0')[0].Trim();
+                if (p.Length == 0) break;
+                L.Add(Json.H("ad", p, "i", (int)m[j + 30], "x", (int)m[j + 31], "y", (int)m[j + 32], "r", (int)m[j + 33], "h", (int)m[j + 34],
+                    "d", (int)m[j + 35], "a", (int)m[j + 36], "f", tr.GetString(m, j + 37, 4).Split('\0')[0].Trim()));
+            }
+            mesaj = "modelde parca bulunamadi";
+            return L.Count > 0 ? L : null;
+        }
+
+        // ---------- müşteri klasörleri ve içlerindeki modeller ----------
+        // Sayfa bunu köprünün 2 dakikada bir yazdığı alanlar.json'dan okuyordu. Eleman açılırken o dosyada bir önceki çalışmanın listesi
+        // olduğu için, arada Gerber'de adı değişen ya da yeni kaydedilen model "bu klasörde yok" görünüyordu (25 Aralık 2026). Artık model.ctl'ler
+        // sorulduğu anda okunur; değişmeyen dosya (boyut ve zaman aynı) bellekten gelir.
+        class ModelKaydi { public string Ad, Ek; public int Slot; public long Zaman; }
+        class KlasorKaydi { public DateTime Zaman; public long Boy; public List<ModelKaydi> L; }
+        static readonly Dictionary<string, KlasorKaydi> bellek = new Dictionary<string, KlasorKaydi>(StringComparer.OrdinalIgnoreCase);
+
+        public static OrderedDictionary Alanlar(string storage, string adlar, string secili)
+        {
+            DirectoryInfo depo = new DirectoryInfo(storage);
+            if (!depo.Exists) return Json.H("var", false, "mesaj", "Gerber klasoru yok");
+            Encoding tr = Encoding.GetEncoding(1254);
+            SortedSet<string> sorulan = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (string x in adlar.Split('|')) { string k = Buyuk(x).TrimEnd('-'); if (k.Length > 0) sorulan.Add(k); }
+            List<KeyValuePair<DateTime, OrderedDictionary>> L = new List<KeyValuePair<DateTime, OrderedDictionary>>();
+            foreach (DirectoryInfo d in depo.GetDirectories())
+            {
+                string dd = Path.Combine(d.FullName, "data");
+                FileInfo model = new FileInfo(Path.Combine(dd, "model.ctl"));
+                DateTime son = d.LastWriteTime;   // klasörün son kullanımı
+                foreach (FileInfo f in new FileInfo[] { model, new FileInfo(Path.Combine(dd, "order.ctl")), new FileInfo(Path.Combine(dd, "mark.ctl")) })
+                    if (f.Exists && f.LastWriteTime > son) son = f.LastWriteTime;
+                List<object> ml = new List<object>();
+                foreach (ModelKaydi r in Kayitlar(model, tr, d.Name.Equals(secili, StringComparison.OrdinalIgnoreCase)))
+                {
+                    if (!sorulan.Contains(Buyuk(r.Ad).TrimEnd('-'))) { ml.Add(r.Ad); continue; }
+                    List<string> F = new List<string>();
+                    try
+                    {
+                        string mesaj;
+                        List<object> P = Parcalar(dd, r.Ek, r.Slot, tr, out mesaj) ?? new List<object>();
+                        foreach (object p in P)
+                        {
+                            string h = (string)((OrderedDictionary)p)["f"];
+                            if (h.Length == 0) h = "_";
+                            if (!F.Contains(h)) F.Add(h);
+                        }
+                    }
+                    catch { }
+                    ml.Add(Json.H("ad", r.Ad, "kumas", F.Count > 0 ? string.Join(",", F.ToArray()) : null, "z", r.Zaman));
+                }
+                L.Add(new KeyValuePair<DateTime, OrderedDictionary>(son, Json.H("ad", d.Name.ToUpperInvariant(),
+                    "son", son.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), "modeller", ml)));
+            }
+            L.Sort(delegate(KeyValuePair<DateTime, OrderedDictionary> a, KeyValuePair<DateTime, OrderedDictionary> b) { return b.Key.CompareTo(a.Key); });
+            List<object> o = new List<object>();
+            foreach (KeyValuePair<DateTime, OrderedDictionary> x in L) o.Add(x.Value);
+            return Json.H("var", true, "alanlar", o);
+        }
+
+        // model.ctl kayıtları: 64 bayt; ad 20 bayt, +20 dosya eki, +23 dosyadaki yeri, +25 silinmiş işareti, +30 son kayıt zamanı.
+        // Model yeniden kaydedilince eski kayıt silinmiş olarak kalır, yenisi başka yere yazılır.
+        static List<ModelKaydi> Kayitlar(FileInfo ctl, Encoding tr, bool taze)
+        {
+            if (!ctl.Exists) return new List<ModelKaydi>();
+            DateTime zaman = ctl.LastWriteTimeUtc;
+            long boy = ctl.Length;
+            KlasorKaydi k;
+            lock (bellek) { if (bellek.TryGetValue(ctl.FullName, out k) && !taze && k.Zaman == zaman && k.Boy == boy) return k.L; }
+            byte[] c = null;
+            for (int i = 0; c == null; i++)
+            {
+                try { c = Dosya.PaylasimliOku(ctl.FullName); }
+                catch
+                {
+                    if (i == 4) return k != null ? k.L : new List<ModelKaydi>();   // Gerber bırakmadıysa eldeki liste
+                    Thread.Sleep(60);
+                }
+            }
+            List<ModelKaydi> L = new List<ModelKaydi>();
+            for (int i = 0; i + 64 <= c.Length; i += 64)
+            {
+                if (c[i + 25] != 0) continue;
+                string ad = tr.GetString(c, i, 20).Split('\0')[0].Trim().ToUpperInvariant(), ek = Encoding.ASCII.GetString(c, i + 20, 3);
+                if (ad.Length > 0 && Regex.IsMatch(ek, "^[a-z]{3}$")) L.Add(new ModelKaydi { Ad = ad, Ek = ek, Slot = c[i + 23], Zaman = BitConverter.ToUInt32(c, i + 30) });
+            }
+            lock (bellek) bellek[ctl.FullName] = new KlasorKaydi { Zaman = zaman, Boy = boy, L = L };
+            return L;
         }
 
         // modelin bedenleri, parçalardan (piece.ctl -> piece???.pce, kayıt yeri model dosyasındaki gibi): +42 beden sayısı, +46 taban beden,

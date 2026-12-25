@@ -1442,6 +1442,32 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   - **Dikkat (deneme yaparken):** exe sunucusu programın içindeki gerçek hafıza anahtarını verir; sayfa deneme kaydını ortak hafızaya
     göndermeye kalkar. Denemede `api.github.com` ve `/olcu/anahtar` mutlaka kapatılmalı (bu sefer istekler 401 döndü, hafızaya bir şey girmedi).
 
+- 2026-12-25 (Eleman sohbeti): **Eleman 3.16.2**, "bu klasörde … modeli yok" yazısı canlı. Kullanıcı (ekran görüntüsü: model Gerber'de duruyor,
+  denemeler çizilmiş, yazı hâlâ kırmızı): "bu hatayı daha önceden de yaptı ama bu sefer kalıpları çizdi ama yine hata gösteriyor. bu
+  kalıpların ismi az önce değişti ama pastal oluşturma işleminden önce değişti. … bulalım ve düzeltelim". 3.9.4'teki sebep başkaydı (tireyle
+  biten ad).
+  - Sebep: sayfa klasör / model listesini (`kopru\alanlar.json`) yalnız açılırken bir kez okuyordu. Köprü dosyayı 2 dakikada bir yazar ama ilk
+    yazışı Eleman açıldıktan birkaç saniye sonradır; sayfa o an dosyadaki bir önceki günün listesini okuyordu. Kullanıcı modelin adını 09:33'te
+    değiştirmiş (model.ctl'de eski ad silinmiş kayıt olarak duruyor), Eleman'ı 09:53'te açmış; liste önceki günden kaldığı için sayfa gün
+    boyu "yok" dedi. Pastallar çizildi çünkü köprü listeye bakmaz. Eski sürümle aynısı kuruldu (`t70_eski.py`): yazı kalıyor, kumaş ve
+    parça hapları gelmiyor, göndermeden önce boşuna soruyor.
+  - Uygulama (Sunucu.cs): yeni `/modeller?ad=A|B[&alan=X]`: bütün klasörlerin model adları o anda model.ctl'lerden (cp1254, silinmişler hariç; son
+    kullanılan klasör başta). `ad`'daki modeller nesne gelir: `kumas` (harfler) ve `z` (son kayıt zamanı, kayıtta +30). Değişmeyen model.ctl
+    (boyut + zaman) bellekten; `alan` verilirse o klasör dosyasından. ~10.000 model: ilk 60 ms, sonra 5 ms (mono). `Oku`'nun parça okuyan kısmı
+    `Parcalar` oldu (ikisi de kullanır; eski ve yeni cevap aynı).
+  - Sayfa: `gAlanYukle(alan)` `/modeller`'i, yoksa (eski yol) alanlar.json'u okur. `gAlanBak`: sayfa ekrandayken 6-8 sn'de bir, sayfaya dönünce /
+    tıklayınca, model adı değişince; arka plandaki sayfa sormaz. Göndermeden önce (`gSend`, `xSend`, `araBasla`, `gOrder`) hep yeniden okunur.
+    Değişiklik varsa (`gAlanIm`) yazı, klasör listesi, kumaş ve parça hapları tazelenir (`gBzHazir`); model Gerber'de yeniden kaydedilince de.
+  - Yan bulgu, düzeltildi: açılışta süren işi izlemeye devam eden satır hiç çalışmıyordu (`araCiz` daha tanımlanmamış `info`'ya bakıp hata
+    veriyordu). İş, sayfa kapalıyken bittiyse yeniden açılınca "yerleştiriyor"da kalıyor, sayfa meşgul sayılıyordu. Artık sayfa kaldığı yerden
+    açıldıktan sonra `gPoll` başlar (önce başlarsa kayıttaki `meas` sonucu ezerdi).
+  - Köprü değişmedi (alanlar.json'u yazmaya devam eder: eski yol için).
+  - Denendi: bu sefer sahte sunucu yerine gerçek C# sunucusu (mono, `mcs -langversion:5`) + sahte Gerber deposu (`depo.py`: gerçek kayıt düzeni) +
+    sahte köprü + Chrome (`/home/claude/test/t70.py`, `t71.py`, `t72.py`): ad sabah değişmiş; açıkken değişen, geri değişen, silinen, tireyle
+    kaydedilen model; parça eklenmesi; bayat listeyle gönderme (soru yok), model gerçekten yokken gönderme (soruyor); en verimli, ek tablo,
+    alt-üst, yönlü, panolu, çizgili; `/modeller`'siz eski yol; arka planda istek yok; süren iş. Kullanıcının 166 klasöründeki 9702 modelde (yalnız
+    okundu) yeni okuma köprünün listesiyle aynı; tek fark Türkçe harfler, köprü onları yanlış çeviriyordu. `kontrol.py` tamam.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve

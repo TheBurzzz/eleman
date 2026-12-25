@@ -1,9 +1,8 @@
 {
- "surum": "3.16.1",
- "tarih": "2026-12-24",
+ "surum": "3.16.2",
+ "tarih": "2026-12-25",
  "notlar": [
-  "Ölçü · Kaydederken klasörde aynı adda dosya varsa artık yeni adla da kaydedebiliyorsun: ad kutusunda X (2) gibi boş bir ad hazır geliyor, istediğin gibi değiştirebilirsin (-V2, UZUN KOL…)",
-  "Ölçü · Aynı pencerede klasördeki dosyanın en son ne zaman değiştiği yazıyor. Sen kaydettikten sonra değiştirilmişse uyarıyor",
-  "Ölçü · Dosya Excel'de açık olduğu için yazılamazsa kapatıp tekrar deneyebiliyor ya da yeni adla kaydedebiliyorsun"
+  "Asorti · \"Bu klasörde … modeli yok\" yazısı artık Gerber'deki o anki duruma göre: adı yeni değişen ya da yeni kaydedilen model birkaç saniyede görünür, göndermeden önce de yeniden bakılır",
+  "Asorti · Süren Gerber işi varken kapanan sayfa yeniden açılınca iş kaldığı yerden izlenir, boy ve verim tabloya yazılır"
  ]
 }
