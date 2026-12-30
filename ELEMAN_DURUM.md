@@ -1478,6 +1478,17 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
   - Denendi: `IsBasla` gerçek koddan alınıp ayrı klasörde, taklit Gerber programlarıyla çalıştırıldı (Windows PowerShell 5.1): normal, kopyalı,
     Gerber'in almadığı, tireyle biten, uzun adlı model, temizliksiz. Eski köprü 5'inde hata verip 5-8 sn bekliyor; yenisi altısında da temiz,
     en çok 0,6 sn; silinen deneme sayıları aynı. Gerçek Gerber'e gönderimle denenmedi.
+  - İkinci etkisi (devir notundan, kodda doğrulandı): bütün pastallar denemelerden kopyalandıysa `IsKapat` da bozuk `$K` ile çağrılıyor, `tasinacak`'a
+    yanlış hedef giriyordu. Yeniden denemeler tutmuyor, dosya program yeniden açılana kadar `isleniyor\`'da kalıyordu; o sürede güncelleme ve geri dönüş
+    "süren iş var" diye reddediliyor, Batch kendiliğinden kapanmıyordu. 3.10.3 kaydındaki "başka bir programda açıktı" teşhisi yanlıştı, o günkü
+    "Güncelle" sorunu da bu hatadandı. 3.10.3'ün yeniden denemesi yine işe yarar, kalsın.
+- 2026-12-30: **Windows'ta geliştirme** (devir notundan; örnek dosyalarda denetlendi). Depoda `core.autocrlf` kapalı olmalı, yoksa `kontrol.py` üretilen
+  sayfaları farklı bulur. Dosyaların biçimi korunur: BOM + CRLF `sistem/uygulama/*.cs`; BOM + LF `bul.ps1`, `tara.ps1`, `sunucu.ps1`, `Kurulum.ps1`,
+  `OKU_BENI.txt`; BOM'suz LF sayfalar, `.py`, `.js`, `.json`, `.md`, `kopru.ps1`, `ortak.ps1`; BOM'suz CRLF `kuyruga_ekle.ps1`, `kuyruktan_sil.ps1`,
+  `acilis.cs`, `Kurulum.bat`. BOM'suz `.ps1` dosyalarına Türkçe harf yazılmaz (PowerShell 5.1 cp1254 okur).
+
+- 2026-12-30, kullanıcının kararları: "En verimli asorti" **verime göre** seçmeye devam eder (toplam kumaşa göre sıralama istenmedi); OTOPASTAL süresi
+  pastal başına **1 dakika** kalır. Yeniden önerilmez.
 
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
