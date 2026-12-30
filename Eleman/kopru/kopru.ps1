@@ -372,7 +372,8 @@ function IsBasla($file) {
       $sil = 0
       # Gerber adi en fazla 20 harf: MODEL-AS01 sigmazsa sayfa model adinin sonunu kisaltir (gAsAd), eski denemeler o adla da aranir.
       # Tireyle biten modelde (MALIND-) deneme adi tek tirelidir (MALIND-AS01); 3.9.4 oncesinin MALIND--AS01'leri de bulunur.
-      $asOnek = @($mods | ForEach-Object { $k = $_.TrimEnd('-'); if ($k.Length + 5 -gt 20) { $k.Substring(0, 15).TrimEnd('-') } else { $k } } | Sort-Object -Unique)
+      # Degisken adi k OLAMAZ: PowerShell buyuk/kucuk harf ayirmaz, kopru klasorunu tutan $K ezilir ve durum dosyasi yazilamaz (3.16.3).
+      $asOnek = @($mods | ForEach-Object { $kokAd = $_.TrimEnd('-'); if ($kokAd.Length + 5 -gt 20) { $kokAd.Substring(0, 15).TrimEnd('-') } else { $kokAd } } | Sort-Object -Unique)
       foreach ($kind in 'order', 'mark') {
         $cand = @(CtlNames $area $kind | Sort-Object -Unique | Where-Object { $n = $_; @($asOnek | Where-Object { $n -match ('^' + [regex]::Escape($_) + '-+AS\d+$') }).Count -gt 0 -and $pend -notcontains $n -and $kaynak -notcontains $n })
         foreach ($n in $cand) {

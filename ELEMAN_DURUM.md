@@ -1468,6 +1468,16 @@ istiyor). **Program deposu herkese açık kalır.** Karar:
     alt-üst, yönlü, panolu, çizgili; `/modeller`'siz eski yol; arka planda istek yok; süren iş. Kullanıcının 166 klasöründeki 9702 modelde (yalnız
     okundu) yeni okuma köprünün listesiyle aynı; tek fark Türkçe harfler, köprü onları yanlış çeviriyordu. `kontrol.py` tamam.
 
+- 2026-12-30 (Claude Code, iş bilgisayarında): **Eleman 3.16.3**, "durum dosyasi yazilamadi (2 sn boyunca kullanimdaydi)" hatasının asıl sebebi.
+  - Sebep: `IsBasla`'da deneme öneklerini çıkaran satır (3.9.4) `$k` değişkenine model adını yazıyordu. PowerShell büyük / küçük harf ayırmaz:
+    `$k` ile köprü klasörünü tutan `$K` aynı değişkendir. O andan `IsBasla` bitene kadar `Durum` ve `IsKapat` olmayan bir klasöre yazmaya
+    çalışıyordu. Dosyayı tutan başka program yoktu; 3.10.3'ün yeniden denemesi işi kurtarıyor ama sebebi gidermiyordu.
+  - Kayıtlar: 15-29 Aralık'ta temizliğe ulaşan (`# temizle-deneme:evet`) 12 işin 12'sinde var, ötekilerin (21) hiçbirinde yok.
+  - Düzeltme: değişkenin adı `$kokAd`. `kopru.ps1`'e yeni `$k` ekleme (`ReadQueue`'daki döngü kendi içinde kaldığı için zararsız).
+  - Denendi: `IsBasla` gerçek koddan alınıp ayrı klasörde, taklit Gerber programlarıyla çalıştırıldı (Windows PowerShell 5.1): normal, kopyalı,
+    Gerber'in almadığı, tireyle biten, uzun adlı model, temizliksiz. Eski köprü 5'inde hata verip 5-8 sn bekliyor; yenisi altısında da temiz,
+    en çok 0,6 sn; silinen deneme sayıları aynı. Gerçek Gerber'e gönderimle denenmedi.
+
 ## Sıradaki işler
 0. **Sürüm arşivi = GitHub Releases.** 32 sürüm (ilk-deneme, v1.0.0–v1.1.22, v2.0.0–v2.0.4) bir kerelik GitHub Actions işiyle
    taşındı, `surum-v*`, `arsiv`, `surum-test` dalları silindi (dallar: eleman, main, exe-deneme). Bu oturumlardan etiket ve

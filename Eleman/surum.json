@@ -1,8 +1,7 @@
 {
- "surum": "3.16.2",
- "tarih": "2026-12-25",
+ "surum": "3.16.3",
+ "tarih": "2026-12-30",
  "notlar": [
-  "Asorti · \"Bu klasörde … modeli yok\" yazısı artık Gerber'deki o anki duruma göre: adı yeni değişen ya da yeni kaydedilen model birkaç saniyede görünür, göndermeden önce de yeniden bakılır",
-  "Asorti · Süren Gerber işi varken kapanan sayfa yeniden açılınca iş kaldığı yerden izlenir, boy ve verim tabloya yazılır"
+  "Asorti · Gerber'e gönderilen ana sipariş artık baştaki boş beklemeyi yapmıyor, işin durumu ekranda hemen görünür"
  ]
 }
