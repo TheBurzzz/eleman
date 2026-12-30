@@ -27,7 +27,8 @@ Her sohbet işe başlamadan önce bunu okur, iş bitince "Son durum" bölümün�
   Eleman ≤3.1.0 yalnız `AsortiAraci/`'yi bildiği için artık güncellenemez (kullanıcı kabul etti: evdeki eski kurulum gerekirse
   GitHub'dan indirilip Kurulum.bat ile yeniden kurulur, ayarlar korunur). **Aşağıdaki eski notlarda geçen `AsortiAraci/...`
   depo yolları artık `Eleman/...`.**
-- Kurulum klasörü `C:\AsortiAraci` aynı kalır (OTOPASTAL bağlantısı, WebView2 profili, çalışma sayfaları bu yolda).
+- Kurulum klasörü iş bilgisayarında `C:\Eleman\program` (30 Aralık 2026, kullanıcı: her şey tek klasörde; kodlar `C:\Eleman\kod`). Öncesi `C:\AsortiAraci`;
+  evdeki kurulum hâlâ orada olabilir, kurulum sihirbazı ikisini de tanır. OTOPASTAL bağlantısı klasöre değil C sürücüsünün paylaşımına bağlı.
 - `AsortiAraci.exe` dosya adı şimdilik aynı; görünen ad (pencere, görev yöneticisi, bildirim, uyarılar) **Eleman**.
 - Sunucu adresi `localhost:8642` aynı (sayfaların yerel kaydı bu adrese bağlı).
 

@@ -16,7 +16,10 @@ $PAKET  = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $KAYNAK = Join-Path $PAKET 'Eleman'; if (-not (Test-Path -LiteralPath $KAYNAK)) { $KAYNAK = Join-Path $PAKET 'AsortiAraci' }
 $PC     = $env:COMPUTERNAME
 $ESKI   = 'C:\AccuNest'          # ilk denemelerin yapıldığı eski yer
-$VARSAYILAN_HEDEF = 'C:\AsortiAraci'
+# 30 Aralik 2026: yeni yer C:\Eleman\program. Eski yerde kurulu bilgisayarda kurulum yine oraya yapilir.
+$VARSAYILAN_HEDEF = 'C:\Eleman\program'
+if (-not (Test-Path (Join-Path $VARSAYILAN_HEDEF 'ayarlar.json')) -and (Test-Path 'C:\AsortiAraci\ayarlar.json')) { $VARSAYILAN_HEDEF = 'C:\AsortiAraci' }
+
 
 # ---------- yardımcılar ----------
 $script:logSatir = New-Object System.Collections.ArrayList
@@ -37,7 +40,7 @@ function UygulamaSurecleri {
   @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
     ($_.Name -eq 'powershell.exe' -and $_.CommandLine -match '(sunucu|kopru)\.ps1') -or
     ($_.Name -match '^(AsortiAraci|AsortiAcilis)\.exe$') -or
-    ($_.Name -match '^(msedge|chrome|msedgewebview2)\.exe$' -and $_.CommandLine -match '(AccuNest\\uygulama|AsortiAraci)\\profil') })
+    ($_.Name -match '^(msedge|chrome|msedgewebview2)\.exe$' -and $_.CommandLine -match '(AccuNest\\uygulama|AsortiAraci|Eleman\\program)\\profil') })
 }
 function PortBos([int]$p) { try { $l = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $p); $l.Start(); $l.Stop(); return $true } catch { return $false } }
 function UncBilgisayar([string]$y) { if ($y -match '^\\\\([^\\]+)\\') { return $matches[1] }; return '' }
@@ -466,7 +469,7 @@ function Kur {
 $hedef = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Add-Type -AssemblyName System.Windows.Forms
 if ([Windows.Forms.MessageBox]::Show("Eleman kaldirilsin mi?`r`n$hedef klasoru ve kisayollar silinecek (Excel dosyalarina dokunulmaz).", 'Eleman', 'YesNo', 'Question') -ne 'Yes') { exit }
-Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'powershell.exe' -and $_.CommandLine -match '(sunucu|kopru)\.ps1') -or ($_.Name -match '^(AsortiAraci|AsortiAcilis)\.exe$') -or ($_.Name -match '^(msedge|chrome|msedgewebview2)\.exe$' -and $_.CommandLine -match 'AsortiAraci\\profil') } | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force } catch {} }
+Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'powershell.exe' -and $_.CommandLine -match '(sunucu|kopru)\.ps1') -or ($_.Name -match '^(AsortiAraci|AsortiAcilis)\.exe$') -or ($_.Name -match '^(msedge|chrome|msedgewebview2)\.exe$' -and $_.CommandLine -match '(AsortiAraci|Eleman\\program)\\profil') } | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force } catch {} }
 Start-Sleep -Milliseconds 800
 foreach ($y in @([Environment]::GetFolderPath('Desktop'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'))) { foreach ($ad in 'Eleman.lnk', 'Asorti Araci.lnk') { $l = Join-Path $y $ad; if (Test-Path $l) { Remove-Item -Force $l } } }
 Start-Process cmd.exe -WindowStyle Hidden -ArgumentList "/c timeout /t 2 >nul & rmdir /s /q `"$hedef`""
